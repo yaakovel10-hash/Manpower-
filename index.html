@@ -1317,6 +1317,12 @@ a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
 .tabbar .tb{position:absolute;top:7px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
 .tabbar a:active,.tabbar button:active{opacity:.6}
 
+/* sheets rise from the bottom when opened */
+@keyframes rsUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes rsFade{from{opacity:0}to{opacity:1}}
+.rsheet:not([hidden]){animation:rsFade .16s ease-out!important}
+.rsheet:not([hidden]) .rscard{animation:rsUp .22s cubic-bezier(.2,.8,.2,1)!important}
+@media (prefers-reduced-motion:reduce){.rsheet:not([hidden]),.rsheet:not([hidden]) .rscard{animation:none!important}}
 /* ---------- screen change: one short settle, only in answer to navigation ---------- */
 @keyframes scrIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
@@ -5854,7 +5860,7 @@ const top=el("div","top");
       {const nf=openFaults(x).length;if(nf)n3.append(el("span","nmflt"," · ⚠ "+(nf===1?"תקלה":nf+" תקלות")));}
       li.append(ic,info,st,el("span","mini","‹"));li.append(pg);ul.append(li);
     });
-    $("nmEmpty").hidden=L.length>0;
+    $("nmEmpty").hidden=L.length>0;{const c=$("nmEmpty").nextElementSibling;if(c&&c.classList.contains("emptycta"))c.textContent="+ הוספת "+VK[vk].name;}
   }
   $("niHasNum").onchange=()=>{$("niNumWrap").hidden=!$("niHasNum").checked;if($("niHasNum").checked){$("niQty").value=1;$("niNum").focus();}};
   $("formNI").onsubmit=async e=>{
@@ -7232,7 +7238,7 @@ const top=el("div","top");
     if(curSoldier)R("v-soldier",renderDetail);
     if(!$("v-units").hidden)R("v-units",renderUnits);
     R("v-mine",renderMine);R("v-attend",renderAttend);R("v-verify",renderVerify);R("v-sched",renderSched);R("v-absent",renderAbsent);R("v-wear",renderWear);R("v-nmr",renderNmr);R("v-nmrd",renderNmrD);R("v-gaps",renderGaps);R("v-orbat",renderOrbat);R("v-zr",renderZR);R("v-reqs",renderReqList);R("v-med",renderMedList);R("v-fit",renderFit);R("v-pun",renderPun);R("v-tasks",renderTasks);R("v-goals",renderGoals);R("v-tash",renderTash);R("v-fitp",renderFitCard);
-    renderHomeCounts();try{renderOnboard();}catch(e){console.warn(e);}try{renderBoard();}catch(e){console.warn("board",e);}
+    renderHomeCounts();try{renderOnboard();}catch(e){console.warn(e);}try{renderBoard();}catch(e){console.warn("board",e);}try{tabsUpdate();}catch(_){}
   }
   let choresT=null;
   function choresLater(){if(choresT)return;choresT=setTimeout(()=>{choresT=null;if(!ready||!fs)return;
