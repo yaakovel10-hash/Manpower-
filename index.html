@@ -1321,6 +1321,11 @@ a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
 .rollhead select,.wfilter select{max-width:100%}
 .vfsplit{min-width:0}.vfsplit .ghost{flex:none}
 .vfacts{margin-bottom:6px}
+.asuser{position:fixed;z-index:47;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+  background:var(--info);color:#fff;border:0;border-radius:999px;padding:7px 8px 7px 14px;font:inherit;font-size:13px;font-weight:600;box-shadow:var(--elev-2);white-space:nowrap;cursor:pointer}
+.asuser b{background:rgba(255,255,255,.22);border-radius:999px;padding:2px 10px}
+body:has(.asuser) .bar{padding-top:46px}
+body:has(.asuser) .hero{padding-top:40px}
 /* sheets rise from the bottom when opened */
 @keyframes rsUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes rsFade{from{opacity:0}to{opacity:1}}
@@ -2414,6 +2419,10 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
   const $=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   let fs=null,auth=null,authUser=null,uid=null,isAdmin=false,isMaster=false,ready=false,editingMe=false;
+  // developer only: see the app exactly as a regular commander sees it (this phone only, until switched off)
+  let realAdmin=false,asUser=false;try{asUser=localStorage.getItem("mp-asuser")==="1";}catch(_){}
+  const previewing=()=>realAdmin&&asUser;
+  function setAsUser(v){try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
   let soldiers=[],weapons=[],events=[],requests=[],units=[],tokens={},allMembers=[];
   let me=null,unsubs=[],mgmtUnsubs=[],scopeKey=null,pendingJoin=null;
   let curSoldier=null,curTab="tzalam",editingW=null;
@@ -2695,6 +2704,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
 
   /* ---------- master key ---------- */
   async function probeMaster(){
+    if(previewing()){isMaster=false;return;}
     if(isAdmin){isMaster=true;return;}
     const k="isMaster:"+uid;
     if(!navigator.onLine){try{isMaster=localStorage.getItem(k)==="1";}catch(_){isMaster=false;}return;}
@@ -7795,6 +7805,7 @@ const top=el("div","top");
       shTog(b,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});
       shAct(b,"↺ שחזור נתונים שנמחקו",bkOpenUI);
       shAct(b,"📖 מדריך למשתמש: מה כל דבר עושה",()=>window.open("guide.html","_blank"));
+      if(realAdmin){shSec(b,"מפתח");shTog(b,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));}
       shSec(b,"תצוגה");
       shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
       try{pnSettings(b);}catch(e){console.warn(e);}
@@ -7876,6 +7887,11 @@ const top=el("div","top");
 
 
 
+
+  function asUserBanner(){let b=$("asUserBar");
+    if(!previewing()){if(b)b.remove();return;}
+    if(!b){b=el("button","asuser");b.id="asUserBar";b.type="button";b.onclick=()=>setAsUser(false);document.body.append(b);}
+    b.textContent="";b.append(el("span",null,"👁 כך רואה את האפליקציה מפקד רגיל"),el("b",null,"יציאה"));}
   /* ---------- v2 shell: greeting, platoon status board, to-do strip, bottom tabs ---------- */
   function hello(){const h=new Date().getHours(),fn=String((me&&me.name)||"").trim().split(/\s+/)[0]||"";
     const g=h>=5&&h<12?"בוקר טוב":h>=12&&h<17?"צהריים טובים":h>=17&&h<22?"ערב טוב":"לילה טוב";
@@ -8396,6 +8412,7 @@ const top=el("div","top");
       if(!v||v.ver!==1||fastDone||!v.uid||!v.me)return;
       fastUid=v.uid;authUser={uid:v.uid,email:v.email,emailVerified:v.ev};uid=v.uid;
       isAdmin=!!v.ev&&ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(String(v.email||"").toLowerCase());isMaster=!!v.isMaster||isAdmin;
+      realAdmin=isAdmin;if(previewing()){isAdmin=false;isMaster=false;}asUserBanner();
       me=v.me;units=v.units||[];soldiers=v.soldiers||[];weapons=v.weapons||[];events=v.events||[];requests=v.requests||[];soldiersLoaded=true;
       verS++;verW++;verE++;verR++;verU++;verMe++;dataVer++;fastLast=dataVer;
       ready=true;renderAll();route();
@@ -8433,13 +8450,14 @@ const top=el("div","top");
     else{stopAll();me=null;units=[];}
     editingMe=false;isMaster=false;linkDone=false;
     isAdmin=!!u&&u.emailVerified&&ADMIN_EMAILS.map(x=>x.toLowerCase()).includes((u.email||"").toLowerCase());
+    realAdmin=isAdmin;if(previewing())isAdmin=false;asUserBanner();
     try{startFb();}catch(e){console.warn(e);}
     if(!u){try{localStorage.removeItem("signedIn");localStorage.removeItem("homeSnap");}catch(_){}fastClear();painted=false;ready=true;route();return;}
     try{localStorage.setItem("signedIn","1");}catch(_){}
     if(!keep)ready=false;
     if(!painted&&!keep){$("bootStatus").hidden=false;$("bootStatus").textContent="טוען…";ALL.forEach(i=>$(i).hidden=true);}
     // "key holder" check: use the answer remembered on this phone now, and confirm with the server in the background
-    {const k="isMaster:"+uid;let cached=isAdmin;try{cached=isAdmin||localStorage.getItem(k)==="1";}catch(_){}
+    {const k="isMaster:"+uid;let cached=isAdmin;try{cached=isAdmin||localStorage.getItem(k)==="1";}catch(_){}if(previewing())cached=false;
      isMaster=cached;
      if(!isAdmin)probeMaster().then(()=>{if(isMaster!==cached&&uid===(u&&u.uid)){scopeKey=null;mgmtUnsubs.forEach(x=>{try{x();}catch(_){}});mgmtUnsubs=[];if(ready){startMgmt();startData();renderAll();route();}}});}
     let gotMe=false,gotUnits=false;
