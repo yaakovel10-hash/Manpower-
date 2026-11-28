@@ -1326,6 +1326,10 @@ a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
 .asuser b{background:rgba(255,255,255,.22);border-radius:999px;padding:2px 10px}
 body:has(.asuser) .bar{padding-top:46px}
 body:has(.asuser) .hero{padding-top:40px}
+/* the name always comes first in full; the פק"ל goes after it, or to the next line when there's no room */
+.nwn:has(.pktag){flex-wrap:wrap;row-gap:2px}
+.nwn:has(.pktag) .nwt{flex:0 1 auto;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.pktag{flex:none}
 /* sheets rise from the bottom when opened */
 @keyframes rsUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes rsFade{from{opacity:0}to{opacity:1}}
