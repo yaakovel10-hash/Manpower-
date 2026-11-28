@@ -7779,12 +7779,28 @@ const top=el("div","top");
     btn.disabled=false;if(ok){glFormClose();renderGoals();}};
   $("glAll").onclick=()=>{const g=glEv().find(x=>x.id===glOpen);if(!g)return;const S=fitSoldiers($("glSquad").value||"*"),u={};
     S.forEach(s=>{u["ok."+s.id]=1;});if(S.length)patch("events/"+g.id,u);};
+  // WhatsApp: one goal = full detail (who's missing by squad, then who meets it); all goals = a short block each
+  function glWaText(G,full){
+    const t=todayKey(),S=fitSoldiers("*"),bar=p=>"🟩".repeat(Math.round(p/10))+"⬜".repeat(10-Math.round(p/10));
+    const due=g=>{if(!g.due)return "";const d=Math.round((parseKey(g.due)-parseKey(t))/864e5);return "📅 עד "+waDate(parseKey(g.due))+(d<0?" · ⏰ עבר התאריך":d===0?" · היום!":d===1?" · מחר":" · עוד "+d+" ימים");};
+    const multi=new Set(S.map(s=>s.squad||"")).size>1;
+    const bySq=L=>{const sq=[...new Set(L.map(s=>s.squad||""))];if(!multi)return L.map(s=>"• "+s.name);
+      return sq.sort((a,b)=>(a||"ת").localeCompare(b||"ת","he")).map(q=>(q?"כיתה "+q:"ללא כיתה")+": "+L.filter(s=>(s.squad||"")===q).map(s=>s.name).join(", "));};
+    const out=[];const vn=viewName();
+    if(!full)out.push("🏆 *הישגים נדרשים*"+(vn?" · "+vn:"")+" · "+waDate(parseKey(t)));
+    G.forEach(g=>{const ok=S.filter(s=>(g.ok||{})[s.id]),miss=S.filter(s=>!(g.ok||{})[s.id]),p=S.length?Math.round(ok.length/S.length*100):0;
+      out.push("");out.push((full?"🏆 ":"▪️ ")+"*"+g.title+"*");if(g.due)out.push(due(g));if(full&&g.note)out.push("📝 "+g.note);
+      out.push("📊 "+ok.length+"/"+S.length+" עומדים ("+p+"%) "+bar(p));
+      if(!miss.length){out.push("✅ כולם עומדים בהישג!");return;}
+      if(full){out.push("","❌ *עוד לא עומדים ("+miss.length+"):*",...bySq(miss));if(ok.length)out.push("","✅ *עומדים ("+ok.length+"):*",...bySq(ok));}
+      else out.push("❌ עוד לא: "+miss.map(s=>s.name).join(", "));});
+    return out.join("\n").replace(/^\n/,"");
+  }
   $("glWa").onclick=()=>{
     const t=todayKey(),G=glEv().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),one=glOpen&&G.find(g=>g.id===glOpen),S=fitSoldiers("*");
-    const L=[];const block=g=>{const miss=S.filter(s=>!(g.ok||{})[s.id]);L.push("*"+g.title+"*"+(g.due?" · עד "+shortD(g.due):"")," "+(S.length-miss.length)+"/"+S.length+" עומדים");
-      if(miss.length)L.push("עוד לא עומדים:",...miss.map(s=>"❌ "+s.name));else L.push("✅ כולם עומדים");};
-    if(one)block(one);else{const A=G.filter(g=>!g.due||g.due>=t||S.some(s=>!(g.ok||{})[s.id]));if(!A.length){toast("אין הישגים לשליחה");return;}L.push("*הישגים נדרשים* · "+shortD(t),"");A.forEach((g,i)=>{if(i)L.push("");block(g);});}
-    window.open("https://wa.me/?text="+encodeURIComponent(L.join("\n")),"_blank");};
+    if(one){sendWA(glWaText([one],true));return;}
+    const A=G.filter(g=>!g.due||g.due>=t||S.some(s=>!(g.ok||{})[s.id]));if(!A.length){toast("אין הישגים לשליחה");return;}
+    sendWA(glWaText(A,false));};
   /* ---------- משימות: a shared to-do list, like a shopping list — type, pick urgency, tick when done ---------- */
   const TK_P=[[1,"🔴 דחוף","דחוף"],[2,"🟠 חשוב","חשוב"],[3,"🟢 בינוני","בינוני"]];
   const tkEv=()=>visRO(events).filter(x=>x.kind==="task");
