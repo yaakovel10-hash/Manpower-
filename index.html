@@ -176,6 +176,14 @@ ul.ndfl{list-style:none;margin:0;padding:0}
 .nmflt{color:var(--danger);font-weight:700}
 .glrow{flex-wrap:wrap}.glrow.late .n3{color:var(--danger);font-weight:700}
 .glhead{display:grid;gap:2px;margin:4px 0 8px}.gldue{font-weight:700}
+.pktag{display:inline-block;font-size:.72em;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-inline-start:6px;line-height:1.5;vertical-align:.12em;white-space:nowrap;text-decoration:none}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:4px}
+.seg2 button{background:transparent;color:var(--fg);border:0;border-radius:9px;padding:8px;font-weight:600;font-size:14.5px;width:auto}
+.seg2 button.on{background:var(--accent);color:var(--accent-fg)}
+.glpick{display:grid;gap:6px;margin-top:6px;font-weight:400}
+ul.glpl{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 8px;margin:0;list-style:none}
+.glpl li{border-bottom:1px solid var(--line)}.glpl li:last-child{border-bottom:0}
+.glpi{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}.glpi input{width:20px;height:20px;flex:none}.glpi .mini{margin-inline-start:auto}
 .empty{text-align:center;color:var(--muted);padding:24px 8px;border:1px dashed var(--line);border-radius:14px}
 .search{margin-bottom:12px}
 .sh{display:grid;gap:14px;padding:16px;margin-bottom:14px;border-radius:24px;border:1px solid var(--line);background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),linear-gradient(180deg,var(--surface),var(--tile));box-shadow:inset 0 1px 0 var(--hi),0 10px 24px -18px var(--shadow)}
@@ -1655,6 +1663,15 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
         <strong id="glFormT">הישג נדרש חדש</strong>
         <label class="f">מה ההישג<input type="text" id="glTitle" maxlength="100" required placeholder='לדוגמה: ריצת 3 ק"מ מתחת ל־13:00, הסמכת קלע, 10 מתח'></label>
         <label class="f">עד מתי צריך לעמוד בו<input type="date" id="glDue" required></label>
+        <div class="f">עבור מי ההישג נדרש
+          <div class="seg2" id="glForSeg"><button type="button" data-v="all" class="on">כל החיילים</button><button type="button" data-v="some">רק חיילים מסוימים</button></div>
+          <div class="glpick" id="glPick" hidden>
+            <div class="mini">בחירה מהירה (לחיצה נוספת מבטלת):</div>
+            <div class="chips" id="glPickQ"></div>
+            <div class="mini" id="glPickN"></div>
+            <ul class="list glpl" id="glPickL"></ul>
+          </div>
+        </div>
         <label class="f">הערה (לא חובה)<input type="text" id="glNote" maxlength="200" placeholder="לדוגמה: לפי פקודת המחלקה, נבדק במבחן הסיום"></label>
         <p class="err" id="glErr" hidden></p>
         <div class="row2"><button class="primary" type="submit" id="glSave">שמירת ההישג</button><button class="ghost" type="button" id="glCancel">ביטול</button></div>
@@ -2236,8 +2253,13 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
 
   /* ---------- helpers ---------- */
   /* a soldier's name that opens his card */
+  // show each soldier's פק"ל in small letters next to his name (off by default; app settings)
+  let showPk=false;try{showPk=localStorage.getItem("mp-showpk")==="1";}catch(_){}
+  function pkSpan(s){return showPk&&s&&s.pakal?el("span","pktag",s.pakal):null;}
+  const withPk=(node,s)=>{const p=pkSpan(s);if(p)node.append(" ",p);return node;};
   function sLink(name,sid){
     const a=el("a","slink",name);
+    if(sid&&showPk){const so=soldierById(sid);if(so)withPk(a,so);}
     if(sid){a.href="#soldier-"+sid;a.addEventListener("pointerdown",e=>e.stopPropagation());a.onclick=e=>{e.stopPropagation();};}
     return a;
   }
@@ -3835,7 +3857,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
   let pendC={a:null,m:null};
   function pendOf(sid){const a=visRO(requests);if(pendC.a!==a){const m=new Map();a.forEach(r=>{if(r.status!=="pending")return;if(!m.has(r.soldierId))m.set(r.soldierId,[]);m.get(r.soldierId).push(r);});pendC={a,m};}return pendC.m.get(sid)||[];}
   function nameWithNote(s,cls){
-    const d=el("div",(cls||"n1")+" nwn");d.append(el("span","nwt",s.name||""));
+    const d=el("div",(cls||"n1")+" nwn");d.append(el("span","nwt",s.name||""));{const p=pkSpan(s);if(p)d.append(p);}
     const N=sNotes(s);
     if(N.length){const b=el("button","ndot");b.type="button";const t=N.map(g=>g.text).join(" · ");b.title=t;b.setAttribute("aria-label","הערות: "+t);
       if(N.length>1)b.dataset.n=N.length;
@@ -3888,7 +3910,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
     const s=soldierById(curSoldier);
     if(!s){$("dStatus").textContent="";$("dName").textContent="החייל לא נמצא";$("dNum").textContent="";$("dDel").textContent="";["t-tzalam","t-cal","t-req"].forEach(i=>$(i).hidden=true);return;}
     setTab(curTab);
-    $("dName").textContent="";$("dName").append(s.name);if(s.role&&s.role!=="חייל"){const rb=el("span","role",s.role);$("dName").append(" ",rb);}
+    $("dName").textContent="";$("dName").append(s.name);withPk($("dName"),s);if(s.role&&s.role!=="חייל"){const rb=el("span","role",s.role);$("dName").append(" ",rb);}
     $("dEdit").hidden=false;{const n=$("dNum");n.textContent="";if(s.num)n.append(el("span","nlab","מ.א: "),el("span","nval",s.num));n.hidden=!s.num;}
     {// the unit, short: the last two levels (company · platoon); the full path when tapped
       const full=unitText(s.unit),parts=full.split(" · "),u=$("dUnit");u.textContent=parts.slice(-2).join(" · ");u.title=full;u.onclick=()=>{u.textContent=u.textContent===full?parts.slice(-2).join(" · "):full;};}
@@ -5936,7 +5958,7 @@ const top=el("div","top");
       const act=S.filter(s=>!ex[s.id]),cnt=()=>{const n=act.filter(s=>marks.has(s.id)).length;progress($("trBar"),$("trCnt"),n,act.length);$("trCnt").textContent=n+" מתוך "+act.length+" עשו";};
       const ul=$("trRows");ul.textContent="";
       act.forEach(s=>{const row=rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["did."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(el("div","n1",s.name),el("div","n3",s.squad?"כיתה "+s.squad:""));b.append(i);});ul.append(row);});
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",s.squad?"כיתה "+s.squad:""));b.append(i);});ul.append(row);});
       cnt();
       const ue=$("trEx");ue.textContent="";const E2=S.filter(s=>ex[s.id]);$("trExH").hidden=!E2.length;
       E2.forEach(s=>{const li=el("li");const i=el("div","info");i.append(el("div","n1",s.name),el("div","n3","פטור · "+ex[s.id]));
@@ -6143,12 +6165,12 @@ const top=el("div","top");
       hd.append(pen,cl);ul.append(hd);
       const L=S.map(s=>({s,v:(x.results||{})[s.id]})).sort((a,b)=>{const ea=a.v==null||a.v==="",eb=b.v==null||b.v==="";if(ea!==eb)return ea?1:-1;if(ea)return 0;return t==="pass"?b.v-a.v:better==="low"?a.v-b.v:b.v-a.v;});
       L.forEach(({s,v},i)=>{const li=el("li","ftrank");const has=!(v==null||v==="");
-        li.append(el("span","rk",has&&t!=="pass"?String(i+1):""),el("span","nm",s.name));
+        li.append(el("span","rk",has&&t!=="pass"?String(i+1):""),withPk(el("span","nm",s.name),s));
         if(t==="pass"&&has)li.append(el("span","ftpass "+(+v?"ok":"no"),+v?"עבר":"לא עבר"));else li.append(el("b","rv",has?fmtFit(+v,t):"—"));
         ul.append(li);});
       return;}
     S.forEach(s=>{const li=el("li","ftcard tap"+(ftOpenCards.has(d+s.id)?" open":""));
-      const top=el("div","fttop");top.append(el("b",null,s.name));
+      const top=el("div","fttop");top.append(withPk(el("b",null,s.name),s));
       const pv=pass?(pass.results||{})[s.id]:null;
       // fixed columns: pass/fail always in one column, the score in the next (empty cells keep their place)
       const pc=el("span","ftpcol");if(pv===1||pv===0)pc.append(el("span","ftpass "+(pv?"ok":"no"),pv?"עבר":"לא עבר"));top.append(pc);
@@ -6175,7 +6197,7 @@ const top=el("div","top");
     const ser=fitSeries(x.act);
     const prevOf=sid=>{const L=(ser.get(sid)||[]).filter(p=>p.id!==x.id&&(p.date<x.date||(p.date===x.date)));return L[L.length-1];};
     const S=fitSoldiers(sq);
-    S.forEach((s,i)=>{const li=el("li");const info=el("div","info");info.append(el("div","n1",s.name));
+    S.forEach((s,i)=>{const li=el("li");const info=el("div","info");info.append(withPk(el("div","n1",s.name),s));
       const pv=prevOf(s.id);info.append(el("div","ph",pv?"קודם: "+fmtFit(pv.v,t)+" ("+fmtG(pv.date).slice(0,-5)+")":(s.squad?"כיתה "+s.squad:"")));
       const inp=el("input");inp.type="text";inp.inputMode=t==="pass"?"text":"decimal";inp.placeholder=t==="time"?"דק:שנ":t==="pass"?"עבר/לא":"—";inp.dataset.sid=s.id;
       const v=(x.results||{})[s.id];inp.value=fmtFit(v==null||v===""?null:+v,t);if(inp.value)li.classList.add("saved");
@@ -6199,7 +6221,7 @@ const top=el("div","top");
     $("ftPHint").textContent=(better==="low"?"זמן נמוך יותר = שיפור.":"יותר = שיפור.")+" ▲ ירוק = השתפר מהמדידה הקודמת, ▼ אדום = ירד. לוחצים על חייל כדי לראות את כל המדידות.";
     const rows=fitSoldiers(sq).map(s=>({s,L:ser.get(s.id)||[]}));
     rows.sort((a,b)=>{if(!a.L.length||!b.L.length)return b.L.length-a.L.length;const x=a.L[a.L.length-1].v,y=b.L[b.L.length-1].v;return better==="low"?x-y:y-x;});
-    rows.forEach(({s,L})=>{const li=el("li","tap");const info=el("div","info");const n1=el("div","n1",s.name);info.append(n1);
+    rows.forEach(({s,L})=>{const li=el("li","tap");const info=el("div","info");const n1=withPk(el("div","n1",s.name),s);info.append(n1);
       const right=el("div");
       if(!L.length){info.append(el("div","n3","אין מדידות"));li.append(info,right);ul.append(li);return;}
       const last=L[L.length-1],prev=L[L.length-2],first=L[0],best=L.reduce((m,p)=>isBetter(p.v,m.v)?p:m,L[0]);
@@ -7411,7 +7433,7 @@ const top=el("div","top");
       const today=op.filter(x=>x.on===t&&x.ptype!=="shabbat");if(today.length)add("pun","info","מרצים היום: "+today.map(x=>nm(x.soldierId)+" ("+punTxt(x)+")").join(", "),"",goHash("pun"));
     }
     {// required achievements: date passed or coming within a week, and not everyone meets them yet
-      glEv().forEach(g=>{const S=fitSoldiers("*"),miss=S.filter(s=>!(g.ok||{})[s.id]);if(!miss.length||!g.due)return;
+      glEv().forEach(g=>{const S=glFor(g),miss=S.filter(s=>!(g.ok||{})[s.id]);if(!miss.length||!g.due)return;
         const days=Math.round((parseKey(g.due)-parseKey(t))/864e5);
         if(days<0)add("goals","bad","⏰ "+g.title+": "+miss.length+" לא עומדים, והתאריך עבר",miss.slice(0,4).map(s=>s.name).join(", "),goHash("goal-"+g.id));
         else if(days<=7)add("goals","warn",g.title+": "+miss.length+" עוד לא עומדים · "+(days===0?"היום":"עוד "+days+(days===1?" יום":" ימים")),miss.slice(0,4).map(s=>s.name).join(", "),goHash("goal-"+g.id));});
@@ -7525,6 +7547,8 @@ const top=el("div","top");
       shTog(b,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});
       shAct(b,"↺ שחזור נתונים שנמחקו",bkOpenUI);
       shAct(b,"📖 מדריך למשתמש: מה כל דבר עושה",()=>window.open("guide.html","_blank"));
+      shSec(b,"תצוגה");
+      shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"לים קובעים ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
       try{pnSettings(b);}catch(e){console.warn(e);}
       shSec(b,"משוב");
       shAct(b,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
@@ -7725,10 +7749,12 @@ const top=el("div","top");
 
   /* ---------- הישגים נדרשים: what every soldier must reach by a date, and who already does ---------- */
   const glEv=()=>visRO(events).filter(x=>x.kind==="goal");
+  // who the achievement is required of: everyone (default) or a chosen list
+  const glFor=(g,sq)=>{const S=fitSoldiers(sq||"*");return Array.isArray(g.for)&&g.for.length?S.filter(s=>g.for.includes(s.id)):S;};
   let glOpen=null,glEditId=null,glShowOld=false;
   function glDaysTxt(due){if(!due)return "";const d=Math.round((parseKey(due)-parseKey(todayKey()))/864e5);
     return d<0?"⏰ עבר התאריך ("+shortD(due)+")":d===0?"📅 עד היום":d===1?"📅 עד מחר":"📅 עד "+shortD(due)+" · עוד "+d+" ימים";}
-  function glStat(g){const S=fitSoldiers("*"),n=S.filter(s=>(g.ok||{})[s.id]).length;return {n,tot:S.length};}
+  function glStat(g){const S=glFor(g),n=S.filter(s=>(g.ok||{})[s.id]).length;return {n,tot:S.length};}
   function renderGoals(){
     const G=glEv().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),t=todayKey(),act=G.filter(g=>!g.due||g.due>=t||glStat(g).n<glStat(g).tot);
     {const nx=act.find(g=>g.due&&g.due>=t);$("cntGl").textContent=G.length?act.length+" פעילים"+(nx?" · הקרוב "+shortD(nx.due):""):"אין הישגים";}
@@ -7737,13 +7763,13 @@ const top=el("div","top");
     $("glMain").hidden=!!cur;$("glOne").hidden=!cur;
     $("glH").textContent=cur?cur.title:"הישגים נדרשים";$("glBack").textContent=cur?"→ הישגים":"→ חזרה";
     if(cur){
-      $("glODue").textContent=glDaysTxt(cur.due);$("glONote").textContent=cur.note||"";
+      $("glODue").textContent=glDaysTxt(cur.due);$("glONote").textContent=[Array.isArray(cur.for)&&cur.for.length?"👥 נדרש מ־"+glFor(cur).length+" חיילים מסוימים":"👥 נדרש מכל החיילים",cur.note||""].filter(Boolean).join(" · ");
       if(!$("glSquad").options.length)squadSelect($("glSquad"));
-      const sq=$("glSquad").value||"*",S=fitSoldiers(sq),mk="gl:"+cur.id,marks=new Set(Object.keys(cur.ok||{}));setMarks(mk,marks);
+      const sq=$("glSquad").value||"*",S=glFor(cur,sq),mk="gl:"+cur.id,marks=new Set(Object.keys(cur.ok||{}));setMarks(mk,marks);
       const cnt=()=>{const n=S.filter(s=>marks.has(s.id)).length;progress($("glBar"),$("glCnt"),n,S.length);$("glCnt").textContent=n+" מתוך "+S.length+" עומדים · "+(S.length-n)+" עוד לא";$("glCount").textContent=n+"/"+S.length;};
       const ul=$("glRows");ul.textContent="";
       S.forEach(s=>ul.append(rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["ok."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(el("div","n1",s.name),el("div","n3",s.squad?"כיתה "+s.squad:""));b.append(i);})));
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",s.squad?"כיתה "+s.squad:""));b.append(i);})));
       cnt();
       const dd=$("glDel");dd.textContent="";dd.append(delBtn(async()=>{if(await remove("events/"+cur.id))location.hash="goals";},"מחיקת ההישג"));
       return;
@@ -7762,7 +7788,23 @@ const top=el("div","top");
   $("glOldBtn").onclick=()=>{glShowOld=!glShowOld;renderGoals();};
   $("glBack").onclick=()=>{location.hash=glOpen?"goals":"";};
   $("glSquad").onchange=()=>renderGoals();
-  const glFormOpen=g=>{glEditId=g?g.id:null;$("glForm").hidden=false;$("glNew").hidden=true;$("glFormT").textContent=g?"עריכת הישג נדרש":"הישג נדרש חדש";
+  let glSel=null;// null = everyone, else a Set of soldier ids
+  function glPickDraw(){
+    $("glForSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.v==="some")===!!glSel));
+    $("glPick").hidden=!glSel;if(!glSel)return;
+    const S=fitSoldiers("*"),q=$("glPickQ");q.textContent="";
+    const grp=(label,L)=>{if(!L.length)return;const all=L.every(s=>glSel.has(s.id));const b=el("button","chipbtn"+(all?" on":""),label+" · "+L.length);b.type="button";
+      b.onclick=()=>{L.forEach(s=>all?glSel.delete(s.id):glSel.add(s.id));glPickDraw();};q.append(b);};
+    [...new Set(S.map(s=>s.squad||""))].sort((a,b)=>(a||"ת").localeCompare(b||"ת","he")).forEach(sq=>grp(sq?"כיתה "+sq:"ללא כיתה",S.filter(s=>(s.squad||"")===sq)));
+    [...new Set(S.map(s=>s.pakal).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he")).forEach(p=>grp('פק"ל '+p,S.filter(s=>s.pakal===p)));
+    $("glPickN").textContent="נבחרו "+S.filter(s=>glSel.has(s.id)).length+" מתוך "+S.length+" חיילים";
+    const ul=$("glPickL");ul.textContent="";
+    S.forEach(s=>{const li=el("li");const lb=el("label","glpi");const cb=el("input");cb.type="checkbox";cb.checked=glSel.has(s.id);
+      cb.onchange=()=>{cb.checked?glSel.add(s.id):glSel.delete(s.id);glPickDraw();};
+      lb.append(cb,el("span",null,s.name),el("span","mini",[s.squad?"כיתה "+s.squad:"",s.pakal||""].filter(Boolean).join(" · ")));li.append(lb);ul.append(li);});
+  }
+  $("glForSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{glSel=b.dataset.v==="some"?(glSel||new Set()):null;glPickDraw();});
+  const glFormOpen=g=>{glEditId=g?g.id:null;glSel=g&&Array.isArray(g.for)&&g.for.length?new Set(g.for):null;glPickDraw();$("glForm").hidden=false;$("glNew").hidden=true;$("glFormT").textContent=g?"עריכת הישג נדרש":"הישג נדרש חדש";
     $("glSave").textContent=g?"שמירת השינויים":"שמירת ההישג";$("glTitle").value=g?g.title:"";$("glDue").value=g?g.due||"":"";$("glNote").value=g?g.note||"":"";showErr("glErr","");
     if(g){$("glMain").hidden=false;$("glOne").hidden=true;}setTimeout(()=>$("glTitle").focus(),100);};
   const glFormClose=()=>{$("glForm").hidden=true;$("glNew").hidden=false;glEditId=null;};
@@ -7772,23 +7814,26 @@ const top=el("div","top");
   $("glForm").onsubmit=async e=>{e.preventDefault();
     const title=$("glTitle").value.trim(),due=$("glDue").value,note=$("glNote").value.trim();
     if(!title)return showErr("glErr","כתבו מה ההישג הנדרש.");if(!due)return showErr("glErr","בחרו עד מתי צריך לעמוד בהישג.");
+    const forIds=glSel?[...glSel].filter(id=>soldierById(id)):null;
+    if(glSel&&!forIds.length)return showErr("glErr","בחרו לפחות חייל אחד, או \"כל החיילים\".");
+    const forV=forIds||[];
     const btn=$("glSave");btn.disabled=true;let ok;
-    if(glEditId)ok=await patch("events/"+glEditId,{title,due,note,editedBy:uid,editedByName:(me&&me.name)||"",editedAt:Date.now()},"glErr");
+    if(glEditId)ok=await patch("events/"+glEditId,{title,due,note,for:forV,editedBy:uid,editedByName:(me&&me.name)||"",editedAt:Date.now()},"glErr");
     else{const unit=writeUnit();if(!unit){btn.disabled=false;return showErr("glErr","בחרו קודם מסגרת מוצגת במסך הראשי.");}
-      const id=newId();ok=await write("events/"+id,{kind:"goal",title,due,note,ok:{},unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()},"glErr");if(ok)glOpen=null;}
+      const id=newId();ok=await write("events/"+id,{kind:"goal",title,due,note,for:forV,ok:{},unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()},"glErr");if(ok)glOpen=null;}
     btn.disabled=false;if(ok){glFormClose();renderGoals();}};
-  $("glAll").onclick=()=>{const g=glEv().find(x=>x.id===glOpen);if(!g)return;const S=fitSoldiers($("glSquad").value||"*"),u={};
+  $("glAll").onclick=()=>{const g=glEv().find(x=>x.id===glOpen);if(!g)return;const S=glFor(g,$("glSquad").value||"*"),u={};
     S.forEach(s=>{u["ok."+s.id]=1;});if(S.length)patch("events/"+g.id,u);};
   // WhatsApp: one goal = full detail (who's missing by squad, then who meets it); all goals = a short block each
   function glWaText(G,full){
-    const t=todayKey(),S=fitSoldiers("*"),bar=p=>"🟩".repeat(Math.round(p/10))+"⬜".repeat(10-Math.round(p/10));
+    const t=todayKey(),bar=p=>"🟩".repeat(Math.round(p/10))+"⬜".repeat(10-Math.round(p/10));
     const due=g=>{if(!g.due)return "";const d=Math.round((parseKey(g.due)-parseKey(t))/864e5);return "📅 עד "+waDate(parseKey(g.due))+(d<0?" · ⏰ עבר התאריך":d===0?" · היום!":d===1?" · מחר":" · עוד "+d+" ימים");};
-    const multi=new Set(S.map(s=>s.squad||"")).size>1;
+    const multi=new Set(fitSoldiers("*").map(s=>s.squad||"")).size>1;
     const bySq=L=>{const sq=[...new Set(L.map(s=>s.squad||""))];if(!multi)return L.map(s=>"• "+s.name);
       return sq.sort((a,b)=>(a||"ת").localeCompare(b||"ת","he")).map(q=>(q?"כיתה "+q:"ללא כיתה")+": "+L.filter(s=>(s.squad||"")===q).map(s=>s.name).join(", "));};
     const out=[];const vn=viewName();
     if(!full)out.push("🏆 *הישגים נדרשים*"+(vn?" · "+vn:"")+" · "+waDate(parseKey(t)));
-    G.forEach(g=>{const ok=S.filter(s=>(g.ok||{})[s.id]),miss=S.filter(s=>!(g.ok||{})[s.id]),p=S.length?Math.round(ok.length/S.length*100):0;
+    G.forEach(g=>{const S=glFor(g),ok=S.filter(s=>(g.ok||{})[s.id]),miss=S.filter(s=>!(g.ok||{})[s.id]),p=S.length?Math.round(ok.length/S.length*100):0;
       out.push("");out.push((full?"🏆 ":"▪️ ")+"*"+g.title+"*");if(g.due)out.push(due(g));if(full&&g.note)out.push("📝 "+g.note);
       out.push("📊 "+ok.length+"/"+S.length+" עומדים ("+p+"%) "+bar(p));
       if(!miss.length){out.push("✅ כולם עומדים בהישג!");return;}
@@ -7797,9 +7842,9 @@ const top=el("div","top");
     return out.join("\n").replace(/^\n/,"");
   }
   $("glWa").onclick=()=>{
-    const t=todayKey(),G=glEv().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),one=glOpen&&G.find(g=>g.id===glOpen),S=fitSoldiers("*");
+    const t=todayKey(),G=glEv().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),one=glOpen&&G.find(g=>g.id===glOpen);
     if(one){sendWA(glWaText([one],true));return;}
-    const A=G.filter(g=>!g.due||g.due>=t||S.some(s=>!(g.ok||{})[s.id]));if(!A.length){toast("אין הישגים לשליחה");return;}
+    const A=G.filter(g=>!g.due||g.due>=t||glFor(g).some(s=>!(g.ok||{})[s.id]));if(!A.length){toast("אין הישגים לשליחה");return;}
     sendWA(glWaText(A,false));};
   /* ---------- משימות: a shared to-do list, like a shopping list — type, pick urgency, tick when done ---------- */
   const TK_P=[[1,"🔴 דחוף","דחוף"],[2,"🟠 חשוב","חשוב"],[3,"🟢 בינוני","בינוני"]];
