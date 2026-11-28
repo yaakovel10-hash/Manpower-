@@ -5820,11 +5820,19 @@ const top=el("div","top");
   const FIT_PASS="עבר / לא עבר",FIT_SCORE="ציון סופי";
   // order of categories on a soldier's card
   const fitRank=a=>{const L=[/ריצ/,/מתח/,/מקביל/,/טראפ/,/זריז/,/ספרינט/,/שכיב/,/בטן/];for(let i=0;i<L.length;i++)if(L[i].test(a))return i;return a===FIT_SCORE?50:40;};
-  const fitEv=()=>visRO(events).filter(x=>x.kind==="fit");
+  // a time of 0:00 means "didn't do it", never "ran it in 0 seconds" — such results are left out everywhere
+  let fitC={a:null,r:null};
+  const isZero=v=>v!==""&&v!=null&&+v===0;
+  const fitEv=()=>{const a=visRO(events);if(fitC.a===a)return fitC.r;
+    const r=a.filter(x=>x.kind==="fit").map(x=>{const t=x.mtype||(FIT_PRESETS.find(p=>p[0]===x.act)||[])[1];
+      if(t!=="time"||!x.results||!Object.values(x.results).some(isZero))return x;
+      const o={};for(const k in x.results)if(!isZero(x.results[k]))o[k]=x.results[k];return Object.assign({},x,{results:o});});
+    fitC={a,r};return r;};
   const fitBetter=t=>t==="time"?"low":"high";
   const passVal=v=>{v=String(v||"").trim();if(!v)return null;if(/לא|^x$|✗|✘|נכשל/i.test(v))return 0;if(/עו?בר|^v$|✓|✔|כן/i.test(v))return 1;return null;};
   function fitActs(){const m=new Map();FIT_PRESETS.forEach(([n,t])=>m.set(n,t));fitEv().forEach(x=>{if(x.act&&!m.has(x.act))m.set(x.act,x.mtype||"count");});return m;}
-  function parseFit(v,t){if(t==="pass")return passVal(v);v=String(v||"").trim().replace(",",".");if(!v)return null;
+  function parseFit(v,t){if(t==="time"){const x=parseFit0(v,t);return x===0?null:x;}return parseFit0(v,t);}
+  function parseFit0(v,t){if(t==="pass")return passVal(v);v=String(v||"").trim().replace(",",".");if(!v)return null;
     if(t==="time"){let m=v.match(/^(\d{1,2}):(\d{1,2}):(\d{1,2})(?:\.\d+)?$/);if(m)return +m[1]*3600+ +m[2]*60+ +m[3];
       m=v.match(/^(\d{1,3}):(\d{1,2})\.(\d)\d*$/);if(m)return +m[1]*60+ +m[2]+ +m[3]/10;
       m=v.match(/^(\d{1,3})[:.'’ ](\d{1,2})$/);if(m)return +m[1]*60+ +m[2];
