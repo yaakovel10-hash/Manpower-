@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: one-column phone app, header band with name/ID, large tile entries, sub-screens routed by hash */
 :root{
@@ -1093,6 +1093,235 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
 .pencil .plab{font-size:10.5px;font-weight:700;line-height:1;color:currentColor;opacity:.85;font-family:var(--body);white-space:nowrap}
 .bartools{gap:6px}
 .fhint{display:block;font-size:12.5px;color:var(--muted);margin:-4px 2px 4px;line-height:1.4}
+
+/* =====================================================================
+   v2 — "לוח מבצעי": a calm, exact instrument for a commander's pocket.
+   One family (IBM Plex Sans Hebrew), cool neutral ground, olive only for
+   action and selection, signal colours only for status. Later rules here
+   override the older layers above on purpose.
+   ===================================================================== */
+:root{
+  --bg:#EDEFEA; --surface:#FFFFFF; --surface-2:#F4F5F1; --fg:#1A1F16; --muted:#5F6857; --line:#DCE0D5; --line-2:#C9CEC1;
+  --accent:#3F5226; --accent-fg:#FFFFFF; --accent-2:#E2E9D5; --accent-ink:#33441F;
+  --tile:#F4F5F1; --danger:#B93A2A; --ok:#23784A; --warn:#A86A0C; --info:#2563A8;
+  --sand:#9A5A33; --steel:#2F6390; --plum:#6E4A86; --teal:#1D7470; --olive:#55692A; --navy:#3A4C8C;
+  --shadow:rgba(26,31,22,.10); --hi:transparent;
+  --display:"IBM Plex Sans Hebrew",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"IBM Plex Sans Hebrew",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-s:10px; --r-m:14px; --r-l:20px;
+  --elev:0 1px 0 rgba(26,31,22,.04),0 1px 2px rgba(26,31,22,.06);
+  --elev-2:0 10px 30px -12px rgba(26,31,22,.28);
+  --tabh:64px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10140E; --surface:#181D15; --surface-2:#1F261B; --fg:#E7EBE0; --muted:#97A08C; --line:#283022; --line-2:#36402E;
+  --accent:#B4CA86; --accent-fg:#141A0E; --accent-2:#263020; --accent-ink:#C9DBA2;
+  --tile:#1F261B; --danger:#EF7E6C; --ok:#6FC48F; --warn:#E3B04F; --info:#7DB0E6;
+  --sand:#E0A27E; --steel:#8DBAE0; --plum:#C9A3DC; --teal:#7ACFC8; --olive:#B4CA86; --navy:#A9B6EE;
+  --shadow:rgba(0,0,0,.5); --elev:0 0 0 1px rgba(255,255,255,.02); --elev-2:0 16px 40px -12px rgba(0,0,0,.7)}}
+:root[data-theme="dark"]{
+  --bg:#10140E; --surface:#181D15; --surface-2:#1F261B; --fg:#E7EBE0; --muted:#97A08C; --line:#283022; --line-2:#36402E;
+  --accent:#B4CA86; --accent-fg:#141A0E; --accent-2:#263020; --accent-ink:#C9DBA2;
+  --tile:#1F261B; --danger:#EF7E6C; --ok:#6FC48F; --warn:#E3B04F; --info:#7DB0E6;
+  --sand:#E0A27E; --steel:#8DBAE0; --plum:#C9A3DC; --teal:#7ACFC8; --olive:#B4CA86; --navy:#A9B6EE;
+  --shadow:rgba(0,0,0,.5); --elev:0 0 0 1px rgba(255,255,255,.02); --elev-2:0 16px 40px -12px rgba(0,0,0,.7)}
+
+body{font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+.wrap{padding-bottom:calc(var(--tabh) + 28px + env(safe-area-inset-bottom,0px))}
+body.notabs .wrap{padding-bottom:40px}
+::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.n1{font-weight:600;font-size:16.5px;letter-spacing:-.005em}
+.n3{font-size:13.5px}
+.mini{font-size:13px}
+
+/* ---------- app bar: sticky, quiet, one row ---------- */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;margin:0 -16px 14px;padding:10px 16px 10px;
+  background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);
+  border-bottom:1px solid transparent;transition:border-color .2s,box-shadow .2s;gap:8px;row-gap:6px}
+body.scrolled .bar{border-bottom-color:var(--line)}
+.bar h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.015em;line-height:1.2;text-shadow:none}
+.bar .count{font-size:13px;font-weight:600;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-inline-start:4px}
+.bar .count:empty{display:none}
+.back,.bar .back{background:none!important;border:0;box-shadow:none!important;color:var(--accent-ink);font-weight:600;font-size:15px;padding:8px 4px;border-radius:var(--r-s)}
+.back:active{opacity:.6}
+.pencil,.back.pencil{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--fg);border-radius:12px}
+.pencil:active{background:var(--surface-2)!important}
+.pencil.haslab{width:50px!important;height:48px!important}
+.pencil .plab{font-size:10px;font-weight:600;opacity:.7}
+.pencil.wa{color:#1FA855}
+.pencil.bell.on{color:var(--danger)}
+.pencil[aria-pressed="true"]{background:var(--accent-2)!important;color:var(--accent-ink)}
+.belln,.pencil.bell .belln{background:var(--danger)!important;color:#fff!important;box-shadow:0 0 0 2px var(--bg)!important;font-weight:700}
+
+/* ---------- buttons ---------- */
+.primary{background:var(--accent)!important;color:var(--accent-fg);box-shadow:none!important;border-radius:var(--r-m);font-weight:600;letter-spacing:-.005em;min-height:48px;transition:transform .08s,filter .15s}
+.primary:active{transform:scale(.985);filter:brightness(.94)}
+.primary.sm{min-height:38px;border-radius:var(--r-s)}
+.ghost{background:var(--accent-2);border:0;color:var(--accent-ink);box-shadow:none!important;border-radius:var(--r-s);font-weight:600}
+.ghost:active{filter:brightness(.95)}
+.ghost.sm{font-size:14px}
+.linkbtn{color:var(--accent-ink);text-decoration:none;font-weight:600}
+.linkbtn.muted{color:var(--muted)}
+.del{color:var(--danger)}
+
+/* ---------- fields ---------- */
+input[type=text],input[type=tel],input[type=date],input[type=time],input[type=email],input[type=password],input[type=number],input[type=search],select,textarea{
+  background:var(--surface);border:1px solid var(--line-2);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+label.f{font-size:13.5px;font-weight:500;color:var(--muted)}
+.add,form.add{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--elev)}
+
+/* ---------- lists: grouped surfaces with inset separators ---------- */
+ul.list li{border-bottom-color:var(--line)}
+ul.list li.tap:active{background:var(--surface-2)}
+h2.sec{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.01em;margin:22px 0 8px}
+.histbtn{color:var(--accent-ink)}
+.empty{border:0;background:var(--surface);border-radius:var(--r-l);padding:26px 18px;color:var(--muted);box-shadow:var(--elev)}
+.emptycta{background:var(--accent)!important;color:var(--accent-fg)!important;border:0!important}
+.chips{gap:6px}
+.chipbtn{background:var(--surface)!important;border:1px solid var(--line-2);box-shadow:none!important;font-size:14.5px;font-weight:500;color:var(--fg)}
+.chipbtn.on{background:var(--fg)!important;border-color:var(--fg)!important;color:var(--bg)!important;font-weight:600}
+.rqtabs button{background:var(--surface);color:var(--fg)}
+.rqtabs button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.seg,.seg2{background:var(--surface-2)!important;border:1px solid var(--line)!important}
+.seg button.on,.seg2 button.on{background:var(--surface)!important;color:var(--fg)!important;box-shadow:0 1px 3px var(--shadow)}
+.progress{background:var(--surface-2);box-shadow:none;height:6px}
+.progress span{background:var(--ok);box-shadow:none}
+.minibar{background:var(--surface-2);height:4px}
+
+/* ---------- roll rows (mark present / done): flat track, round check ---------- */
+.rolltrack{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:var(--elev)!important;min-height:60px;border-radius:18px}
+.rolltrack::before{background:transparent!important}
+.knob{background:var(--surface-2)!important;box-shadow:inset 0 0 0 1px var(--line-2)!important;width:44px;height:44px;margin-top:-22px;left:8px}
+.knob .ring{width:20px;height:20px;border:2px solid var(--line-2)}
+li.rollrow.ok .rolltrack{background:color-mix(in srgb,var(--ok) 9%,var(--surface))!important;border-color:color-mix(in srgb,var(--ok) 45%,var(--line))!important;box-shadow:none!important}
+li.rollrow.ok .knob{background:var(--ok)!important;box-shadow:none!important;left:calc(20% + 8px)}
+li.rollrow.ok .knob .ring,li.rollrow.near .knob .ring{border:0;width:20px;height:20px;background:no-repeat center/20px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+li.rollrow.near:not(.ok) .knob{background:color-mix(in srgb,var(--ok) 60%,var(--surface-2))!important}
+li.rollrow.ok.dragging .knob{left:8px}
+
+/* ---------- sheets ---------- */
+.rsheet{background:rgba(10,14,8,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.rscard{background:var(--bg);border-radius:24px 24px 0 0;box-shadow:var(--elev-2)}
+.rshead b{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.rsact,.rstog,.rsal,.rsgroup{background:var(--surface)!important;border-color:var(--line)!important}
+.rsact.go{background:var(--accent)!important;color:var(--accent-fg)}
+.rsgbody .rstog{background:var(--surface-2)!important}
+.rssec{font-weight:600;letter-spacing:0}
+
+/* ---------- toast ---------- */
+.toast{bottom:calc(var(--tabh) + 18px + env(safe-area-inset-bottom,0px));border-radius:14px;font-weight:600;font-size:15px;padding:12px 18px;box-shadow:var(--elev-2);max-width:calc(100vw - 32px)}
+body.notabs .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- home ---------- */
+#v-home .apptitle{display:none}
+.hero .hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.htools .hometools{margin:0;gap:2px}
+header.top.acct{margin-top:22px}
+.hero{margin:4px 0 14px}
+.hero h1{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.02em;line-height:1.15;margin:0}
+.hero .hsub{color:var(--muted);font-size:14px;margin-top:2px}
+header.top{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:var(--elev)!important;border-radius:var(--r-l);padding:14px 16px!important;align-items:center}
+header.top .lbl{display:none}
+header.top .who .name{font-family:var(--display);font-weight:600;font-size:17px}
+header.top .pid .num{font-size:15px;color:var(--muted);text-shadow:none;letter-spacing:.02em}
+header.top .hdr-actions{display:flex;gap:14px;margin-top:2px}
+.viewpick select{background:var(--surface);font-weight:600}
+a.approvals{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:none!important;color:var(--fg)!important;border-radius:var(--r-m)!important}
+
+/* status board — the one bold thing: the platoon at a glance */
+.board{display:block;width:100%;text-align:start;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--elev);padding:16px;margin:0 0 12px;cursor:pointer;text-decoration:none}
+.board:active{background:var(--surface-2)}
+.board .bt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.board .big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.board .big small{font-size:20px;font-weight:600;color:var(--muted);letter-spacing:-.01em}
+.board .bl{font-size:15px;font-weight:600}
+.board .bgo{margin-inline-start:auto;color:var(--muted);font-size:13px}
+.board .stack{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:14px 0 10px;background:var(--surface-2);gap:2px}
+.board .stack span{display:block;height:100%;min-width:3px}
+.board .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.board .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:5px;vertical-align:1px}
+.board .legend b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.todo{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 16px;padding:0 16px 2px;scrollbar-width:none}
+.todo::-webkit-scrollbar{display:none}
+.todo a{flex:none;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px 8px 12px;color:var(--fg);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.todo a b{font-variant-numeric:tabular-nums;font-weight:700}
+.todo a i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.todo a.bad i{background:var(--danger)}
+.todo a.info i{background:var(--info)}
+.todo a.ok{color:var(--muted)}.todo a.ok i{background:var(--ok)}
+.hsec{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 8px}
+.hsec b{font-size:15px;font-weight:700}
+.hsec span{font-size:13px;color:var(--muted)}
+
+/* rubric cards replace the illustrated tiles */
+.tiles{gap:10px;margin-top:0}
+.tile{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:var(--elev)!important;border-radius:var(--r-l)!important;
+  padding:14px 14px 13px!important;align-items:flex-start!important;justify-content:flex-start;gap:0!important;min-height:112px;text-align:start;isolation:auto;overflow:hidden}
+.tile::before,.tile::after{display:none!important}
+.tile svg{width:42px!important;height:42px!important;padding:8px;border-radius:12px;filter:none!important;
+  background:color-mix(in srgb,var(--tc) 13%,var(--surface));color:color-mix(in srgb,var(--tc) 85%,var(--fg))!important;margin-bottom:12px;flex:none}
+.tile svg [fill="var(--accent)"]{fill:var(--tc);fill-opacity:.22}
+.tile .t{font-family:var(--display)!important;font-weight:600;font-size:16px!important;letter-spacing:-.01em;text-shadow:none!important;line-height:1.25}
+.tile .c{font-size:13px!important;font-weight:500!important;color:var(--muted)!important;line-height:1.35;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tile:active{transform:scale(.985)!important;background:var(--surface-2)!important}
+.tile .lzw{align-items:flex-start!important;position:static!important;height:auto!important;-webkit-mask-image:none!important;mask-image:none!important}
+.tiles:not(.three)>.tile:has(.cpn:not([hidden])) .lzw{position:static!important}
+.tile .cpn{text-align:start}
+.tile .abadge{top:12px;left:12px;box-shadow:none;font-weight:700;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tile .abadge.warn{background:var(--warn);color:#fff;border-color:transparent}
+.tile .abadge.bad{background:var(--danger);color:#fff;border-color:transparent}
+.tile.t-yellow{--tc:var(--warn)}
+#homeTiles.editing .tile{outline:1px dashed var(--line-2)}
+/* app bar in one row: back arrow, title, tools */
+.bar{flex-wrap:nowrap!important}
+.bar h1{flex:1 1 auto!important;min-width:0;white-space:normal;overflow:hidden;font-size:20px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:normal}
+.bar .count{flex:none}
+.bar .bartools{margin-inline-start:auto;display:flex;gap:0;flex:none}
+.bar .pencil.haslab{width:46px!important}
+.bar>.pencil{flex:none}
+.bar .back{font-size:0!important;width:40px;height:40px;padding:0!important;display:grid;place-items:center;flex:none;margin-inline-start:-8px}
+.bar .back::before{content:"";width:24px;height:24px;background:currentColor;
+  -webkit-mask:no-repeat center/24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
+  mask:no-repeat center/24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+.tiles:not(.three)>.tile{height:auto!important;min-height:116px;justify-content:flex-start!important}
+.tiles:not(.three)>.tile:has(.cpn:not([hidden])) .lzw{height:auto!important;left:auto;right:auto;bottom:auto}
+.tile .lzw .c{font-size:13px!important}
+a.approvals{display:flex!important;align-items:center;justify-content:space-between;padding:12px 16px!important;font-weight:600!important;font-size:15px!important;text-align:start!important;margin:0 0 12px!important}
+a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
+.viewpick{margin-bottom:10px}
+
+/* widgets / onboarding / misc cards */
+.wcard,.onboard,.zcard,.list li.zcard,.nowcard,.list li.nowcard,.sh,.ndflt,.ftcard,.lstold .lo{background:var(--surface)!important;box-shadow:var(--elev)!important}
+.sh{border-radius:var(--r-l)!important;border-color:var(--line)!important}
+.sh .n1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.015em}
+.shacts a.tel{box-shadow:none!important;font-family:var(--body);font-weight:600}
+.role{background:var(--accent-2);color:var(--accent-ink);font-weight:600;border-radius:6px}
+.badge{box-shadow:none}
+
+/* ---------- bottom tab bar ---------- */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;
+  background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar[hidden]{display:none}
+.tabbar .tin{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:560px}
+.tabbar a,.tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:var(--tabh);
+  color:var(--muted);text-decoration:none;font:inherit;font-size:11px;font-weight:600;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabbar svg{width:26px;height:26px;stroke-width:2.2}
+.tabbar svg [fill="var(--accent)"]{fill:currentColor;fill-opacity:.14}
+.tabbar .on{color:var(--accent-ink)}
+.tabbar .on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.tabbar .on svg [fill="var(--accent)"]{fill-opacity:.3}
+.tabbar .tl{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabbar .tb{position:absolute;top:7px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
+.tabbar a:active,.tabbar button:active{opacity:.6}
+
+/* ---------- screen change: one short settle, only in answer to navigation ---------- */
+@keyframes scrIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){section.scrin{animation:none}.primary,.tile{transition:none}}
+
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1186,6 +1415,7 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
   <!-- HOME -->
   <section id="v-home" hidden>
     <h1 class="apptitle">מעקב כוח אדם · מסך ראשי</h1>
+    <div class="hero"><div class="hrow"><div><h1 id="hello">שלום</h1><div class="hsub" id="helloSub"></div></div><div class="htools" id="heroTools"></div></div></div>
     <header class="top">
       <div class="who">
         <span class="lbl">שם משתמש</span>
@@ -1211,6 +1441,9 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
       <div class="obs" id="obS3"><span class="obn">3</span><span class="obx"><b>מזמינים מפקדים</b><span class="mini">שולחים להם את קישור ההצטרפות של המסגרת</span></span><button class="ghost" type="button" data-ob="units|">לקישור ההצטרפות</button></div>
       <span class="mini">הכרטיס ייעלם לבד אחרי שיהיו חיילים ואמל"ח. <a href="guide.html" target="_blank">📖 מדריך מלא למשתמש</a></span>
     </div>
+    <a class="board" id="board" href="#attend" hidden></a>
+    <div class="todo" id="todo" hidden></div>
+    <div class="hsec"><b>רובריקות</b><span>לחיצה ארוכה כדי לסדר</span></div>
     <nav class="tiles" id="homeTiles">
       <a class="tile t-green" href="#attend">
         <span class="badge" id="pendBadge" hidden></span>
@@ -1930,6 +2163,7 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
       <label class="f">שם מלא<input type="text" id="sName" maxlength="50" required placeholder="לדוגמה: ישראל ישראלי"></label>
       <label class="f">תפקיד<select id="sRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
       <label class="f">מספר אישי<input type="tel" id="sNum" class="ltr" inputmode="numeric" maxlength="12" required placeholder="לדוגמה: 1234567"></label><span class="fhint">מספר אישי של החייל — 7 ספרות.</span>
+      <label class="f">פק"ל (לא חובה)<input type="text" id="sPakal" list="pakalList" maxlength="20" placeholder="לדוגמה: קלע, מאג, חובש"></label>
       <label class="f">כיתה<select id="sSquad"><option value="">ללא כיתה</option><option value="א">כיתה א</option><option value="ב">כיתה ב</option><option value="ג">כיתה ג</option></select></label>
       <label class="f">מספר טלפון (לא חובה)<input type="tel" id="sPhone" class="ltr" inputmode="tel" maxlength="20" placeholder="050-0000000" autocomplete="off"></label>
       <label class="f">מסגרת<select id="sUnitSel" required></select></label>
@@ -1953,6 +2187,7 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
       <label class="f">תפקיד<select id="deRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
       <label class="f">שם מלא<input type="text" id="deName" maxlength="50" required placeholder="לדוגמה: ישראל ישראלי"></label>
       <label class="f">מספר אישי<input type="tel" id="deNum" class="ltr" inputmode="numeric" maxlength="12" placeholder="לדוגמה: 1234567"></label>
+      <label class="f">פק"ל (לא חובה)<input type="text" id="dePakal" list="pakalList" maxlength="20" placeholder="לדוגמה: קלע, מאג, חובש"></label>
       <label class="f">כיתה<select id="deSquad"><option value="">ללא כיתה</option><option value="א">כיתה א</option><option value="ב">כיתה ב</option><option value="ג">כיתה ג</option></select></label>
       <label class="f">מספר טלפון<input type="tel" id="dePhone" class="ltr" inputmode="tel" maxlength="20" placeholder="לדוגמה: 050-1234567"></label>
       <div class="photo-pick"><div class="av" id="dePrev"></div><label class="ghost" for="dePhoto">החלפת תמונה</label><input type="file" id="dePhoto" accept="image/*" hidden></div>
@@ -2357,7 +2592,9 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
   function show(ids){
     ALL.forEach(i=>{const hide=!ids.includes(i),el_=$(i);
       if(hide&&!el_.hidden&&HEAVY[i]){HEAVY[i].forEach(x=>{const n=$(x);if(n)n.textContent="";});}
+      if(!hide&&el_.hidden){el_.classList.remove("scrin");void el_.offsetWidth;el_.classList.add("scrin");}
       el_.hidden=hide;});
+    try{tabsUpdate();}catch(_){}
     $("bootStatus").hidden=true;}
   function route(){
     if(!ready)return;
@@ -3822,7 +4059,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
     if(vis(soldiers).some(s=>s.num===num))return showErr("sErr","כבר קיים חייל עם המספר האישי הזה.");
     const btn=e.submitter;if(btn)btn.disabled=true;
     const phone=$("sPhone").value.trim();
-    if(await write("soldiers/"+newId(),{name,num,phone,squad:$("sSquad").value,role:$("sRole").value||"חייל",photo:photoData,unit,addedBy:uid,at:Date.now()},"sErr"))resetS();
+    if(await write("soldiers/"+newId(),{name,num,phone,squad:$("sSquad").value,role:$("sRole").value||"חייל",pakal:$("sPakal").value.trim(),photo:photoData,unit,addedBy:uid,at:Date.now()},"sErr"))resetS();
     if(btn)btn.disabled=false;
   };
 
@@ -4054,7 +4291,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
   $("dEdit").onclick=()=>{
     const s=soldierById(curSoldier);if(!s)return;
     const f=$("dEditForm");if(!f.hidden){f.hidden=true;return;}
-    $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";$("dePhone").value=s.phone||"";
+    $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";$("dePhone").value=s.phone||"";$("dePakal").value=s.pakal||"";
     dePhotoData=null;const pv=$("dePrev");pv.innerHTML="";pv.style.backgroundImage=s.photo?"url("+s.photo+")":"";pv.style.backgroundSize="cover";if(!s.photo)pv.innerHTML=personSvg;
     showErr("deErr","");f.hidden=false;f.scrollIntoView({block:"nearest"});
     const dd=$("deDup");dd.textContent="";const cands=soldiers.filter(x=>x.id!==s.id&&sameUpTo(x.unit,s.unit,5)&&(sameName(x.name,s.name)||(s.num&&x.num===s.num)||nameToks(x.name).some(w=>nameToks(s.name).includes(w))));
@@ -4079,7 +4316,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
     const s=soldierById(curSoldier);if(!s)return;
     const num=$("deNum").value.trim();
     if(num&&vis(soldiers).some(x=>x.id!==s.id&&x.num===num))return showErr("deErr","כבר קיים חייל עם המספר האישי הזה.");
-    const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:$("deSquad").value,phone:$("dePhone").value.trim()};
+    const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:$("deSquad").value,phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
     if(dePhotoData)data.photo=dePhotoData;
     const b=$("deSave");b.disabled=true;const ok=await patch("soldiers/"+s.id,data,"deErr");b.disabled=false;
     if(ok){$("dEditForm").hidden=true;toast("הפרטים נשמרו");}
@@ -6995,7 +7232,7 @@ const top=el("div","top");
     if(curSoldier)R("v-soldier",renderDetail);
     if(!$("v-units").hidden)R("v-units",renderUnits);
     R("v-mine",renderMine);R("v-attend",renderAttend);R("v-verify",renderVerify);R("v-sched",renderSched);R("v-absent",renderAbsent);R("v-wear",renderWear);R("v-nmr",renderNmr);R("v-nmrd",renderNmrD);R("v-gaps",renderGaps);R("v-orbat",renderOrbat);R("v-zr",renderZR);R("v-reqs",renderReqList);R("v-med",renderMedList);R("v-fit",renderFit);R("v-pun",renderPun);R("v-tasks",renderTasks);R("v-goals",renderGoals);R("v-tash",renderTash);R("v-fitp",renderFitCard);
-    renderHomeCounts();try{renderOnboard();}catch(e){console.warn(e);}
+    renderHomeCounts();try{renderOnboard();}catch(e){console.warn(e);}try{renderBoard();}catch(e){console.warn("board",e);}
   }
   let choresT=null;
   function choresLater(){if(choresT)return;choresT=setTimeout(()=>{choresT=null;if(!ready||!fs)return;
@@ -7464,6 +7701,7 @@ const top=el("div","top");
     {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)),n=ks.reduce((s,k)=>s+alertN(k),0),b=$("homeBellN"),all=ks.flatMap(k=>ALR[k]||[]);b.hidden=!n;b.textContent=n>99?"99+":n;
       b.dataset.l=all.some(a=>a.lvl==="bad")?"bad":all.some(a=>a.lvl==="warn")?"warn":"info";}
     document.querySelectorAll(".rbell").forEach(b=>{const r=secRub(b.closest("section").id),n=alertN(r),c=b.querySelector(".belln"),L=ALR[r]||[];c.hidden=!n;c.textContent=n;c.dataset.l=L.some(a=>a.lvl==="bad")?"bad":L.some(a=>a.lvl==="warn")?"warn":"info";b.classList.toggle("on",(ALR[r]||[]).some(a=>a.lvl==="bad")&&!muted(r));});
+    try{renderTodo();tabsUpdate();}catch(e){console.warn("todo",e);}
   }
 
   /* the bottom sheet both of them open */
@@ -7548,7 +7786,7 @@ const top=el("div","top");
       shAct(b,"↺ שחזור נתונים שנמחקו",bkOpenUI);
       shAct(b,"📖 מדריך למשתמש: מה כל דבר עושה",()=>window.open("guide.html","_blank"));
       shSec(b,"תצוגה");
-      shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"לים קובעים ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
+      shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
       try{pnSettings(b);}catch(e){console.warn(e);}
       shSec(b,"משוב");
       shAct(b,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
@@ -7621,10 +7859,68 @@ const top=el("div","top");
     const hb=el("button","pencil bell homebell");hb.type="button";hb.id="homeBell";hb.setAttribute("aria-label","כל ההתראות");hb.innerHTML=BELL_SVG;
     const n=el("span","belln");n.id="homeBellN";n.hidden=true;hb.append(n);hb.onclick=()=>openBell("home");
     const w=el("div","hometools");$("setBtn").before(w);w.append(hb,$("setBtn"));$("setBtn").onclick=()=>openGear("home");
+    $("heroTools").append(w);
+    {const hd=document.querySelector("#v-home header.top");if(hd){hd.classList.add("acct");$("v-home").append(hd);}}
   }
   iconWords();
 
 
+
+  /* ---------- v2 shell: greeting, platoon status board, to-do strip, bottom tabs ---------- */
+  function hello(){const h=new Date().getHours(),fn=String((me&&me.name)||"").trim().split(/\s+/)[0]||"";
+    const g=h>=5&&h<12?"בוקר טוב":h>=12&&h<17?"צהריים טובים":h>=17&&h<22?"ערב טוב":"לילה טוב";
+    $("hello").textContent=g+(fn?", "+fn:"");const vn=viewName();$("helloSub").textContent=fmtToday()+(vn?" · "+vn:"");}
+  const AWAY_C=["var(--info)","var(--warn)","var(--plum)","var(--teal)","var(--sand)","var(--steel)"];
+  function renderBoard(){
+    const b=$("board");if(!b)return;hello();
+    const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length){b.hidden=true;return;}
+    const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const t=a.tag||"בחוץ";by.set(t,(by.get(t)||0)+1);});
+    const inB=S.length-out,cats=[...by.entries()].sort((a,b)=>b[1]-a[1]);
+    b.textContent="";b.hidden=false;
+    const top=el("div","bt");const big=el("div","big",String(inB));big.append(el("small",null," / "+S.length));
+    top.append(big,el("div","bl","בבסיס עכשיו"),el("span","bgo","לבדיקת נוכחות ‹"));b.append(top);
+    const st=el("div","stack");const seg=(n,c)=>{if(!n)return;const x=el("span");x.style.flex=String(n);x.style.background=c;st.append(x);};
+    seg(inB,"var(--ok)");cats.forEach(([t,n],i)=>seg(n,AWAY_C[i%AWAY_C.length]));b.append(st);
+    const lg=el("div","legend");const it=(c,t,n)=>{const x=el("span");const i=el("i");i.style.background=c;x.append(i,t+" ",el("b",null,String(n)));lg.append(x);};
+    it("var(--ok)","בבסיס",inB);cats.forEach(([t,n],i)=>it(AWAY_C[i%AWAY_C.length],t,n));b.append(lg);
+  }
+  function renderTodo(){
+    const w=$("todo");if(!w)return;w.textContent="";
+    const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)&&(ALR[k]||[]).length);
+    const rank=k=>{const L=ALR[k];return L.some(a=>a.lvl==="bad")?0:L.some(a=>a.lvl==="warn")?1:2;};
+    ks.sort((a,b)=>rank(a)-rank(b)||(ALR[b].length-ALR[a].length));
+    if(!ks.length){if(!soldiers.length){w.hidden=true;return;}const a=el("a","ok");a.href="#";a.onclick=e=>{e.preventDefault();};a.append(el("i"),"אין דברים פתוחים");w.append(a);w.hidden=false;return;}
+    ks.forEach(k=>{const L=ALR[k],a=el("a",["bad","","info"][rank(k)]);a.href="#"+RUB[k].go;a.onclick=e=>{e.preventDefault();openBell(k);};
+      a.append(el("i"),RUB[k].n+" ",el("b",null,String(L.length)));w.append(a);});
+    w.hidden=false;
+  }
+  // bottom tabs: home, the user's first three rubrics (their own order), and the bell
+  const HOME_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg>';
+  let tabsEl=null;
+  function tabsUpdate(){
+    if(!tabsEl){tabsEl=el("nav","tabbar");tabsEl.setAttribute("aria-label","ניווט ראשי");tabsEl.hidden=true;document.body.append(tabsEl);}
+    const authScr=["v-login","v-setup","v-noaccess","v-config"].some(id=>$(id)&&!$(id).hidden);
+    const on=!!(ready&&authUser&&me&&!authScr);tabsEl.hidden=!on;document.body.classList.toggle("notabs",!on);if(!on)return;
+    const T=[...document.querySelectorAll("#homeTiles .tile")].filter(t=>!t.hidden&&getComputedStyle(t).display!=="none").slice(0,3);
+    const h=location.hash.replace("#","");
+    const inner=el("div","tin");
+    const tab=(href,svg,label,rub,act)=>{const a=el(href?"a":"button",act?"on":"");if(href)a.href=href;else a.type="button";
+      const ic=el("span");svgSet(ic,svg);a.append(ic.firstChild||ic,el("span","tl",label));
+      const n=rub?alertN(rub):0;if(n){a.append(el("span","tb",n>99?"99+":String(n)));}
+      if(act)a.setAttribute("aria-current","page");return a;};
+    inner.append(tab("#",HOME_SVG,"ראשי","",!h));
+    T.forEach(t=>{const href=t.getAttribute("href")||"#",k=href.slice(1),sv=t.querySelector("svg"),lab=(t.querySelector(".t")||{}).textContent||"";
+      const act=!!h&&(h===k||h.startsWith(k+"-")||(k==="attend"&&/^(soldier-|soldiers)/.test(h))||(k==="verify"&&/^(weapons|zreport|alerts)/.test(h)));
+      inner.append(tab(href,sv?sv.outerHTML:"",lab,TILE_RUB[k],act));});
+    const bell=tab("",BELL_SVG,"התראות","",false);bell.onclick=()=>openBell("home");
+    {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)),n=ks.reduce((s,k)=>s+alertN(k),0);if(n)bell.append(el("span","tb",n>99?"99+":String(n)));}
+    inner.append(bell);
+    tabsEl.textContent="";tabsEl.append(inner);
+  }
+  addEventListener("hashchange",()=>{try{tabsUpdate();}catch(_){}});
+  // the back arrow is drawn as an icon; its words stay for screen readers
+  document.querySelectorAll(".bar .back").forEach(b=>{if(!b.getAttribute("aria-label"))b.setAttribute("aria-label",(b.textContent||"חזרה").replace(/[→←]/g,"").trim()||"חזרה");});
+  {let raf=0;addEventListener("scroll",()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;document.body.classList.toggle("scrolled",scrollY>4);});},{passive:true});}
   /* ---------- a link for soldiers: send a בקש"צ or report בלאי from a plain web page, without the app ---------- */
   const SL_BASE=location.origin+location.pathname.replace(/[^/]*$/,"")+"req.html";
   const slTried=new Set();
