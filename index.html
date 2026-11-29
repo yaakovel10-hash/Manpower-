@@ -1385,68 +1385,74 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 
 
 /* home v3: each rubric card carries its own numbers */
-#homeTiles>.tile{flex-direction:row!important;flex-wrap:wrap;align-items:center!important;align-content:flex-start;gap:0 9px!important;min-height:0!important;padding:12px 13px 12px!important}
-#homeTiles>.tile svg{width:32px!important;height:32px!important;padding:6px;border-radius:9px;margin:0!important}
-#homeTiles{grid-auto-flow:row dense}
-#homeTiles>.tile .t{flex:1 1 0;min-width:0;font-size:15px!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2!important;padding-inline-end:22px}
-#homeTiles>.tile .c,#homeTiles>.tile .lzw{flex-basis:100%;margin-top:8px}
-#homeTiles>.tile.hasd>.c{display:none}
-#homeTiles>.tile .abadge{top:12px!important}
-.tile .td{flex-basis:100%;min-width:0;margin-top:10px;display:flex;flex-direction:column;gap:7px}
-.tile .tdr{display:flex;align-items:baseline;gap:7px;min-width:0}
-.tile .tdb{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--fg)}
-.tile .tdb small{font-size:15px;font-weight:600;color:var(--muted);margin-inline-start:1px}
-.tile .tdl{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tile .tds{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface-2)}
-.tile .tds span{display:block;height:100%;min-width:3px}
-.tile .tdg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--muted);line-height:1.35}
-.tile .tdg span{white-space:nowrap}
-.tile .tdg i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-inline-end:4px;vertical-align:0}
-.tile .tdg b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
-.tile .tdn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tde{font-size:13px;color:var(--muted);padding:2px 0}
+body:not(.hc) #homeTiles>.tile{flex-direction:row!important;flex-wrap:wrap;align-items:center!important;align-content:flex-start;gap:0 9px!important;min-height:0!important;padding:12px 13px 12px!important}
+body:not(.hc) #homeTiles>.tile svg{width:32px!important;height:32px!important;padding:6px;border-radius:9px;margin:0!important}
+body:not(.hc) #homeTiles{grid-auto-flow:row dense}
+body:not(.hc) #homeTiles>.tile .t{flex:1 1 0;min-width:0;font-size:15px!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2!important;padding-inline-end:22px}
+body:not(.hc) #homeTiles>.tile .c,body:not(.hc) #homeTiles>.tile .lzw{flex-basis:100%;margin-top:8px}
+body:not(.hc) #homeTiles>.tile.hasd>.c{display:none}
+body:not(.hc) #homeTiles>.tile .abadge{top:12px!important}
+body:not(.hc) .tile .td{flex-basis:100%;min-width:0;margin-top:10px;display:flex;flex-direction:column;gap:7px}
+body:not(.hc) .tile .tdr{display:flex;align-items:baseline;gap:7px;min-width:0}
+body:not(.hc) .tile .tdb{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--fg)}
+body:not(.hc) .tile .tdb small{font-size:15px;font-weight:600;color:var(--muted);margin-inline-start:1px}
+body:not(.hc) .tile .tdl{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body:not(.hc) .tile .tds{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface-2)}
+body:not(.hc) .tile .tds span{display:block;height:100%;min-width:3px}
+body:not(.hc) .tile .tdg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--muted);line-height:1.35}
+body:not(.hc) .tile .tdg span{white-space:nowrap}
+body:not(.hc) .tile .tdg i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-inline-end:4px;vertical-align:0}
+body:not(.hc) .tile .tdg b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+body:not(.hc) .tile .tdn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not(.hc) .tile .tde{font-size:13px;color:var(--muted);padding:2px 0}
 .rsbody{grid-auto-rows:max-content;align-content:start}
 /* every rubric card: the same size and shape */
-#homeTiles>.tile{height:156px!important;min-height:0!important;max-height:156px;overflow:hidden}
-#homeTiles>.tile .t{-webkit-line-clamp:2!important;font-size:14.5px!important;line-height:1.1!important}
-#homeTiles>.tile .td{margin-top:auto;padding-top:8px}
-#homeTiles>.tile .tdg{max-height:32px;overflow:hidden}
-#homeTiles>.tile .tde{margin-top:auto}
-#homeTiles>.tile:not(.hasd) .c,#homeTiles>.tile .lzw{margin-top:auto}
-#homeTiles>.tile .lzw .cpn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+body:not(.hc) #homeTiles>.tile{height:156px!important;min-height:0!important;max-height:156px;overflow:hidden}
+body:not(.hc) #homeTiles>.tile .t{-webkit-line-clamp:2!important;font-size:14.5px!important;line-height:1.1!important}
+body:not(.hc) #homeTiles>.tile .td{margin-top:auto;padding-top:8px}
+body:not(.hc) #homeTiles>.tile .tdg{max-height:32px;overflow:hidden}
+body:not(.hc) #homeTiles>.tile .tde{margin-top:auto}
+body:not(.hc) #homeTiles>.tile:not(.hasd) .c,body:not(.hc) #homeTiles>.tile .lzw{margin-top:auto}
+body:not(.hc) #homeTiles>.tile .lzw .cpn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* card = header row (icon + name) on top, the numbers sitting on the bottom edge */
-#homeTiles>.tile{display:grid!important;grid-template-columns:32px minmax(0,1fr);grid-template-rows:32px minmax(0,1fr);column-gap:9px!important;row-gap:0!important;align-items:center!important}
-#homeTiles>.tile>svg{grid-column:1;grid-row:1}
-#homeTiles>.tile>.t{grid-column:2;grid-row:1;align-self:center}
-#homeTiles>.tile>.td,#homeTiles>.tile>.c,#homeTiles>.tile>.lzw{grid-column:1/-1;grid-row:2;align-self:end;margin:0!important;padding:0!important}
-#homeTiles>.tile>[id^="cnt"][hidden],#homeTiles>.tile>.badge{grid-row:1;grid-column:1}
-#homeTiles>.tile .td{gap:6px}
-#homeTiles>.tile .tdg{flex-wrap:nowrap;max-height:none;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 14px);mask-image:linear-gradient(to right,transparent,#000 14px);padding-left:10px}
-#homeTiles>.tile .tde{display:flex;align-items:center;gap:6px;font-size:13px}
-#homeTiles>.tile .tde::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
-#homeTiles>.tile .lzw{display:flex!important;flex-direction:column;gap:1px!important}
-#homeTiles>.tile .tdok i{background:var(--ok)!important;border-radius:50%}
-#homeTiles>.tile .tdg,#homeTiles>.tile .tdn{height:16px;line-height:16px}
-#homeTiles>.tile>.lzw{display:none!important}
-#homeTiles>.tile.hasd>.c{display:none!important}
+body:not(.hc) #homeTiles>.tile{display:grid!important;grid-template-columns:32px minmax(0,1fr);grid-template-rows:32px minmax(0,1fr);column-gap:9px!important;row-gap:0!important;align-items:center!important}
+body:not(.hc) #homeTiles>.tile>svg{grid-column:1;grid-row:1}
+body:not(.hc) #homeTiles>.tile>.t{grid-column:2;grid-row:1;align-self:center}
+body:not(.hc) #homeTiles>.tile>.td,body:not(.hc) #homeTiles>.tile>.c,body:not(.hc) #homeTiles>.tile>.lzw{grid-column:1/-1;grid-row:2;align-self:end;margin:0!important;padding:0!important}
+body:not(.hc) #homeTiles>.tile>[id^="cnt"][hidden],body:not(.hc) #homeTiles>.tile>.badge{grid-row:1;grid-column:1}
+body:not(.hc) #homeTiles>.tile .td{gap:6px}
+body:not(.hc) #homeTiles>.tile .tdg{flex-wrap:nowrap;max-height:none;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 14px);mask-image:linear-gradient(to right,transparent,#000 14px);padding-left:10px}
+body:not(.hc) #homeTiles>.tile .tde{display:flex;align-items:center;gap:6px;font-size:13px}
+body:not(.hc) #homeTiles>.tile .tde::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+body:not(.hc) #homeTiles>.tile .lzw{display:flex!important;flex-direction:column;gap:1px!important}
+body:not(.hc) #homeTiles>.tile .tdok i{background:var(--ok)!important;border-radius:50%}
+body:not(.hc) #homeTiles>.tile .tdg,body:not(.hc) #homeTiles>.tile .tdn{height:16px;line-height:16px}
+body:not(.hc) #homeTiles>.tile>.lzw{display:none!important}
+body:not(.hc) #homeTiles>.tile.hasd>.c{display:none!important}
 /* home v4: every rubric is a full-width card, the same shape as the platoon status board */
-#homeTiles{grid-template-columns:1fr!important;gap:12px!important}
-#homeTiles>.tile{height:190px!important;max-height:190px;padding:16px 18px 14px!important;border-radius:22px!important;grid-template-columns:36px minmax(0,1fr)!important;grid-template-rows:36px minmax(0,1fr)!important;column-gap:10px!important}
-#homeTiles>.tile svg{width:36px!important;height:36px!important;padding:7px;border-radius:10px}
-#homeTiles>.tile .t{font-size:16px!important;-webkit-line-clamp:1!important;padding-inline-end:34px}
-#homeTiles>.tile .abadge{top:18px!important;left:18px!important}
-#homeTiles>.tile .td{gap:9px}
-#homeTiles>.tile .tdr{gap:10px}
-#homeTiles>.tile .tdb{font-size:44px;letter-spacing:-.03em}
-#homeTiles>.tile .tdb small{font-size:22px;margin-inline-start:4px}
-#homeTiles>.tile .tdl{font-size:15px;font-weight:600;color:var(--fg)}
-#homeTiles>.tile .tds{height:11px;border-radius:6px}
-#homeTiles>.tile .tdg{height:auto!important;max-height:40px;line-height:20px!important;flex-wrap:wrap!important;-webkit-mask-image:none!important;mask-image:none!important;padding:0!important;font-size:13px;gap:0 16px!important}
-#homeTiles>.tile .tdg i{width:8px;height:8px}
-#homeTiles>.tile .tdn{font-size:13px;height:18px;line-height:18px}
-#homeTiles>.tile{height:200px!important;max-height:200px}
-#homeTiles>.tile>.td{align-self:start!important;margin-top:10px!important}
-#homeTiles>.tile .tdgo{margin-inline-start:auto;color:var(--muted);font-size:13px;white-space:nowrap;align-self:center}
+body:not(.hc) #homeTiles{grid-template-columns:1fr!important;gap:12px!important}
+body:not(.hc) #homeTiles>.tile{height:190px!important;max-height:190px;padding:16px 18px 14px!important;border-radius:22px!important;grid-template-columns:36px minmax(0,1fr)!important;grid-template-rows:36px minmax(0,1fr)!important;column-gap:10px!important}
+body:not(.hc) #homeTiles>.tile svg{width:36px!important;height:36px!important;padding:7px;border-radius:10px}
+body:not(.hc) #homeTiles>.tile .t{font-size:16px!important;-webkit-line-clamp:1!important;padding-inline-end:34px}
+body:not(.hc) #homeTiles>.tile .abadge{top:18px!important;left:18px!important}
+body:not(.hc) #homeTiles>.tile .td{gap:9px}
+body:not(.hc) #homeTiles>.tile .tdr{gap:10px}
+body:not(.hc) #homeTiles>.tile .tdb{font-size:44px;letter-spacing:-.03em}
+body:not(.hc) #homeTiles>.tile .tdb small{font-size:22px;margin-inline-start:4px}
+body:not(.hc) #homeTiles>.tile .tdl{font-size:15px;font-weight:600;color:var(--fg)}
+body:not(.hc) #homeTiles>.tile .tds{height:11px;border-radius:6px}
+body:not(.hc) #homeTiles>.tile .tdg{height:auto!important;max-height:40px;line-height:20px!important;flex-wrap:wrap!important;-webkit-mask-image:none!important;mask-image:none!important;padding:0!important;font-size:13px;gap:0 16px!important}
+body:not(.hc) #homeTiles>.tile .tdg i{width:8px;height:8px}
+body:not(.hc) #homeTiles>.tile .tdn{font-size:13px;height:18px;line-height:18px}
+body:not(.hc) #homeTiles>.tile{height:200px!important;max-height:200px}
+body:not(.hc) #homeTiles>.tile>.td{align-self:start!important;margin-top:10px!important}
+body:not(.hc) #homeTiles>.tile .tdgo{margin-inline-start:auto;color:var(--muted);font-size:13px;white-space:nowrap;align-self:center}
+/* the choice in settings: data cards (new) or the classic tiles */
+.hsseg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hsseg button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.hsseg button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.hsseg button svg{width:64px;height:48px}
+.hsseg button .mini{font-weight:400}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -7932,6 +7938,13 @@ const top=el("div","top");
       shAct(b,"📖 מדריך למשתמש: מה כל דבר עושה",()=>window.open("guide.html","_blank"));
       if(realAdmin){shSec(b,"מפתח");shAct(b,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(b,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));}
       shSec(b,"תצוגה");
+      {const w=el("div","hsseg"),pick=v=>{homeClassic=v;try{localStorage.setItem("mp-home",v?"classic":"data");}catch(_){}document.body.classList.toggle("hc",v);
+          w.querySelectorAll("button").forEach((q,i)=>q.classList.toggle("on",(i===1)===v));renderTileData();try{renderBoard();}catch(_){}};
+        const opt=(t,sub,svg,v)=>{const q=el("button",(homeClassic===v)?"on":"");q.type="button";const ic=el("span");svgSet(ic,svg);q.append(ic.firstChild||ic,el("span",null,t),el("span","mini",sub));q.onclick=()=>pick(v);w.append(q);};
+        b.append(el("div","rsnote","איך נראה המסך הראשי:"));
+        opt("כרטיסי נתונים","כל רובריקה לרוחב המסך, עם מספרים ופס",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="56" height="19" rx="4"/><rect x="4" y="26" width="56" height="19" rx="4"/><path d="M10 15h44" stroke="var(--ok)" stroke-width="3"/><path d="M10 38h30" stroke="var(--warn)" stroke-width="3"/><path d="M40 38h14" stroke="var(--ok)" stroke-width="3"/></svg>',false);
+        opt("ריבועים","שני ריבועים בשורה, כמו קודם",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="26" height="19" rx="4"/><rect x="34" y="3" width="26" height="19" rx="4"/><rect x="4" y="26" width="26" height="19" rx="4"/><rect x="34" y="26" width="26" height="19" rx="4"/></svg>',true);
+        b.append(w);}
       shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
       try{pnSettings(b);}catch(e){console.warn(e);}
       shSec(b,"משוב");
@@ -8165,7 +8178,7 @@ const top=el("div","top");
     $("hello").textContent=g+(fn?", "+fn:"");const vn=viewName();$("helloSub").textContent=fmtToday()+(vn?" · "+vn:"");}
   const AWAY_C=["var(--info)","var(--warn)","var(--plum)","var(--teal)","var(--sand)","var(--steel)"];
   function renderBoard(){
-    const b=$("board");if(!b)return;hello();b.hidden=true;return; // the soldiers card on the home screen shows the same split now
+    const b=$("board");if(!b)return;hello();if(!homeClassic){b.hidden=true;return;} // the soldiers card on the home screen shows the same split now
     const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length){b.hidden=true;return;}
     const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const t=a.tag||"בחוץ";by.set(t,(by.get(t)||0)+1);});
     const inB=S.length-out,cats=[...by.entries()].sort((a,b)=>b[1]-a[1]);
@@ -8267,9 +8280,12 @@ const top=el("div","top");
     b.append(el("div","tdn",d.note||"\u00a0"));
   }
   var tdQ=false;
+  var homeClassic=(()=>{try{return localStorage.getItem("mp-home")==="classic";}catch(_){return false;}})();
+  document.body.classList.toggle("hc",homeClassic);
   function renderTileData(){
     if(tdQ)return;tdQ=true;
     requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
+      if(homeClassic){document.querySelectorAll("#homeTiles .td").forEach(d=>d.remove());document.querySelectorAll("#homeTiles .hasd").forEach(t=>t.classList.remove("hasd"));try{renderBoard();}catch(_){}try{saveHomeSnap();}catch(_){}return;}
       document.querySelectorAll("#homeTiles > .tile").forEach(t=>{if(t.hidden)return;const k=(t.getAttribute("href")||"").slice(1);tdDraw(t,k);});
       try{saveHomeSnap();}catch(_){}});
   }
