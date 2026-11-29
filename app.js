@@ -5736,7 +5736,7 @@ const top=el("div","top");
   });
   // a word under every icon button, so nobody has to guess what it does
   function iconWords(){
-    const W=b=>b.classList.contains("bell")?"התראות":b.classList.contains("wa")?"וואטסאפ":b.classList.contains("rgear")||b.classList.contains("homegear")?"הגדרות":
+    const W=b=>b.classList.contains("obhelp")?"עזרה":b.classList.contains("bell")?"התראות":b.classList.contains("wa")?"וואטסאפ":b.classList.contains("rgear")||b.classList.contains("homegear")?"הגדרות":
       b.id==="obImg"?"תמונה":b.id==="dEdit"?"עריכה":b.id==="editS"||b.id==="editW"?"בחירה":"";
     document.querySelectorAll(".bartools .pencil,.hometools .pencil,.sh .pencil,#dEdit").forEach(b=>{if(b.querySelector(".plab"))return;const w=W(b);if(!w)return;b.append(el("span","plab",w));b.classList.add("haslab");});
   }
@@ -5744,7 +5744,8 @@ const top=el("div","top");
     const hb=el("button","pencil bell homebell");hb.type="button";hb.id="homeBell";hb.setAttribute("aria-label","כל ההתראות");hb.innerHTML=BELL_SVG;
     const n=el("span","belln");n.id="homeBellN";n.hidden=true;hb.append(n);hb.onclick=()=>openBell("home");
     // "?": the getting-started steps, tucked away; a small dot while there's still a step to do
-    const qb=el("button","obhelp");qb.type="button";qb.id="obHelp";qb.hidden=true;qb.setAttribute("aria-label","איך מתחילים");qb.textContent="?";qb.append(el("i","obdot"));
+    const qb=el("button","pencil obhelp");qb.type="button";qb.id="obHelp";qb.hidden=true;qb.setAttribute("aria-label","איך מתחילים");
+    qb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>';qb.append(el("i","obdot"));
     qb.onclick=()=>{const b=sheet("איך מתחילים");moveIn(b,$("onboard"));};
     const w=el("div","hometools");$("setBtn").before(w);w.append(qb,hb,$("setBtn"));$("setBtn").onclick=()=>openGear("home");
     $("heroTools").append(w);
