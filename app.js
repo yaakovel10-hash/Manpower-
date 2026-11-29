@@ -6061,47 +6061,54 @@ const top=el("div","top");
   function navSettings(b){
     const sum=()=>{const n=navList().length;return n?n+" מתוך "+NAV_MAX:"רק מסך ראשי";};
     const g=shGroup(b,"🧭 סרגל ניווט תחתון",sum());
-    const draw=()=>{g.body.textContent="";const L=navList(),T=navTiles();
-      g.body.append(el("div","rsnote","בוחרים עד "+NAV_MAX+" רובריקות שיופיעו בסרגל למטה, והחצים קובעים את הסדר. \"ראשי\" ו\"עוד\" (כל השאר) תמיד שם."+(L.length>=NAV_MAX?" כדי להוסיף אחרת, מורידים קודם אחת מהמסומנות.":"")));
-      const name=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;};
-      L.concat(T.map(t=>t.getAttribute("href").slice(1)).filter(k=>!L.includes(k))).forEach(k=>{const on=L.includes(k);
-        const row=el("div","wgset");
-        const tg=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,name(k)));const c=document.createElement("input");c.type="checkbox";c.checked=on;
-        c.disabled=!on&&L.length>=NAV_MAX;
-        c.onchange=()=>{const v=navList().filter(x=>x!==k);if(c.checked)v.push(k);navSave(v);g.sub(sum());draw();};tg.append(tx,c);row.append(tg);
-        if(on){const i=L.indexOf(k);const up=el("button","wgmv","↑");up.type="button";up.disabled=i===0;up.setAttribute("aria-label","קודם");
-          up.onclick=()=>{const v=navList();[v[i-1],v[i]]=[v[i],v[i-1]];navSave(v);draw();};
-          const dn=el("button","wgmv","↓");dn.type="button";dn.disabled=i===L.length-1;dn.setAttribute("aria-label","אחר כך");
-          dn.onclick=()=>{const v=navList();[v[i+1],v[i]]=[v[i],v[i+1]];navSave(v);draw();};row.append(up,dn);}
-        g.body.append(row);});};
-    draw();
+    navPicker(g.body,"set",()=>g.sub(sum()));
   }
   const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   function openMore(){
-    const b=sheet("כל הרובריקות"),g=el("div","moregrid"),h=location.hash.replace("#","");
+    const b=sheet("כל הרובריקות");navPicker(b,"more");
+    const ex=el("div","moreex");
+    const lk=(t,f)=>{const x=el("button","morex",t);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
+    lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך",()=>window.open("guide.html","_blank"));
+    b.append(ex);
+  }
+  // the bar on top + every rubric below. "more": a tap opens the rubric. "set": tap a slot, then a rubric (or a rubric fills the first empty slot).
+  // In both, a long press lifts a rubric to drag it onto a slot.
+  function navPlace(k,i){const v=navList(),j=v.indexOf(k);
+    if(j>=0){if(i<v.length){v[j]=v[i];v[i]=k;}else{v.splice(j,1);v.push(k);}}
+    else if(i<v.length)v[i]=k;else v.push(k);
+    navSave(v.slice(0,NAV_MAX));}
+  function navPicker(host,mode,onChange){
+    const g=el("div","moregrid"),h=location.hash.replace("#",""),set=mode==="set";
     const T=navTiles(),nameOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;},
       svgOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k),sv=t&&t.querySelector("svg");return sv?sv.outerHTML:"";};
-    // your bar: drop a rubric on a slot to put it there
-    const zw=el("div","navzone"),zone=el("div","nzrow");
-    zw.append(el("div","nzlab","הסרגל שלך · לחיצה ארוכה על רובריקה וגרירה לכאן"),zone);b.append(zw);
+    let sel=null;
+    const zw=el("div","navzone"),zone=el("div","nzrow"),lab=el("div","nzlab");
+    zw.append(lab,zone);host.append(zw);
+    const changed=()=>{drawZone();if(onChange)onChange();};
     const drawZone=()=>{zone.textContent="";const L=navList();
-      const slot=(cls,svg,txt,i)=>{const d=el("div","nzs "+cls);if(i!=null)d.dataset.i=String(i);const ic=el("span","nzic");ic.innerHTML=svg;d.append(ic,el("span","nzt",txt));zone.append(d);};
+      lab.textContent=set?(sel!=null?"עכשיו בוחרים רובריקה למשבצת "+(sel+1)+" ↓":"לוחצים על משבצת ואז על רובריקה, או לחיצה ארוכה על רובריקה וגרירה לכאן"):"הסרגל שלך · לחיצה ארוכה על רובריקה וגרירה לכאן";
+      const slot=(cls,svg,txt,i)=>{const d=el("div","nzs "+cls);if(i!=null)d.dataset.i=String(i);const ic=el("span","nzic");ic.innerHTML=svg;d.append(ic,el("span","nzt",txt));
+        if(set&&i!=null){d.setAttribute("role","button");d.tabIndex=0;if(sel===i)d.classList.add("sel");
+          d.onclick=()=>{sel=sel===i?null:i;drawZone();};
+          if(L[i]){const x=el("button","nzx","✕");x.type="button";x.setAttribute("aria-label","הוצאה מהסרגל");
+            x.onclick=e=>{e.stopPropagation();const v=navList();v.splice(i,1);navSave(v);sel=null;changed();toast("הוצא מהסרגל");};d.append(x);}}
+        zone.append(d);};
       slot("fixed",HOME_SVG,"ראשי");
       for(let i=0;i<NAV_MAX;i++){const k=L[i];if(k)slot("",svgOf(k),nameOf(k),i);else slot("empty","<b>+</b>","ריק",i);}
       slot("fixed",MORE_SVG,"עוד");
       g.querySelectorAll(".morei").forEach(a=>a.classList.toggle("inbar",L.includes(a.dataset.k)));};
     T.forEach(t=>{const k=t.getAttribute("href").slice(1),a=el("a","morei");a.href="#"+k;a.dataset.k=k;
-      if(h===k||h.startsWith(k+"-"))a.classList.add("on");
+      if(!set&&(h===k||h.startsWith(k+"-")))a.classList.add("on");
       const ic=el("span","moreic");ic.innerHTML=svgOf(k);a.append(ic,el("span","moret",nameOf(k)));
-      const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;if(n)a.append(el("span","tb",n>99?"99+":String(n)));
-      a.onclick=e=>{if(a.__sup){e.preventDefault();return;}closeSheet();};
+      const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;if(n&&!set)a.append(el("span","tb",n>99?"99+":String(n)));
+      a.onclick=e=>{if(a.__sup){e.preventDefault();return;}
+        if(!set){closeSheet();return;}
+        e.preventDefault();const L=navList();let i=sel;
+        if(i==null){if(L.includes(k)){toast("כבר בסרגל. לשינוי מקום: לוחצים על משבצת ואז על הרובריקה");return;}if(L.length>=NAV_MAX){toast("קודם לוחצים על משבצת בסרגל שרוצים להחליף");return;}i=L.length;}
+        navPlace(k,i);sel=null;changed();toast("✓ "+nameOf(k)+" בסרגל");};
       a.oncontextmenu=e=>e.preventDefault();
-      moreDrag(a,k,zone,drawZone);g.append(a);});
-    b.append(g);drawZone();
-    const ex=el("div","moreex");
-    const lk=(t,f)=>{const x=el("button","morex",t);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
-    lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך",()=>window.open("guide.html","_blank"));
-    b.append(ex);
+      moreDrag(a,k,zone,changed);g.append(a);});
+    host.append(g);drawZone();
   }
   // long press lifts a rubric; drag it onto a slot of the bar
   function moreDrag(a,k,zone,redraw){
@@ -6119,10 +6126,7 @@ const top=el("div","top");
         zone.scrollIntoView({block:"nearest",behavior:"smooth"});move(x,y);},420);};
     const end=()=>{
       if(drag){a.__sup=true;setTimeout(()=>{a.__sup=false;},450);
-        if(over){const i=+over.dataset.i,v=navList(),j=v.indexOf(k);
-          if(j>=0){if(i<v.length){v[j]=v[i];v[i]=k;}else{v.splice(j,1);v.push(k);}}
-          else if(i<v.length)v[i]=k;else v.push(k);
-          navSave(v.slice(0,NAV_MAX));redraw();toast("✓ "+(a.querySelector(".moret")||{}).textContent+" בסרגל");}}
+        if(over){navPlace(k,+over.dataset.i);redraw();toast("✓ "+(a.querySelector(".moret")||{}).textContent+" בסרגל");}}
       clean();};
     a.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;start(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
     a.addEventListener("touchmove",e=>{if(drag)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});

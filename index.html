@@ -1565,6 +1565,12 @@ body.hc .tdemptynote{display:none}
 .moreghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;width:76px;padding:10px 4px;border-radius:16px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--fg)}
 .moreghost svg{width:28px;height:28px}
 body.nzdragging .rsbody{overflow:hidden!important}
+.nzs{position:relative;cursor:default}
+.nzs[role=button]{cursor:pointer}
+.nzs.sel{border-color:var(--accent);border-style:solid;background:color-mix(in srgb,var(--accent) 18%,var(--surface));transform:translateY(-2px)}
+.nzx{position:absolute;top:-7px;left:-5px;width:20px;height:20px;border-radius:50%;border:0;background:var(--surface-2);color:var(--muted);font-size:10px;line-height:20px;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
+.rsgbody .navzone{margin-top:4px}
+.rsgbody .moregrid{gap:6px}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2636,6 +2642,6 @@ body.nzdragging .rsbody{overflow:hidden!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=72910347c2"></script>
+<script src="app.js?v=445d1c9a02"></script>
 </body>
 </html>
