@@ -1546,6 +1546,25 @@ body.hc .tdemptynote{display:none}
 .moreex{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .morex{flex:1;min-width:30%;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
 .tabbar .tb.dot{min-width:9px!important;width:9px;height:9px!important;padding:0!important}
+/* "עוד": your bar on top; long-press a rubric and drop it on a slot */
+.navzone{margin:0 0 14px;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));border:1px dashed var(--line-2)}
+.nzlab{font-size:12.5px;color:var(--muted);margin:0 4px 8px}
+.nzrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.nzs{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);min-width:0;transition:transform .12s,border-color .12s,background .12s}
+.nzs.fixed{opacity:.55;border-style:dotted}
+.nzs.empty{border-style:dashed;color:var(--muted)}
+.nzs.empty .nzic b{font-size:20px;line-height:22px}
+.nzic svg{width:22px;height:22px;display:block}
+.nzt{font-size:11px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nzrow.dropping .nzs[data-i]{border-color:var(--accent);border-style:dashed}
+.nzrow.dropping .nzs.over{transform:scale(1.08);background:color-mix(in srgb,var(--accent) 22%,var(--surface));border-style:solid}
+.morei{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.morei.inbar{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.morei.inbar::after{content:"בסרגל";position:absolute;top:6px;right:8px;font-size:9.5px;font-weight:700;color:var(--accent)}
+.morei.lifting{opacity:.35}
+.moreghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;width:76px;padding:10px 4px;border-radius:16px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--fg)}
+.moreghost svg{width:28px;height:28px}
+body.nzdragging .rsbody{overflow:hidden!important}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2617,6 +2636,6 @@ body.hc .tdemptynote{display:none}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=5564bb1d5d"></script>
+<script src="app.js?v=72910347c2"></script>
 </body>
 </html>

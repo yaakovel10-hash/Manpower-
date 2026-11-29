@@ -6079,16 +6079,59 @@ const top=el("div","top");
   const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   function openMore(){
     const b=sheet("כל הרובריקות"),g=el("div","moregrid"),h=location.hash.replace("#","");
-    navTiles().forEach(t=>{const k=t.getAttribute("href").slice(1),sv=t.querySelector("svg"),a=el("a","morei");a.href="#"+k;
+    const T=navTiles(),nameOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;},
+      svgOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k),sv=t&&t.querySelector("svg");return sv?sv.outerHTML:"";};
+    // your bar: drop a rubric on a slot to put it there
+    const zw=el("div","navzone"),zone=el("div","nzrow");
+    zw.append(el("div","nzlab","הסרגל שלך · לחיצה ארוכה על רובריקה וגרירה לכאן"),zone);b.append(zw);
+    const drawZone=()=>{zone.textContent="";const L=navList();
+      const slot=(cls,svg,txt,i)=>{const d=el("div","nzs "+cls);if(i!=null)d.dataset.i=String(i);const ic=el("span","nzic");ic.innerHTML=svg;d.append(ic,el("span","nzt",txt));zone.append(d);};
+      slot("fixed",HOME_SVG,"ראשי");
+      for(let i=0;i<NAV_MAX;i++){const k=L[i];if(k)slot("",svgOf(k),nameOf(k),i);else slot("empty","<b>+</b>","ריק",i);}
+      slot("fixed",MORE_SVG,"עוד");
+      g.querySelectorAll(".morei").forEach(a=>a.classList.toggle("inbar",L.includes(a.dataset.k)));};
+    T.forEach(t=>{const k=t.getAttribute("href").slice(1),a=el("a","morei");a.href="#"+k;a.dataset.k=k;
       if(h===k||h.startsWith(k+"-"))a.classList.add("on");
-      const ic=el("span","moreic");ic.innerHTML=sv?sv.outerHTML:"";a.append(ic,el("span","moret",(t.querySelector(".t")||{}).textContent||k));
+      const ic=el("span","moreic");ic.innerHTML=svgOf(k);a.append(ic,el("span","moret",nameOf(k)));
       const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;if(n)a.append(el("span","tb",n>99?"99+":String(n)));
-      a.onclick=()=>closeSheet();g.append(a);});
-    b.append(g);
+      a.onclick=e=>{if(a.__sup){e.preventDefault();return;}closeSheet();};
+      a.oncontextmenu=e=>e.preventDefault();
+      moreDrag(a,k,zone,drawZone);g.append(a);});
+    b.append(g);drawZone();
     const ex=el("div","moreex");
     const lk=(t,f)=>{const x=el("button","morex",t);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
     lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך",()=>window.open("guide.html","_blank"));
     b.append(ex);
+  }
+  // long press lifts a rubric; drag it onto a slot of the bar
+  function moreDrag(a,k,zone,redraw){
+    let tm=null,sx=0,sy=0,drag=false,ghost=null,over=null;
+    const clean=()=>{clearTimeout(tm);tm=null;drag=false;if(ghost){ghost.remove();ghost=null;}if(over)over.classList.remove("over");over=null;a.classList.remove("lifting");zone.classList.remove("dropping");document.body.classList.remove("nzdragging");};
+    const move=(x,y)=>{
+      if(!drag){if(tm&&Math.hypot(x-sx,y-sy)>9){clearTimeout(tm);tm=null;}return;}
+      ghost.style.transform="translate("+(x-38)+"px,"+(y-44)+"px)";
+      const t=document.elementFromPoint(x,y),s=t&&t.closest(".nzs[data-i]");
+      if(over!==s){if(over)over.classList.remove("over");over=s;if(s)s.classList.add("over");}};
+    const start=(x,y)=>{sx=x;sy=y;clearTimeout(tm);
+      tm=setTimeout(()=>{tm=null;drag=true;a.classList.add("lifting");zone.classList.add("dropping");document.body.classList.add("nzdragging");
+        try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}
+        ghost=el("div","moreghost");ghost.innerHTML=a.querySelector(".moreic").innerHTML;ghost.append(el("span",null,a.querySelector(".moret").textContent));document.body.append(ghost);
+        zone.scrollIntoView({block:"nearest",behavior:"smooth"});move(x,y);},420);};
+    const end=()=>{
+      if(drag){a.__sup=true;setTimeout(()=>{a.__sup=false;},450);
+        if(over){const i=+over.dataset.i,v=navList(),j=v.indexOf(k);
+          if(j>=0){if(i<v.length){v[j]=v[i];v[i]=k;}else{v.splice(j,1);v.push(k);}}
+          else if(i<v.length)v[i]=k;else v.push(k);
+          navSave(v.slice(0,NAV_MAX));redraw();toast("✓ "+(a.querySelector(".moret")||{}).textContent+" בסרגל");}}
+      clean();};
+    a.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;start(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+    a.addEventListener("touchmove",e=>{if(drag)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+    a.addEventListener("touchend",e=>{if(drag)e.preventDefault();end();},{passive:false});
+    a.addEventListener("touchcancel",clean);
+    a.draggable=false;a.addEventListener("dragstart",e=>e.preventDefault());
+    a.addEventListener("mousedown",e=>{if(e.button)return;e.preventDefault();start(e.clientX,e.clientY);
+      const mm=ev=>move(ev.clientX,ev.clientY),mu=()=>{document.removeEventListener("mousemove",mm);document.removeEventListener("mouseup",mu);end();};
+      document.addEventListener("mousemove",mm);document.addEventListener("mouseup",mu);});
   }
   const HOME_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg>';
   let tabsEl=null,tabsSig="";
