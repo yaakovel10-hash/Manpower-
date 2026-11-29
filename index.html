@@ -1714,6 +1714,12 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 .drnext.dim .drt{color:var(--muted);font-weight:400}
 .drnext.dim .drn{color:var(--muted);font-weight:400}
 .trl.tx .trk,.trl.tx .trn{color:var(--muted)}
+.gcpull{display:block;margin:6px auto 0}
+.gclist{display:grid;gap:6px;max-height:48vh;overflow:auto}
+.gcrow{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.gcrow input{margin-top:4px;flex:none;width:18px;height:18px}
+.gcrow div{display:grid;min-width:0}.gcrow b{font-size:14.5px;overflow-wrap:anywhere}
+.gcrow.dup{opacity:.55}
 /* personal details that came in through the soldiers' link */
 .sinew{width:100%;margin-top:8px;display:flex;align-items:center;gap:8px;min-height:48px;border-radius:12px;padding:8px 12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;
   border:1px solid color-mix(in srgb,var(--info) 45%,var(--line));background:color-mix(in srgb,var(--info) 9%,var(--surface));color:var(--fg);text-align:start}
@@ -2011,7 +2017,7 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
       <button class="ghost" type="button" id="scSetDone">סגירת ההגדרות</button>
     </form>
     <div class="row2"><button class="primary" type="button" id="openSE">+ הוספת אירוע</button><button class="ghost" type="button" id="openSP">📋 הדבקת לו"ז</button></div>
-    <div class="gcal" id="gcalBox"><button class="gcalbtn" type="button" id="gcalBtn">סנכרון ליומן Google</button><div class="gcalst" id="gcalSt"></div></div>
+    <div class="gcal" id="gcalBox"><button class="gcalbtn" type="button" id="gcalBtn">סנכרון ליומן Google</button><button class="linkbtn gcpull" type="button" id="gcalPull">ייבוא אירועים מיומן Google ללו"ז</button><div class="gcalst" id="gcalSt"></div></div>
     <form class="add" id="formSP" hidden>
       <label class="f">מדביקים את הלו"ז (שורה לכל אירוע, שעה בהתחלה)<textarea id="spText" rows="8" placeholder="לו&quot;ז למחר:&#10;4:35 - השכמה&#10;6:25 - הזנקה&#10;12:00 - ארוחת צהריים"></textarea></label>
       <label class="f">לאיזה יום<input type="date" id="spDate" required></label>
@@ -2838,6 +2844,6 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=0436f41750"></script>
+<script src="app.js?v=4296e2c401"></script>
 </body>
 </html>

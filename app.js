@@ -2935,6 +2935,7 @@ const top=el("div","top");
   $("spDate").oninput=()=>{spAuto=false;spPreview();};
   const resetSP=()=>{$("formSP").reset();$("spPre").textContent="";$("spHint").textContent="";$("spRepWrap").hidden=true;showErr("spErr","");$("formSP").hidden=true;$("openSP").hidden=false;$("openSE").hidden=false;};
   $("gcalBtn").onclick=()=>gcSync(true);
+  $("gcalPull").onclick=()=>gcPull();
   $("openSP").onclick=()=>{resetSE();spAuto=true;$("formSP").hidden=false;$("openSP").hidden=true;$("openSE").hidden=true;$("spDate").value=scSel;spPreview();$("spText").focus();};
   $("cancelSP").onclick=resetSP;
   $("formSP").onsubmit=async e=>{
@@ -3112,22 +3113,22 @@ const top=el("div","top");
   /* ---------- Google Calendar: the unit's לו"ז copied into a calendar of its own in the commander's Google account ----------
      A second Firebase app signs in to Google only to get a Calendar token, so the app's own sign-in is never touched.
      The token lasts about an hour: while it's valid every change is copied on its own; after that one tap renews it. */
-  const GC_SCOPE="https://www.googleapis.com/auth/calendar.app.created",GC_API="https://www.googleapis.com/calendar/v3";
+  const GC_SCOPE="https://www.googleapis.com/auth/calendar.app.created",GC_READ="https://www.googleapis.com/auth/calendar.readonly",GC_API="https://www.googleapis.com/calendar/v3";
   const gcLS={get:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}};
   let gcBusy=false,gcTimer=0,gcLastSig="";
   function gcAuth(){if(!window.firebase)return null;let a;try{a=firebase.app("gcal");}catch(_){a=firebase.initializeApp(FIREBASE_CONFIG,"gcal");}return a.auth();}
-  function gcTok(){try{const t=JSON.parse(gcLS.get("mp-gcal-tok")||"null");return t&&t.exp>Date.now()+60000?t.t:null;}catch(_){return null;}}
-  function gcKeep(cred){if(cred&&cred.accessToken){gcLS.set("mp-gcal-tok",JSON.stringify({t:cred.accessToken,exp:Date.now()+55*60000}));gcLS.set("mp-gcal-on","1");return true;}return false;}
-  async function gcLogin(){const a=gcAuth();if(!a)throw new Error("offline");const p=new firebase.auth.GoogleAuthProvider();p.addScope(GC_SCOPE);
+  function gcTok(read){try{const t=JSON.parse(gcLS.get("mp-gcal-tok")||"null");return t&&t.exp>Date.now()+60000&&(!read||t.r)?t.t:null;}catch(_){return null;}}
+  function gcKeep(cred,read){if(cred&&cred.accessToken){gcLS.set("mp-gcal-tok",JSON.stringify({t:cred.accessToken,exp:Date.now()+55*60000,r:!!read}));if(!read)gcLS.set("mp-gcal-on","1");return true;}return false;}
+  async function gcLogin(read){const a=gcAuth();if(!a)throw new Error("offline");const p=new firebase.auth.GoogleAuthProvider();p.addScope(GC_SCOPE);if(read)p.addScope(GC_READ);
     const em=auth&&auth.currentUser&&auth.currentUser.email;p.setCustomParameters(em?{login_hint:em,prompt:"consent"}:{prompt:"consent"});
-    try{const r=await a.signInWithPopup(p);if(!gcKeep(r.credential))throw new Error("no-token");}
-    catch(e){if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")){gcLS.set("mp-gcal-redir","1");await a.signInWithRedirect(p);return false;}throw e;}
+    try{const r=await a.signInWithPopup(p);if(!gcKeep(r.credential,read))throw new Error("no-token");}
+    catch(e){if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")){gcLS.set("mp-gcal-redir",read?"r":"1");await a.signInWithRedirect(p);return false;}throw e;}
     return true;}
   // back from the Google page (when the popup couldn't open)
-  function gcRedirectBack(){if(gcLS.get("mp-gcal-redir")!=="1")return;gcLS.set("mp-gcal-redir",null);const a=gcAuth();if(!a)return;
-    a.getRedirectResult().then(r=>{if(r&&gcKeep(r.credential)){location.hash="sched";setTimeout(()=>gcSync(true),800);}}).catch(e=>{console.warn("gcal redirect",e);gcStatus("err",gcErrText(e));});}
-  async function gcFetch(path,opt={}){const t=gcTok();if(!t)throw Object.assign(new Error("token"),{code:"token"});
-    const r=await fetch(GC_API+path,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+t,"Content-Type":"application/json"},opt.headers||{})}));
+  function gcRedirectBack(){const how=gcLS.get("mp-gcal-redir");if(how!=="1"&&how!=="r")return;gcLS.set("mp-gcal-redir",null);const a=gcAuth();if(!a)return;
+    a.getRedirectResult().then(r=>{if(r&&gcKeep(r.credential,how==="r")){location.hash="sched";setTimeout(()=>how==="r"?gcPull():gcSync(true),800);}}).catch(e=>{console.warn("gcal redirect",e);gcStatus("err",gcErrText(e));});}
+  async function gcFetch(path,opt={}){const t=gcTok(opt.read);if(!t)throw Object.assign(new Error("token"),{code:"token"});
+    const r=await fetch(GC_API+path,Object.assign({},opt,{read:undefined,headers:Object.assign({Authorization:"Bearer "+t,"Content-Type":"application/json"},opt.headers||{})}));
     if(r.status===204)return null;const j=await r.json().catch(()=>({}));
     if(!r.ok){if(r.status===401)gcLS.set("mp-gcal-tok",null);const e=new Error((j.error&&j.error.message)||("http "+r.status));e.status=r.status;e.reason=j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;throw e;}
     return j;}
@@ -3188,6 +3189,55 @@ const top=el("div","top");
     t.className="gcalst"+(st==="err"?" err":"");
     t.textContent=st==="err"?msg:st==="busy"?"":on?(at?"סונכרן "+ago+". ":"")+(tok?"שינויים בלו\"ז מועתקים ליומן אוטומטית.":"החיבור ל-Google פג (כל שעה). לחיצה אחת מחדשת ומעדכנת את היומן.")+(msg?" "+msg+".":""):
       'יוצר ביומן Google שלך יומן בשם "'+gcName()+'" ומעתיק אליו את כל האירועים. היומן מתעדכן מהאפליקציה.';}
+  /* pull events from the commander's own Google calendars into the unit's לו"ז (he picks the calendar, the dates and the events) */
+  const gcLocal=iso=>{const d=new Date(iso),f=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d),g=t=>(f.find(x=>x.type===t)||{}).value||"";
+    return {date:g("year")+"-"+g("month")+"-"+g("day"),time:g("hour")+":"+g("minute")};};
+  const gcPrev=k=>{const d=parseKey(k);d.setDate(d.getDate()-1);return key(d);};
+  function gcToApp(e){const t=String(e.summary||"").trim()||"(ללא כותרת)";
+    if(e.start&&e.start.date){const to=e.end&&e.end.date?gcPrev(e.end.date):e.start.date;return {title:t,date:e.start.date,to:to<e.start.date?e.start.date:to,start:"",end:""};}
+    const a=gcLocal(e.start.dateTime),b=e.end&&e.end.dateTime?gcLocal(e.end.dateTime):a;
+    return {title:t,date:a.date,to:b.date<a.date?a.date:b.date,start:a.time,end:b.date===a.date&&b.time===a.time?"":b.time};}
+  async function gcPull(){
+    if(!gcTok(true)){try{if(!await gcLogin(true))return;}catch(e){toast(gcErrText(e));return;}}
+    const unit=writeUnit();if(!unit){toast("אין מסגרת פתוחה.");return;}
+    const b=sheet("ייבוא מיומן Google");b.append(el("div","mini","טוען את היומנים…"));
+    let cals=[];
+    try{let page="";do{const L=await gcFetch("/users/me/calendarList?maxResults=250&minAccessRole=reader"+(page?"&pageToken="+page:""),{read:true});cals=cals.concat(L.items||[]);page=L.nextPageToken||"";}while(page);}
+    catch(e){b.textContent="";b.append(el("p","err",gcErrText(e)));return;}
+    // not the calendars this app writes to (that would bring the לו"ז back in twice)
+    cals=cals.filter(c=>!/אפליקציית כוח האדם/.test(c.description||"")).sort((a,c)=>(c.primary?1:0)-(a.primary?1:0));
+    b.textContent="";
+    b.append(el("div","mini",'בוחרים יומן וטווח תאריכים, מסמנים את האירועים ומוסיפים אותם ללו"ז של '+gcName().replace(/^לו"ז · /,"")+". אירוע שכבר יובא לא יתווסף פעמיים."));
+    const cs=el("select");cals.forEach(c=>{const o=el("option",null,(c.primary?"היומן הראשי":c.summaryOverride||c.summary||c.id));o.value=c.id;cs.append(o);});
+    const lc=el("label","f","יומן");lc.append(cs);b.append(lc);
+    const last=gcLS.get("mp-gcal-pullcal");if(last&&cals.some(c=>c.id===last))cs.value=last;
+    const r2=el("div","row2"),fa=el("input"),ta=el("input");fa.type=ta.type="date";fa.value=todayKey();{const d=new Date();d.setDate(d.getDate()+30);ta.value=key(d);}
+    const l1=el("label","f","מתאריך"),l2=el("label","f","עד תאריך");l1.append(fa);l2.append(ta);r2.append(l1,l2);b.append(r2);
+    const list=el("div","gclist"),err=el("p","err");err.hidden=true;const go=el("button","primary",'הוספה ללו"ז');go.type="button";go.disabled=true;
+    b.append(list,err,go);
+    let items=[];
+    const draw=()=>{list.textContent="";
+      if(!items.length){list.append(el("div","mini","אין אירועים ביומן הזה בתאריכים האלה."));go.disabled=true;go.textContent='הוספה ללו"ז';return;}
+      const all=el("button","linkbtn",items.every(x=>x.on||x.dup)?"ביטול הסימון":"סימון הכול");all.type="button";all.onclick=()=>{const v=!items.every(x=>x.on||x.dup);items.forEach(x=>{if(!x.dup)x.on=v;});draw();};list.append(all);
+      items.forEach(x=>{const r=el("label","gcrow"+(x.dup?" dup":"")),cb=el("input");cb.type="checkbox";cb.checked=x.on;cb.disabled=x.dup;cb.onchange=()=>{x.on=cb.checked;draw();};
+        const t=el("div");t.append(el("b",null,x.a.title),el("span","mini",fmtG(x.a.date).slice(0,-5)+(x.a.to!==x.a.date?" – "+fmtG(x.a.to).slice(0,-5):"")+(x.a.start?" · "+ltr(x.a.start+(x.a.end?"–"+x.a.end:"")):" · כל היום")+(x.dup?" · כבר בלו\"ז":"")));
+        r.append(cb,t);list.append(r);});
+      const n=items.filter(x=>x.on&&!x.dup).length;go.disabled=!n;go.textContent=n?"הוספת "+n+' אירועים ללו"ז':'הוספה ללו"ז';};
+    const load=async()=>{list.textContent="";list.append(el("div","mini","טוען אירועים…"));go.disabled=true;err.hidden=true;
+      if(!fa.value||!ta.value||ta.value<fa.value){list.textContent="";list.append(el("div","mini","בחרו טווח תאריכים תקין."));return;}
+      gcLS.set("mp-gcal-pullcal",cs.value);
+      const tz=v=>new Date(parseKey(v).getTime()).toISOString();
+      try{let page="",E=[];do{const L=await gcFetch("/calendars/"+encodeURIComponent(cs.value)+"/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin="+encodeURIComponent(tz(fa.value))+"&timeMax="+encodeURIComponent(tz(gcNext(ta.value)))+(page?"&pageToken="+page:""),{read:true});E=E.concat(L.items||[]);page=L.nextPageToken||"";}while(page&&E.length<1000);
+        const have=new Set(unitEv().map(x=>x.gcalId).filter(Boolean)),same=new Set(unitEv().map(x=>x.date+"|"+(x.start||"")+"|"+(x.title||"").trim()));
+        items=E.filter(e=>e.status!=="cancelled"&&e.start&&(e.start.date||e.start.dateTime)).map(e=>{const a=gcToApp(e),dup=have.has(e.id)||same.has(a.date+"|"+a.start+"|"+a.title);return {e,a,dup,on:!dup};});
+        draw();}
+      catch(e){list.textContent="";err.hidden=false;err.textContent=gcErrText(e);}};
+    cs.onchange=load;fa.onchange=load;ta.onchange=load;
+    go.onclick=async()=>{const sel=items.filter(x=>x.on&&!x.dup);if(!sel.length)return;go.disabled=true;go.textContent="מוסיף…";const now=Date.now();
+      const res=await Promise.all(sel.map((x,i)=>write("events/"+newId(),{kind:"unit",soldierId:"",unit,title:x.a.title.slice(0,80),date:x.a.date,to:x.a.to,start:x.a.start,end:x.a.end,time:x.a.start,color:EV_COLORS[0],
+        note:String(x.e.description||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,200),loc:String(x.e.location||"").slice(0,100),src:"gcal",gcalId:x.e.id,addedBy:uid,addedByName:(me&&me.name)||"",at:now+i})));
+      const n=res.filter(Boolean).length;closeSheet();toast(n?"נוספו "+n+' אירועים ללו"ז':"ההוספה לא הצליחה");};
+    load();}
   function renderSched(){
     if($("v-sched").hidden)return;
     try{gcStatus();if(gcLS.get("mp-gcal-on")==="1"&&gcTok()&&gcSigNow()!==gcLastSig)gcAuto();}catch(_){}
