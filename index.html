@@ -1497,6 +1497,13 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 .alrow .alt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr}
 .alrow.del .altx span{color:var(--danger)}
 .stu{cursor:pointer}.stu .stchev{flex:none;color:var(--muted);font-size:18px;align-self:center}
+/* settings search: pinned to the top of the sheet while scrolling, and easy to spot */
+.stsrch{position:sticky;top:0;z-index:5;margin:0 -16px;padding:6px 16px 10px;background:var(--bg);box-shadow:0 8px 10px -10px var(--shadow)}
+.stsrch input{border:2px solid color-mix(in srgb,var(--accent) 55%,var(--line))!important;background:color-mix(in srgb,var(--accent) 7%,var(--surface))!important;
+  border-radius:16px!important;padding:14px 46px 14px 14px!important;font-size:17px!important;font-weight:500;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:22px!important}
+.stsrch input::placeholder{color:var(--muted)}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -7991,7 +7998,7 @@ const top=el("div","top");
     for(const t of Q){const b=Math.max(m1(t,words),ctx?m1(t,ctx)*.4:0);if(b)hit++;sc+=b;}
     return hit?sc*(hit/Q.length):0;}
   function stSearchBox(b){
-    const w=el("div","stsrch"),i=el("input");i.type="search";i.placeholder="🔎 חיפוש בהגדרות… (למשל: פונט, רטט, למחוק)";i.setAttribute("aria-label","חיפוש בהגדרות");i.autocomplete="off";
+    const w=el("div","stsrch"),i=el("input");i.type="search";i.placeholder="חיפוש בהגדרות… (פונט, רטט, למחוק)";i.setAttribute("aria-label","חיפוש בהגדרות");i.autocomplete="off";
     const res=el("div","stres");res.hidden=true;w.append(i);b.append(w,res);return {i,res};}
   function stSearchIndex(b,S){
     const items=[];
