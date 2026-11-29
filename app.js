@@ -5931,10 +5931,14 @@ const top=el("div","top");
     w.hidden=false;
   }
   /* ---------- home summary: what needs attention, and today at a glance ---------- */
-  const TOPIC_PRI=["attend","verify","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
+  const TOPIC_PRI=["verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
   const topicPri=k=>{const i=TOPIC_PRI.indexOf(k);return i<0?50:i;};
   function renderDash(){
     const D=$("homeDash");if(!D)return;
+    // data view: the soldiers card first, then the summary, then the other cards (all in one column)
+    {const G=$("homeTiles"),hs=G.previousElementSibling;
+      if(homeClassic){if(D.parentNode===G)$("todo").after(D);}else if(D.parentNode!==G)G.prepend(D);
+      if(hs&&hs.classList.contains("hsec"))hs.hidden=!homeClassic;}
     if(homeClassic){D.hidden=true;return;}
     D.hidden=false;D.textContent="";const t=todayKey();
     // 1. needs attention: one short pill per topic (worst level colors the dot); tap = that topic's list
