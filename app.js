@@ -5924,13 +5924,15 @@ const top=el("div","top");
     const w=$("todo");if(!w)return;w.textContent="";
     const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)&&(ALR[k]||[]).length);
     const rank=k=>{const L=ALR[k];return L.some(a=>a.lvl==="bad")?0:L.some(a=>a.lvl==="warn")?1:2;};
-    ks.sort((a,b)=>rank(a)-rank(b)||(ALR[b].length-ALR[a].length));
+    ks.sort((a,b)=>(rank(a)===0?0:1)-(rank(b)===0?0:1)||topicPri(a)-topicPri(b));
     if(!ks.length){if(!soldiers.length){w.hidden=true;return;}const a=el("a","ok");a.href="#";a.onclick=e=>{e.preventDefault();};a.append(el("i"),"אין דברים פתוחים");w.append(a);w.hidden=false;return;}
     ks.forEach(k=>{const L=ALR[k],a=el("a",["bad","","info"][rank(k)]);a.href="#"+RUB[k].go;a.onclick=e=>{e.preventDefault();openBell(k);};
       a.append(el("i"),RUB[k].n+" ",el("b",null,String(L.length)));w.append(a);});
     w.hidden=false;
   }
   /* ---------- home summary: what needs attention, and today at a glance ---------- */
+  const TOPIC_PRI=["verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
+  const topicPri=k=>{const i=TOPIC_PRI.indexOf(k);return i<0?50:i;};
   function renderDash(){
     const D=$("homeDash");if(!D)return;
     if(homeClassic){D.hidden=true;return;}
@@ -5938,7 +5940,8 @@ const top=el("div","top");
     // 1. needs attention: one short pill per topic (worst level colors the dot); tap = that topic's list
     {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)&&(ALR[k]||[]).length);
       const rank=k=>{const L=ALR[k];return L.some(a=>a.lvl==="bad")?0:L.some(a=>a.lvl==="warn")?1:2;};
-      ks.sort((a,b)=>rank(a)-rank(b)||(ALR[b].length-ALR[a].length));
+      // red (urgent) first; otherwise by how much the topic matters day to day, not by how many items it has
+      ks.sort((a,b)=>(rank(a)===0?0:1)-(rank(b)===0?0:1)||topicPri(a)-topicPri(b));
       const tot=ks.reduce((n,k)=>n+ALR[k].length,0);
       const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,"דורש טיפול"),el("span","dcount",tot?String(tot):""));c.append(hd);
       if(!ks.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
