@@ -6163,10 +6163,12 @@ const top=el("div","top");
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
         if(sig===tdSig&&document.querySelector("#homeTiles .td"))return;tdSig=sig;}
       try{renderDash();}catch(e){console.warn("dash",e);}
-      if(homeClassic){document.querySelectorAll("#homeTiles .td").forEach(d=>d.remove());document.querySelectorAll("#homeTiles .hasd").forEach(t=>t.classList.remove("hasd"));try{renderBoard();}catch(_){}try{saveHomeSnap();}catch(_){}return;}
+      if(homeClassic){document.querySelectorAll("#homeTiles > .tile").forEach(t=>{t.style.order="";});document.querySelectorAll("#homeTiles .td").forEach(d=>d.remove());document.querySelectorAll("#homeTiles .hasd").forEach(t=>t.classList.remove("hasd"));try{renderBoard();}catch(_){}try{saveHomeSnap();}catch(_){}return;}
       document.querySelectorAll("#homeTiles > .tile").forEach(t=>{if(t.hidden)return;const k=(t.getAttribute("href")||"").slice(1);tdDraw(t,k);
         // a card with nothing to show steps aside (it's still under "עוד")
-        t.classList.toggle("tdempty",k!=="attend"&&!!t.querySelector(".tdok"));});
+        t.classList.toggle("tdempty",k!=="attend"&&(!!t.querySelector(".tdok")||!t.querySelector(":scope > .td")));
+        // most relevant first: topics with something open, by importance; then the rest by importance
+        if(k!=="attend"){const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;t.style.order=String((n?0:100)+topicPri(k));}});
       {const E=[...document.querySelectorAll("#homeTiles > .tile.tdempty")].filter(t=>!t.hidden).map(t=>(t.querySelector(".t")||{}).textContent).filter(Boolean),x=$("tdEmptyNote");
         if(x){x.hidden=!E.length;x.textContent=E.length?"בלי נתונים כרגע: "+E.join(" · "):"";}}
       // the opening animation plays on the first real draw only; later updates redraw without it
