@@ -411,7 +411,7 @@ html,body{overflow-x:clip}
 #wOwner{-webkit-appearance:none;appearance:none;background-image:none}
 .dots{background:none;border:0;color:var(--fg);font-size:26px;line-height:1;padding:6px 10px;cursor:pointer;flex:none;border-radius:8px}
 .dots:active{background:var(--tile)}
-.wmenu{position:absolute;z-index:30;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;display:grid}
+.wmenu{position:absolute;z-index:45;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;display:grid}
 .wmenu button{background:none;border:0;text-align:right;font:inherit;font-size:17px;color:var(--fg);padding:12px;border-radius:8px;cursor:pointer}
 .gearmenu{top:62px;left:0}
 #v-verify{position:relative}
@@ -1480,6 +1480,14 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 .fwa{font-size:15px;font-weight:300!important;color:var(--muted)}.fwa.big{font-size:22px;font-weight:900!important;color:var(--fg)}
 .fwout{font-size:13px;color:var(--muted);text-align:center}
 .wcsign{margin-top:8px}
+.stsrch input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px}
+.stsrch input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.stres{display:grid;gap:6px}
+.stitem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;color:var(--fg);font:inherit;cursor:pointer}
+.stitem b{font-size:15px}.stitem span{font-size:12.5px;color:var(--muted)}
+.stnone{font-size:14px;color:var(--muted);padding:6px 4px}
+@keyframes stfl{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.stflash{animation:stfl 1.6s ease-out;border-radius:14px}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -4820,7 +4828,9 @@ const top=el("div","top");
   function openMenu(w,btn){
     const m=$("wMenu");menuW=w;m.hidden=false;
     const r=btn.getBoundingClientRect(),mw=m.offsetWidth||190;
-    m.style.top=(window.scrollY+r.bottom+4)+"px";
+    // open downwards, or upwards when the bottom bar would cover it
+    {const mh=m.offsetHeight||220,tb=document.querySelector(".tabbar:not([hidden])"),lim=innerHeight-(tb?tb.offsetHeight:0)-8;
+      m.style.top=(window.scrollY+(r.bottom+4+mh>lim&&r.top-4-mh>8?r.top-4-mh:r.bottom+4))+"px";}
     m.style.left=Math.max(8,Math.min(window.innerWidth-mw-8,r.left))+"px";
     const f=openFaults(w).length;m.querySelector('[data-act="faults"]').textContent="⚠ תקלות נשק"+(f?" ("+f+")":"");
     const d=m.querySelector('[data-act="del"]');d.textContent="🗑 מחיקה";d.classList.remove("armed");
@@ -7929,6 +7939,75 @@ const top=el("div","top");
   addEventListener("hashchange",closeSheet);
   const shSec=(b,t)=>b.append(el("div","rssec",t));
   // a folded group: only its title (and a one-line summary) until tapped
+
+  /* ---------- search in the settings: words, prefixes, typos and everyday synonyms ---------- */
+  const ST_SYN=[
+    ["גופן","פונט font כתב אותיות טקסט סגנון צבאי נקי"],
+    ["עובי","עבה דק בולד מודגש משקל כהה בהיר"],
+    ["איך נראה","תצוגה עיצוב פריסה מראה layout קלאסי ישן חדש ריבועים כרטיסים נתונים גרפים"],
+    ["רובריקות שמופיעות","רובריקה אריחים כפתורים להסתיר הסתרה להציג מסך בית ראשי להוריד"],
+    ["סרגל ניווט","תפריט למטה טאבים ניווט סרגל לשונית קיצורים bottom"],
+    ["ווידג'טים","וידג'ט וידגט widget כרטיסים קטנים"],
+    ["התראות","פעמון נוטיפיקציות הודעות להשתיק השתקה notifications באדג' מספר אדום"],
+    ["קבלת התראות בטלפון","פוש push טלפון נוטיפיקציה צלצול"],
+    ["רטט","ויברציה vibration רעידה רוטט"],
+    ["שחזור","מחקתי נמחק שחזר undo אשפה פח החזרה החזר"],
+    ["מדריך","עזרה הסבר help איך לומדים הוראות"],
+    ["משוב","באג תקלה באפליקציה הצעה הערה feedback דיווח רעיון"],
+    ['פק"לים',"פקל פקלים תפקיד מקצוע מאגיסט נגביסט"],
+    ["נתוני שימוש","סטטיסטיקה גרפים כניסות משתמשים"],
+    ["מפקד רגיל","תצוגה כמשתמש הרשאות"]
+  ];
+  // places outside this sheet that people look for in "settings"
+  const ST_EXT=[
+    ["סוגי היעדרות ותורנות","היעדרות תורנות סוגים חופשה גימלים מיוחדת",()=>openGear("absent")],
+    ['לוח שנה בלו"ז',"לוז לוח שנה תאריך עברי שבוע מתחיל זמנים תפילה",()=>openGear("sched")],
+    ['דוח צ בוואטסאפ','דוח צ צל"מ וואטסאפ עליו מאופסן אימוג\'י',()=>openGear("verify")],
+    ["ניהול מסגרות וקישורים","מסגרות קישור הצטרפות הזמנה מפקדים פלוגה מחלקה",()=>{location.hash="units";},()=>!$("openUnits").hidden],
+    ['קישור לחיילים לבקש"צ ובלאי','קישור חיילים בקשצ בלאי לינק בלי אפליקציה',()=>openSoldierLink("req")],
+    ["עריכת הפרטים שלי","שם מספר אישי תפקיד פרטים שלי פרופיל",()=>$("editMe").click()],
+    ["התנתקות","יציאה לצאת חשבון גוגל logout",()=>$("logout").click()]
+  ];
+  const stNorm=t=>String(t||"").toLowerCase().replace(/[֑-ׇ]/g,"").replace(/[״"׳'`]/g,"").replace(/ך/g,"כ").replace(/ם/g,"מ").replace(/ן/g,"נ").replace(/ף/g,"פ").replace(/ץ/g,"צ");
+  const stToks=t=>stNorm(t).split(/[^0-9a-zא-ת]+/).filter(Boolean);
+  const stStem=w=>{const o=[w];let x=w;for(let k=0;k<2&&x.length>3&&"הובלמשכ".includes(x[0]);k++){x=x.slice(1);o.push(x);}if(w.length>4&&/(ים|ות)$/.test(w))o.push(w.slice(0,-2));return o;};
+  const stLev=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];};
+  const ST_STOP=new Set(stToks("משהו איך איפה אני רוצה רציתי לשנות לעשות את של על זה זאת אפשר צריך יש אין לי מה כל עם גם או רק בבקשה please the how to my"));
+  function stScore(q,words,ctx){
+    let Q=stToks(q);const Q2=Q.filter(t=>!ST_STOP.has(t));if(Q2.length)Q=Q2;if(!Q.length)return 0;let sc=0,hit=0;
+    const m1=(t,W)=>{let best=0;for(const v of stStem(t))for(const w of W){
+        if(w===v)best=Math.max(best,3);else if(v.length>=2&&w.startsWith(v))best=Math.max(best,2);else if(v.length>=3&&w.includes(v))best=Math.max(best,1.5);
+        else if(v.length>=4&&w.length>=4&&stLev(v,w)<=1)best=Math.max(best,1);}return best;};
+    for(const t of Q){const b=Math.max(m1(t,words),ctx?m1(t,ctx)*.4:0);if(b)hit++;sc+=b;}
+    return hit?sc*(hit/Q.length):0;}
+  function stSearchBox(b){
+    const w=el("div","stsrch"),i=el("input");i.type="search";i.placeholder="🔎 חיפוש בהגדרות… (למשל: פונט, רטט, למחוק)";i.setAttribute("aria-label","חיפוש בהגדרות");i.autocomplete="off";
+    const res=el("div","stres");res.hidden=true;w.append(i);b.append(w,res);return {i,res};}
+  function stSearchIndex(b,S){
+    const items=[];
+    b.querySelectorAll(".rsgroup").forEach(g=>{const gt=(g.querySelector(".rsghead b")||{}).textContent||"";
+      {const synG=ST_SYN.filter(([k])=>stNorm(gt).includes(stNorm(k))).map(([k,v])=>k+" "+v).join(" ");
+        items.push({lab:gt,where:"קטגוריה בהגדרות",words:stToks(gt+" "+synG),go:()=>{if(g.querySelector(".rsgbody").hidden)g.querySelector(".rsghead").click();setTimeout(()=>g.scrollIntoView({block:"start",behavior:"smooth"}),60);}});}
+      g.querySelectorAll(".rsgbody .rstog,.rsgbody .rsact,.rsgbody .rssub,.rsgbody .wgset,.rsgbody .rssec").forEach(e=>{
+        const lab=(e.querySelector("b")||e).textContent.trim();if(!lab)return;
+        let words=stToks(lab);const ctx=stToks(gt);
+        ST_SYN.forEach(([k,v])=>{if(stNorm(lab).includes(stNorm(k)))words=words.concat(stToks(v+" "+k));});
+        items.push({lab,where:gt,words,ctx,go:()=>{const body=g.querySelector(".rsgbody");if(body.hidden)g.querySelector(".rsghead").click();
+          setTimeout(()=>{e.scrollIntoView({block:"center",behavior:"smooth"});e.classList.remove("stflash");void e.offsetWidth;e.classList.add("stflash");},60);}});});});
+    ST_EXT.forEach(([lab,syn,f,ok])=>{if(ok&&!ok())return;items.push({lab,where:"במקום אחר באפליקציה",words:stToks(lab+" "+syn),go:()=>{closeSheet();setTimeout(f,120);}});});
+    const draw=()=>{const q=S.i.value.trim();S.res.textContent="";
+      b.querySelectorAll(":scope > .rsgroup").forEach(g=>g.hidden=!!q);
+      if(!q){S.res.hidden=true;return;}S.res.hidden=false;
+      let R=items.map(x=>({x,s:stScore(q,x.words,x.ctx)})).filter(r=>r.s>0).sort((a,c)=>c.s-a.s);
+      if(R.length)R=R.filter(r=>r.s>=R[0].s*.6);
+      const seen=new Set();R=R.filter(r=>{const k=r.x.lab+"|"+r.x.where;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,8);
+      if(!R.length){S.res.append(el("div","stnone","לא מצאתי הגדרה כזו. נסו מילה אחרת, או ספרו לי במשוב מה חיפשתם."));
+        const f=el("button","rsact","💬 שליחת משוב: לא מצאתי \""+q+"\"");f.type="button";f.onclick=()=>{closeSheet();openFeedback();};S.res.append(f);return;}
+      R.forEach(({x})=>{const a=el("button","stitem");a.type="button";a.append(el("b",null,x.lab),el("span",null,x.where));
+        a.onclick=()=>{S.i.value="";draw();x.go();};S.res.append(a);});};
+    S.i.oninput=draw;
+  }
   var shOpenG=new Set();
   function shGroup(b,t,sub){
     const w=el("div","rsgroup"),h=el("button","rsghead");h.type="button";h.setAttribute("aria-expanded","false");
@@ -7972,6 +8051,7 @@ const top=el("div","top");
   function openGear(r){
     const R=RUB[r],b=sheet("הגדרות · "+(R?R.n:"מסך ראשי"));
     if(r==="home"){
+      const srch=stSearchBox(b);
       // every part of the settings is a closed card; tapping it opens it
       {const sum=()=>HIDEABLE.filter(([k])=>tileShown(k)).length+" מתוך "+HIDEABLE.length+" רובריקות",hsum=()=>(homeClassic?"ריבועים":"כרטיסי נתונים")+" · "+sum();
         const g=shGroup(b,"🏠 מסך ראשי",hsum()),B=g.body;
@@ -8023,6 +8103,7 @@ const top=el("div","top");
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
       if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל"),B=g.body;shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));}
+      stSearchIndex(b,srch);
       return;}
     if(r==="absent"){loadCfg();renderCfg();showErr("abCfgErr","");shSec(b,"סוגי היעדרות ותורנות");moveIn(b,$("abCfg"));}
     if(r==="sched"){shSec(b,"לוח שנה");moveIn(b,$("scSet"));syncCalSet();}
