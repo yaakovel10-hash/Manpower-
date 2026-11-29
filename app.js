@@ -6211,15 +6211,18 @@ const top=el("div","top");
     const f=op==="edit"?Object.keys(data||{}):[];
     if(!e){e={op,col,id,kind:alKind(col,id,data),label:alLabel(col,id,data),f:new Set(f),n:1,at:Date.now(),v:{}};alPend.set(path,e);}
     else{e.n++;f.forEach(k=>e.f.add(k));if(op==="del")e.op="del";e.label=e.label||alLabel(col,id,data);}
+    if(data&&col==="soldiers"&&Array.isArray(data.gaps)){const so=soldiers.find(x=>x.id===id)||{},old=so.gaps||[],nw=data.gaps;
+      const add=nw.find(g=>g&&!old.some(o=>o&&o.id===g.id)),del=old.find(o=>o&&!nw.some(g=>g&&g.id===o.id));
+      if(add)e.v.gapAdd=String(add.text||"").slice(0,80);if(del)e.v.gapDel=String(del.text||"").slice(0,80);}
     if(data){if("status" in data)e.v.status=data.status;if("done" in data)e.v.done=data.done;if("fixed" in data)e.v.fixed=data.fixed;if("stored" in data)e.v.stored=data.stored;}
     if(op==="del")e.label=e.label||alLabel(col,id);
     clearTimeout(alT);alT=setTimeout(alFlush,12000);
   }
   function alBatch(ops){
     if(!alOn||!uid||!me||realAdmin)return;const C={};let lab="";
-    ops.forEach(([op,path,data])=>{if(AL_SKIP.test(path))return;const [col,id]=path.split("/");const c=C[col]||(C[col]={add:0,edit:0,del:0});c[op]++;if(!lab)lab=alLabel(col,id,data);});
+    const f=new Set();ops.forEach(([op,path,data])=>{if(AL_SKIP.test(path))return;const [col,id]=path.split("/");const c=C[col]||(C[col]={add:0,edit:0,del:0});c[op]++;if(!lab)lab=alLabel(col,id,data);if(op==="edit"&&data&&typeof data==="object")Object.keys(data).forEach(k=>f.add(k));});
     if(!Object.keys(C).length)return;
-    alPend.set("batch:"+Date.now()+Math.random(),{op:"batch",col:"",id:"",label:lab,c:C,f:new Set(),n:ops.length,at:Date.now(),v:{}});
+    alPend.set("batch:"+Date.now()+Math.random(),{op:"batch",col:"",id:"",label:lab,c:C,f,n:ops.length,at:Date.now(),v:{}});
     clearTimeout(alT);alT=setTimeout(alFlush,4000);
   }
   function alFlush(){
@@ -6244,24 +6247,34 @@ const top=el("div","top");
       WB.commit=function(){const ops=this.__ops||[];const r=c0.apply(this,arguments);try{if(ops.length===1)alNote(...ops[0]);else if(ops.length)alBatch(ops);}catch(_){}return r;};}
   }
   /* how a log line reads */
-  const AL_COL={soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
+  const AL_COL={selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
-  const AL_EVK={abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
-  const AL_F={status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"רובריקות",start:"שעה",end:"שעה",absType:"סוג"};
+  const AL_EVK={orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"רובריקות",start:"שעה",end:"שעה",absType:"סוג"};
+  // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
+  const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
   function alText(e){
-    const what=e.col==="events"?(AL_EVK[e.kind]||"רשומה"):(AL_COL[e.col]||e.col||"");
+    let what=e.col==="events"?(AL_EVK[e.kind]||(e.kind?"":"")):(AL_COL[e.col]||"");
+    if(e.col==="events"&&!what)what=(e.f||[]).includes("soldierId")||/ · /.test(e.label||"")?"אירוע אישי של חייל":"רשומה";
     const lab=e.label?": "+e.label:"";
-    if(e.op==="batch"){const P=[];Object.entries(e.c||{}).forEach(([c,o])=>{const n=AL_COLS[c]||c;if(o.add)P.push("הוסיף "+o.add+" "+n);if(o.edit)P.push("עדכן "+o.edit+" "+n);if(o.del)P.push("מחק "+o.del+" "+n);});return P.join(" · ")||"פעולה מרובה";}
-    if(e.op==="add")return "הוסיף "+what+lab;
-    if(e.op==="del")return "מחק "+what+lab;
+    const F=alFields(e),fl=F.length?F.slice(0,5).join(", "):"";
+    const times=e.n>1?" ("+e.n+" שינויים)":"";
+    if(e.op==="batch"){const P=[];Object.entries(e.c||{}).forEach(([c,o])=>{const n=AL_COLS[c]||c;if(o.add)P.push("הוסיף "+o.add+" "+n);if(o.edit)P.push("עדכן "+o.edit+" "+n);if(o.del)P.push("מחק "+o.del+" "+n);});
+      return (P.join(" · ")||"כמה שינויים")+" בבת אחת"+(fl?" · שינה: "+fl:"");}
+    if(e.op==="add")return "הוסיף "+(what||"פריט")+lab;
+    if(e.op==="del")return "מחק "+(what||"פריט")+lab;
     const v=e.v||{};
+    if(v.gapAdd)return "רשם פער לחייל"+lab+" · "+v.gapAdd;
+    if(v.gapDel)return "סגר פער של החייל"+lab+" · "+v.gapDel;
     if(v.status==="approved")return "אישר "+what+lab;
     if(v.status==="rejected")return "דחה "+what+lab;
+    if(v.status==="canceled")return "ביטל "+what+lab;
     if(v.status==="done"||v.done===true)return "סימן כבוצע "+what+lab;
+    if(v.status==="open")return "פתח מחדש "+what+lab;
     if(v.stored===true)return "סימן כמאופסן "+what+lab;
     if(v.stored===false)return "הוציא מאיפסון "+what+lab;
-    const F=[...new Set((e.f||[]).map(k=>AL_F[k]).filter(Boolean))];
-    return "עדכן "+what+lab+(F.length?" ("+F.slice(0,4).join(", ")+")":"")+(e.n>1?" · "+e.n+" שינויים":"");
+    if(e.col==="soldiers")return "דף החייל"+(e.label?" "+e.label:"")+": "+(fl?"שינה "+fl:"עדכון פרטים")+times;
+    return (what||"פריט")+lab+" · "+(fl?"שינה "+fl:"עדכון")+times;
   }
   const AL_ICON={add:"plus",edit:"edit",del:"trash",batch:"stack"};
   let stLog=null,stLogErr="",stLogLoading=false;
