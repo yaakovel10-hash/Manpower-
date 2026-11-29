@@ -1429,6 +1429,24 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 #homeTiles>.tile .tdg,#homeTiles>.tile .tdn{height:16px;line-height:16px}
 #homeTiles>.tile>.lzw{display:none!important}
 #homeTiles>.tile.hasd>.c{display:none!important}
+/* home v4: every rubric is a full-width card, the same shape as the platoon status board */
+#homeTiles{grid-template-columns:1fr!important;gap:12px!important}
+#homeTiles>.tile{height:190px!important;max-height:190px;padding:16px 18px 14px!important;border-radius:22px!important;grid-template-columns:36px minmax(0,1fr)!important;grid-template-rows:36px minmax(0,1fr)!important;column-gap:10px!important}
+#homeTiles>.tile svg{width:36px!important;height:36px!important;padding:7px;border-radius:10px}
+#homeTiles>.tile .t{font-size:16px!important;-webkit-line-clamp:1!important;padding-inline-end:34px}
+#homeTiles>.tile .abadge{top:18px!important;left:18px!important}
+#homeTiles>.tile .td{gap:9px}
+#homeTiles>.tile .tdr{gap:10px}
+#homeTiles>.tile .tdb{font-size:44px;letter-spacing:-.03em}
+#homeTiles>.tile .tdb small{font-size:22px;margin-inline-start:4px}
+#homeTiles>.tile .tdl{font-size:15px;font-weight:600;color:var(--fg)}
+#homeTiles>.tile .tds{height:11px;border-radius:6px}
+#homeTiles>.tile .tdg{height:auto!important;max-height:40px;line-height:20px!important;flex-wrap:wrap!important;-webkit-mask-image:none!important;mask-image:none!important;padding:0!important;font-size:13px;gap:0 16px!important}
+#homeTiles>.tile .tdg i{width:8px;height:8px}
+#homeTiles>.tile .tdn{font-size:13px;height:18px;line-height:18px}
+#homeTiles>.tile{height:200px!important;max-height:200px}
+#homeTiles>.tile>.td{align-self:start!important;margin-top:10px!important}
+#homeTiles>.tile .tdgo{margin-inline-start:auto;color:var(--muted);font-size:13px;white-space:nowrap;align-self:center}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -8239,7 +8257,7 @@ const top=el("div","top");
     b.textContent="";t.classList.add("hasd");
     if(!d)d={empty:(t.querySelector(".c")||{}).textContent||"",lab:""};
     // every card has the same rows: number + label, split bar, legend, one note line
-    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));b.append(r);
+    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""),el("span","tdgo","לפתיחה ‹"));b.append(r);
     const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0);
     const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});b.append(st);
     const lg=el("div","tdg");
