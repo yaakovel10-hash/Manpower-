@@ -4849,7 +4849,7 @@ const top=el("div","top");
   let lastSnap="";
   function saveHomeSnap(){
     try{const t={};SNAP_IDS.forEach(id=>{const e=$(id);if(e)t[id]=[id==="openUnits"||id==="viewWrap"?null:e.textContent,e.hidden];});
-      const tiles=[...$("homeTiles").querySelectorAll(":scope > .tile")].map(x=>{const d=x.querySelector(":scope > .td");return [x.getAttribute("href"),x.hidden,d?d.innerHTML:""];});
+      const tiles=[...$("homeTiles").querySelectorAll(":scope > .tile")].map(x=>{const d=x.querySelector(":scope > .td");let html="";if(d){const c=d.cloneNode(true);c.querySelectorAll(".vz").forEach(v=>v.replaceWith(el("div","vz")));html=c.innerHTML;}return [x.getAttribute("href"),x.hidden,html];});
       const vs=$("viewUnit"),vo=vs&&vs.selectedOptions&&vs.selectedOptions[0];
       const j=JSON.stringify({t,tiles,view:vo?vo.textContent:""});if(j!==lastSnap){lastSnap=j;localStorage.setItem("homeSnap",j);}}catch(_){}
   }
@@ -6103,7 +6103,7 @@ const top=el("div","top");
     if(nm>=A&&nm<=B){const x=X(nm);p+='<line x1="'+x+'" x2="'+x+'" y1="2" y2="58" style="stroke:var(--fg)" stroke-width="1.6"/><circle cx="'+x+'" cy="2.5" r="2.5" style="fill:var(--fg)"/>';}
     p+="</svg>";const w=el("div","vz vday"+(vzAnim?" anim":""));w.innerHTML=p;return w;}
   // the opening animation runs once per app open (and never with "reduce motion")
-  var vzAnim=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),vzAnimT=null;
+  var vzAnim=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),vzAnimT=null,homeSnapUsed=false,vzAnimAt=0,vzWaitT=null;
   function countUp(node,txt){const m=/^(\d+)(.*)$/.exec(txt);if(!m)return;const to=+m[1],suf=m[2];if(to<2)return;
     const t0=performance.now(),D=750,f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue=Math.round(to*e)+suf;if(p<1)requestAnimationFrame(f);};
     if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue="0"+suf;requestAnimationFrame(f);}
@@ -6129,7 +6129,7 @@ const top=el("div","top");
     if(!d)d={empty:(t.querySelector(".c")||{}).textContent||"",lab:""};
     // text on one side (number, legend, note), the picture on the other
     const tx=el("div","tdtxt");
-    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(vzAnim&&!d.empty)countUp(big,String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));tx.append(r);
+    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(vzAnim&&!homeSnapUsed&&!d.empty)countUp(big,String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));tx.append(r);
     const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0);
     const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});tx.append(st);
     const lg=el("div","tdg");
@@ -6147,6 +6147,8 @@ const top=el("div","top");
   function renderTileData(){
     if(tdQ)return;tdQ=true;
     requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
+      // let the opening animation finish before redrawing the cards
+      {const left=1400-(performance.now()-vzAnimAt);if(vzAnimAt&&left>0){clearTimeout(vzWaitT);vzWaitT=setTimeout(renderTileData,left);return;}}
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
         if(sig===tdSig&&document.querySelector("#homeTiles .td"))return;tdSig=sig;}
       try{renderDash();}catch(e){console.warn("dash",e);}
@@ -6156,7 +6158,9 @@ const top=el("div","top");
         t.classList.toggle("tdempty",k!=="attend"&&!!t.querySelector(".tdok"));});
       {const E=[...document.querySelectorAll("#homeTiles > .tile.tdempty")].filter(t=>!t.hidden).map(t=>(t.querySelector(".t")||{}).textContent).filter(Boolean),x=$("tdEmptyNote");
         if(x){x.hidden=!E.length;x.textContent=E.length?"בלי נתונים כרגע: "+E.join(" · "):"";}}
-      if(vzAnim&&!vzAnimT&&document.querySelector("#homeTiles .vz")){document.body.classList.add("homeintro");vzAnimT=setTimeout(()=>{vzAnim=false;document.body.classList.remove("homeintro");},1800);}
+      // the opening animation plays on the first real draw only; later updates redraw without it
+      if(vzAnim&&document.querySelector("#homeTiles .vz.anim")){vzAnim=false;vzAnimAt=performance.now();
+        if(!homeSnapUsed){document.body.classList.add("homeintro");vzAnimT=setTimeout(()=>document.body.classList.remove("homeintro"),1200);}}
       try{saveHomeSnap();}catch(_){}});
   }
   /* bottom bar: home plus the rubrics each commander picks (up to 4), in the order they pick */
@@ -6759,6 +6763,7 @@ const top=el("div","top");
     const snap=JSON.parse(localStorage.getItem("homeSnap")||"null");
     if(snap&&localStorage.getItem("signedIn")==="1"&&(!location.hash||location.hash==="#")){
       Object.entries(snap.t||{}).forEach(([id,[t,h]])=>{const e=$(id);if(e){if(t!=null)e.textContent=t;e.hidden=h;}});
+      homeSnapUsed=true;
       (snap.tiles||[]).forEach(([href,h,td])=>{const t=$("homeTiles").querySelector('a[href="'+href+'"]');if(t){t.hidden=h;$("homeTiles").append(t);if(td){const d=document.createElement("div");d.className="td";d.innerHTML=td;t.append(d);t.classList.add("hasd");}}});
       if(snap.view){const o=document.createElement("option");o.textContent=snap.view;$("viewUnit").append(o);}
       show(["v-home"]);painted=true;
