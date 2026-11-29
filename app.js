@@ -3049,10 +3049,21 @@ const top=el("div","top");
     return {nm,cl,dawn:sunEv(dt,lat,lon,106.1,true),rise:sunEv(dt,lat,lon,90.833,true),set:sunset,tzeit:sunEv(dt,lat,lon,98.5,false),
       candles:sunset?new Date(sunset.getTime()-cl*6e4):null};
   }
+  setInterval(()=>{try{if(ready&&!$("v-sched").hidden&&document.visibilityState==="visible"){lastSigReset&&lastSigReset();renderSched();}}catch(_){}},60000);
   function zCard(k){
     const dt=parseKey(k),li=el("li","zcard");
     const H=calCfg.hol?holidays(dt):[];
     if(H.length){const h=el("div","hols");H.forEach(x=>h.append(el("span",null,x.n)));li.append(h);}
+    // today: the running schedule — what's on now (bold, with time left), what was and what's next (faded)
+    if(k===todayKey())try{const R=schedRun(k),{P,ci,ni,pi,nm,endOf}=R;
+      if(P.length&&(ci>=0||ni>=0)){const box=el("div","drun zrun");
+        if(pi>=0){const r=el("div","drprev");r.append(el("span","drt",P[pi].start),el("span","drn",P[pi].title));box.append(r);}
+        if(ci>=0){const s0=R.m(P[ci].start),e0=endOf(ci),left=Math.max(0,e0-nm),pct=Math.min(100,Math.max(0,(nm-s0)/Math.max(1,e0-s0)*100));
+          const r1=el("div","drnow");r1.append(el("span","drtag","עכשיו"),el("b",null,P[ci].title));box.append(r1);
+          const bar=el("div","drbar"),f=el("i");f.style.width=pct.toFixed(1)+"%";bar.append(f);box.append(bar);
+          box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
+        if(ni>=0){const r=el("div","drnext dim");r.append(el("span","drt",P[ni].start),el("span","drn",P[ni].title));box.append(r);}
+        li.append(box);}}catch(e){console.warn("zrun",e);}
     if(calCfg.z){
       const z=zmanim(dt),rest=isRest(dt),next=isRest(addD(dt,1));
       const nextH=holidays(addD(dt,1)).some(x=>x.yt),nextS=addD(dt,1).getDay()===6,curH=holidays(dt).some(x=>x.yt),curS=dt.getDay()===6;
