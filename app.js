@@ -6157,6 +6157,7 @@ const top=el("div","top");
     if(tdQ)return;tdQ=true;
     requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
       if(me)pnAskSoon();
+      if(me)prefsResetAcct();
       // let the opening animation finish before redrawing the cards
       {const left=1400-(performance.now()-vzAnimAt);if(vzAnimAt&&left>0){clearTimeout(vzWaitT);vzWaitT=setTimeout(renderTileData,left);return;}}
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
@@ -6402,6 +6403,16 @@ const top=el("div","top");
     return true;
   }
   // once, on the next open: offer to turn on phone notifications (the system prompt needs a tap, so we ask in-app first)
+  // the account half of the one-time reset (see the head of index.html): rubric order, bar and hidden rubrics back to the defaults
+  let prefsResetDone=false;
+  function prefsResetAcct(){
+    if(prefsResetDone||!me||!fs||previewing())return;
+    try{if(localStorage.getItem("mp-prefv-acct")!=="1"){prefsResetDone=true;return;}}catch(_){return;}
+    prefsResetDone=true;const D=firebase.firestore.FieldValue.delete();
+    ["tileOrder","navTabs","tiles","hide"].forEach(k=>{delete me[k];});
+    qc(fs.doc("members/"+uid).update({tileOrder:D,navTabs:D,tiles:D,hide:D})).then(()=>{try{localStorage.removeItem("mp-prefv-acct");}catch(_){}}).catch(e=>{console.warn("prefs reset",e);prefsResetDone=false;});
+    try{renderMe();}catch(_){}tabsSig="";try{tabsUpdate();}catch(_){}tdSig="";renderTileData();
+  }
   let pnAskQ=false;
   function pnAskSoon(){if(pnAskQ)return;pnAskQ=true;setTimeout(pnAsk,2200);}
   function pnAsk(){

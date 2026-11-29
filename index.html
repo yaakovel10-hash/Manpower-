@@ -18,6 +18,11 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <script>
 /* the font the user picked in settings; loaded before anything paints */
+/* one-time reset of everyone's personal display settings to the defaults (layout, bar, font, widgets) */
+(function(){try{var V="2";if(localStorage.getItem("mp-prefv")===V)return;
+  ["mp-home","mp-font","mp-fw","navTabs","widgets","mp-showpk","showCmds","homeSnap"].forEach(function(k){localStorage.removeItem(k);});
+  localStorage.setItem("mp-prefv",V);localStorage.setItem("mp-prefv-acct","1");
+}catch(e){}})();
 /* the developer's "view as a regular commander": personal display settings read as defaults, and changes stay in memory */
 (function(){try{if(localStorage.getItem("mp-asuser")!=="1")return;
   var RX=/^(widgets$|navTabs$|mp-showpk$|mp-pn$|mp-home$|mp-fw$|mp-font$|haptic$|calCfg$|zStyle$|amute:|showCmds$|mp-ob-off$|obTab$|atListId$|viewUnit$|homeSnap$)/,M={},P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem;
@@ -2726,6 +2731,6 @@ body:not(.hc) #homeTiles>.tile{grid-template-columns:40px minmax(0,1fr)!importan
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=93dd1293e9"></script>
+<script src="app.js?v=de3f53a91d"></script>
 </body>
 </html>
