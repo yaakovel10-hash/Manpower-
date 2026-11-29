@@ -1383,8 +1383,35 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){section.scrin{animation:none}.primary,.tile{transition:none}}
 
 
-/* the bell lives in the bottom bar; on the home screen only the gear stays at the top */
-body:not(.notabs) #homeBell{display:none!important}
+
+/* home v3: each rubric card carries its own numbers */
+#homeTiles>.tile{flex-direction:row!important;flex-wrap:wrap;align-items:center!important;align-content:flex-start;gap:0 9px!important;min-height:0!important;padding:12px 13px 12px!important}
+#homeTiles>.tile svg{width:32px!important;height:32px!important;padding:6px;border-radius:9px;margin:0!important}
+#homeTiles{grid-auto-flow:row dense}
+#homeTiles>.tile .t{flex:1 1 0;min-width:0;font-size:15px!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2!important;padding-inline-end:22px}
+#homeTiles>.tile .c,#homeTiles>.tile .lzw{flex-basis:100%;margin-top:8px}
+#homeTiles>.tile.hasd>.c{display:none}
+#homeTiles>.tile .abadge{top:12px!important}
+#homeTiles>.tile[href="#attend"],#homeTiles>.tile[href="#sched"]{grid-column:1/-1}
+.tile .td{flex-basis:100%;min-width:0;margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.tile .tdr{display:flex;align-items:baseline;gap:7px;min-width:0}
+.tile .tdb{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--fg)}
+.tile .tdb small{font-size:15px;font-weight:600;color:var(--muted);margin-inline-start:1px}
+.tile .tdl{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tile .tds{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface-2)}
+.tile .tds span{display:block;height:100%;min-width:3px}
+.tile .tdg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--muted);line-height:1.35}
+.tile .tdg span{white-space:nowrap}
+.tile .tdg i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-inline-end:4px;vertical-align:0}
+.tile .tdg b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.tile .tdn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tde{font-size:13px;color:var(--muted);padding:2px 0}
+#homeTiles>.tile[href="#attend"] .tdb{font-size:40px}
+#homeTiles>.tile[href="#attend"] .tdl{font-size:14px;color:var(--fg);font-weight:600}
+#homeTiles>.tile[href="#attend"] .tds{height:11px;border-radius:6px}
+#homeTiles>.tile[href="#attend"] .tdg{font-size:13px;gap:3px 14px}
+#homeTiles>.tile[href="#attend"] .tdn{font-size:13px}
+.rsbody{grid-auto-rows:max-content;align-content:start}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2672,6 +2699,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
       if(!hide&&el_.hidden){el_.classList.remove("scrin");void el_.offsetWidth;el_.classList.add("scrin");}
       el_.hidden=hide;});
     try{tabsUpdate();}catch(_){}
+    if(ids.includes("v-home"))try{renderTileData();}catch(_){}
     $("bootStatus").hidden=true;}
   function route(){
     if(!ready)return;
@@ -7282,7 +7310,7 @@ const top=el("div","top");
   let lastSnap="";
   function saveHomeSnap(){
     try{const t={};SNAP_IDS.forEach(id=>{const e=$(id);if(e)t[id]=[id==="openUnits"||id==="viewWrap"?null:e.textContent,e.hidden];});
-      const tiles=[...$("homeTiles").querySelectorAll(":scope > .tile")].map(x=>[x.getAttribute("href"),x.hidden]);
+      const tiles=[...$("homeTiles").querySelectorAll(":scope > .tile")].map(x=>{const d=x.querySelector(":scope > .td");return [x.getAttribute("href"),x.hidden,d?d.innerHTML:""];});
       const vs=$("viewUnit"),vo=vs&&vs.selectedOptions&&vs.selectedOptions[0];
       const j=JSON.stringify({t,tiles,view:vo?vo.textContent:""});if(j!==lastSnap){lastSnap=j;localStorage.setItem("homeSnap",j);}}catch(_){}
   }
@@ -7329,6 +7357,7 @@ const top=el("div","top");
      $("cntVf").textContent=vis(weapons).length+" פריטים";}
     try{alertsRefresh();}catch(e){console.warn(e);}
     try{renderWidgets();}catch(e){console.warn(e);}
+    renderTileData();
   }
 
 
@@ -7781,6 +7810,7 @@ const top=el("div","top");
       b.dataset.l=all.some(a=>a.lvl==="bad")?"bad":all.some(a=>a.lvl==="warn")?"warn":"info";}
     document.querySelectorAll(".rbell").forEach(b=>{const r=secRub(b.closest("section").id),n=alertN(r),c=b.querySelector(".belln"),L=ALR[r]||[];c.hidden=!n;c.textContent=n;c.dataset.l=L.some(a=>a.lvl==="bad")?"bad":L.some(a=>a.lvl==="warn")?"warn":"info";b.classList.toggle("on",(ALR[r]||[]).some(a=>a.lvl==="bad")&&!muted(r));});
     try{renderTodo();tabsUpdate();}catch(e){console.warn("todo",e);}
+    renderTileData();
   }
 
   /* the bottom sheet both of them open */
@@ -7859,6 +7889,7 @@ const top=el("div","top");
         const g=shGroup(b,"התראות",sum());
         g.body.append(el("div","rsnote","מה שמסומן — נספר על הפעמון ועל הרובריקה. מה שמושתק עדיין מופיע כשפותחים את הפעמון בתוך הרובריקה."));
         ks.forEach(k=>shTog(g.body,RUB[k].n,"",!muted(k),v=>{setMuted(k,!v);alertsRefresh();g.sub(sum());}));}
+      navSettings(b);
       wgSettings(b);
       shSec(b,"כללי");
       shTog(b,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});
@@ -8099,7 +8130,7 @@ const top=el("div","top");
     $("hello").textContent=g+(fn?", "+fn:"");const vn=viewName();$("helloSub").textContent=fmtToday()+(vn?" · "+vn:"");}
   const AWAY_C=["var(--info)","var(--warn)","var(--plum)","var(--teal)","var(--sand)","var(--steel)"];
   function renderBoard(){
-    const b=$("board");if(!b)return;hello();
+    const b=$("board");if(!b)return;hello();b.hidden=true;return; // the soldiers card on the home screen shows the same split now
     const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length){b.hidden=true;return;}
     const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const t=a.tag||"בחוץ";by.set(t,(by.get(t)||0)+1);});
     const inB=S.length-out,cats=[...by.entries()].sort((a,b)=>b[1]-a[1]);
@@ -8121,27 +8152,129 @@ const top=el("div","top");
       a.append(el("i"),RUB[k].n+" ",el("b",null,String(L.length)));w.append(a);});
     w.hidden=false;
   }
-  // bottom tabs: home, the user's first three rubrics (their own order), and the bell
+  /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */
+  const TD_C={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--danger)",info:"var(--info)",plum:"var(--plum)",teal:"var(--teal)",sand:"var(--sand)",steel:"var(--steel)",mute:"var(--line-2)"};
+  function tdData(k){
+    const t=todayKey(),pl=(n,one,many)=>n===1?one:n+" "+many;
+    if(k==="attend"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return null;
+      const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const g=a.tag||"בחוץ";by.set(g,(by.get(g)||0)+1);});
+      const inB=S.length-out,m=getMarks(rollKey("att")),ck=S.filter(s=>!awayInfo(s.id)&&m.has(s.id)).length;
+      return {n:inB,of:S.length,lab:"בבסיס עכשיו",segs:[[inB,"ok","בבסיס"]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
+        note:m.size?"✓ "+ck+" סומנו בנוכחות":"הנוכחות היום עוד לא נבדקה"};}
+    if(k==="verify"){const W=vis(weapons);if(!W.length)return null;
+      const f=W.filter(w=>openFaults(w).length).length,un=W.filter(w=>!openFaults(w).length&&!w.owner&&!w.ownerMember).length;
+      const T=new Map();W.forEach(w=>{const y=wType(w.type)||"אחר";T.set(y,(T.get(y)||0)+1);});
+      return {n:W.length,lab:"פריטים",segs:[[W.length-f-un,"ok","תקין"],[un,"warn","לא חתום"],[f,"bad","בתקלה"]],
+        note:[...T.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([y,n])=>y+" "+n).join(" · ")};}
+    if(k==="tasks"){const O=tkOpen(),D=tkEv().filter(x=>x.done&&x.doneAt&&Date.now()-x.doneAt<7*864e5).length;
+      if(!O.length)return {empty:"אין משימות פתוחות",note:D?pl(D,"משימה אחת","משימות")+" הושלמו השבוע":""};
+      const late=O.filter(x=>x.due&&x.due<t).length;
+      return {n:O.length,lab:"פתוחות",segs:[[O.filter(x=>x.pri===1).length,"bad","דחוף"],[O.filter(x=>x.pri===2).length,"warn","חשוב"],[O.filter(x=>x.pri!==1&&x.pri!==2).length,"info","בינוני"]],
+        note:late?"⏰ "+late+" באיחור":D?D+" הושלמו השבוע":""};}
+    if(k==="goals"){const G=glEv(),act=G.filter(g=>!g.due||g.due>=t);if(!G.length)return {empty:"אין הישגים נדרשים"};
+      let ok=0,tot=0;act.forEach(g=>{const x=glStat(g);ok+=x.n;tot+=x.tot;});
+      const nx=act.filter(g=>g.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
+      if(!act.length)return {empty:"אין הישגים פעילים",note:G.length+" הסתיימו"};
+      return {n:tot?Math.round(ok/tot*100)+"%":"—",lab:"עומדים בהישגים",segs:[[ok,"ok","עומדים"],[tot-ok,"mute","עוד לא"]],note:pl(act.length,"הישג פעיל","הישגים פעילים")+(nx?" · הקרוב "+shortD(nx.due):"")};}
+    if(k==="reqs"||k==="med"){const R=k==="reqs"?vis(requests):medEv(),from=key(new Date(Date.now()-30*864e5));
+      const p=R.filter(r=>r.status==="pending").length,out=R.filter(r=>r.status==="approved"&&reqOutNow(r)).length,
+        up=R.filter(r=>r.status==="approved"&&r.from&&r.from>t).length,no=R.filter(r=>r.status==="rejected"&&((r.from||"")>=from)).length;
+      if(!p&&!out&&!up)return {empty:k==="reqs"?'אין בקש"צים פתוחים':"אין פניות פתוחות",note:no?no+" נדחו החודש":""};
+      return {n:p,lab:"ממתינים לאישור",segs:[[p,"warn","ממתינים"],[out,"info","בחוץ עכשיו"],[up,"ok","מאושרים קדימה"]]};}
+    if(k==="absent"){const A=absEv().filter(x=>onDay(x,t)),R=vis(requests).filter(r=>r.status==="approved"&&r.from&&r.from<=t&&(r.to||r.from)>=t);
+      if(!A.length&&!R.length)return {empty:"אין היעדרויות היום"};
+      const T=new Map();A.forEach(x=>{const y=x.absType||"היעדרות";T.set(y,(T.get(y)||0)+1);});if(R.length)T.set('בקש"צ',R.length);
+      return {n:A.length+R.length,lab:"היום",segs:[...T.entries()].sort((a,b)=>b[1]-a[1]).map(([y,n],i)=>[n,AWAY_C[i%AWAY_C.length],y])};}
+    if(k==="wear"){const W=wearEv(),o=W.filter(x=>x.status!=="done").length,d=W.filter(x=>x.status==="done"&&x.doneAt&&Date.now()-x.doneAt<30*864e5).length;
+      if(!o)return {empty:"אין בלאי פתוח",note:d?d+" טופלו החודש":""};
+      return {n:o,lab:"פתוחים",segs:[[o,"warn","פתוח"],[d,"ok","טופל החודש"]]};}
+    if(k==="gaps"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),g=S.filter(s=>sNotes(s).length).length,w=vis(weapons).filter(x=>(x.notes||"").trim()).length;
+      if(!g&&!w)return {empty:"אין פערים פתוחים"};
+      return {n:g,lab:"חיילים עם פערים",segs:[[g,"warn","עם פער"],[S.length-g,"ok","בלי"]],note:w?pl(w,'פריט אמל"ח אחד','פריטי אמל"ח')+" עם הערה":""};}
+    if(k==="pun"){const O=punOpen();if(!O.length)return {empty:"אין מענים פתוחים"};
+      const c=ty=>O.filter(x=>x.ptype===ty).length;
+      return {n:new Set(O.map(x=>x.soldierId)).size,lab:"חיילים עם מענים",segs:[[c("hours"),"warn","שעות"],[c("day"),"sand","ימים"],[c("shabbat"),"bad","שבתות"],[c("other"),"steel","אחר"]]};}
+    if(k==="nmr"||k==="veh"||k==="tank"){const L=kindEv(k);if(!L.length)return null;
+      const f=L.filter(x=>openFaults(x).length).length,nf=L.reduce((s,x)=>s+openFaults(x).length,0);
+      return {n:L.length-f,of:L.length,lab:"תקינים",segs:[[L.length-f,"ok","תקין"],[f,"bad","עם תקלה"]],note:nf?pl(nf,"תקלה פתוחה","תקלות פתוחות"):"אין תקלות פתוחות"};}
+    if(k==="orbat"){const P=vis(soldiers);if(!P.length)return null;const n=P.filter(s=>s.iron).length;
+      return {n,of:P.length,lab:"ממוספרים",segs:[[n,"ok","ממוספר"],[P.length-n,"mute","עוד לא"]]};}
+    if(k==="fit"){const E=fitEv();if(!E.length)return {empty:"אין מדידות"};
+      const last=E.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0))[0],S=fitSoldiers("*");
+      const did=S.filter(s=>{const v=(last.results||{})[s.id];return v!=null&&v!=="";}).length;
+      return {n:did,of:S.length,lab:"נמדדו",segs:[[did,"teal","נמדדו"],[S.length-did,"mute","לא נמדדו"]],note:last.act+" · "+shortD(last.date)};}
+    if(k==="tash"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return null;
+      const H=S.map(tsHas),full=H.filter(h=>h.par&&h.em&&h.addr).length,nn=H.filter(h=>h.note).length;
+      return {n:full,of:S.length,lab:"פרטים מלאים",segs:[[full,"ok","מלא"],[S.length-full,"warn","חסר"]],note:nn?nn+' עם ת"ש':""};}
+    return undefined; // sched keeps its own "now / next" lines
+  }
+  function tdDraw(t,k){
+    let d;try{d=tdData(k);}catch(e){console.warn("td",k,e);d=undefined;}
+    let b=t.querySelector(":scope > .td");
+    if(d===undefined){if(b)b.remove();t.classList.remove("hasd");return;}
+    if(!b){b=el("div","td");t.append(b);}
+    b.textContent="";t.classList.add("hasd");
+    if(!d){b.append(el("div","tde",(t.querySelector(".c")||{}).textContent||""));return;}
+    if(d.empty){b.append(el("div","tde",d.empty));if(d.note)b.append(el("div","tdn",d.note));return;}
+    const r=el("div","tdr");const big=el("b","tdb",String(d.n));if(d.of!=null)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab));b.append(r);
+    const segs=(d.segs||[]).filter(x=>x[0]>0);
+    if(segs.length){const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});b.append(st);
+      const lg=el("div","tdg");segs.forEach(([n,c,l])=>{const x=el("span");const i=el("i");i.style.background=TD_C[c]||c;x.append(i,l+" ",el("b",null,String(n)));lg.append(x);});b.append(lg);}
+    if(d.note)b.append(el("div","tdn",d.note));
+  }
+  var tdQ=false;
+  function renderTileData(){
+    if(tdQ)return;tdQ=true;
+    requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
+      document.querySelectorAll("#homeTiles > .tile").forEach(t=>{if(t.hidden)return;const k=(t.getAttribute("href")||"").slice(1);tdDraw(t,k);});
+      try{saveHomeSnap();}catch(_){}});
+  }
+  /* bottom bar: home plus the rubrics each commander picks (up to 4), in the order they pick */
+  const NAV_MAX=4;
+  const navTiles=()=>[...document.querySelectorAll("#homeTiles > .tile")].filter(t=>!t.hidden&&getComputedStyle(t).display!=="none");
+  function navList(){
+    const vis1=navTiles().map(t=>t.getAttribute("href").slice(1));
+    let v=null;if(me&&Array.isArray(me.navTabs))v=me.navTabs;else{try{const x=JSON.parse(localStorage.getItem("navTabs")||"null");if(Array.isArray(x))v=x;}catch(_){}}
+    if(!v)return vis1.slice(0,NAV_MAX);
+    return v.filter(k=>vis1.includes(k)).slice(0,NAV_MAX);
+  }
+  function navSave(v){try{localStorage.setItem("navTabs",JSON.stringify(v));}catch(_){}
+    if(me){me.navTabs=v;try{qc(fs.doc("members/"+uid).update({navTabs:v})).catch(e=>console.warn(e));}catch(_){}}tabsUpdate();}
+  function navSettings(b){
+    const sum=()=>{const n=navList().length;return n?n+" מתוך "+NAV_MAX:"רק מסך ראשי";};
+    const g=shGroup(b,"סרגל ניווט תחתון",sum());
+    const draw=()=>{g.body.textContent="";const L=navList(),T=navTiles();
+      g.body.append(el("div","rsnote","בוחרים עד "+NAV_MAX+" רובריקות שיופיעו בסרגל למטה, והחצים קובעים את הסדר. \"ראשי\" תמיד שם."+(L.length>=NAV_MAX?" כדי להוסיף אחרת, מורידים קודם אחת מהמסומנות.":"")));
+      const name=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;};
+      L.concat(T.map(t=>t.getAttribute("href").slice(1)).filter(k=>!L.includes(k))).forEach(k=>{const on=L.includes(k);
+        const row=el("div","wgset");
+        const tg=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,name(k)));const c=document.createElement("input");c.type="checkbox";c.checked=on;
+        c.disabled=!on&&L.length>=NAV_MAX;
+        c.onchange=()=>{const v=navList().filter(x=>x!==k);if(c.checked)v.push(k);navSave(v);g.sub(sum());draw();};tg.append(tx,c);row.append(tg);
+        if(on){const i=L.indexOf(k);const up=el("button","wgmv","↑");up.type="button";up.disabled=i===0;up.setAttribute("aria-label","קודם");
+          up.onclick=()=>{const v=navList();[v[i-1],v[i]]=[v[i],v[i-1]];navSave(v);draw();};
+          const dn=el("button","wgmv","↓");dn.type="button";dn.disabled=i===L.length-1;dn.setAttribute("aria-label","אחר כך");
+          dn.onclick=()=>{const v=navList();[v[i+1],v[i]]=[v[i],v[i+1]];navSave(v);draw();};row.append(up,dn);}
+        g.body.append(row);});};
+    draw();
+  }
   const HOME_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg>';
   let tabsEl=null;
   function tabsUpdate(){
     if(!tabsEl){tabsEl=el("nav","tabbar");tabsEl.setAttribute("aria-label","ניווט ראשי");tabsEl.hidden=true;document.body.append(tabsEl);}
     const authScr=["v-login","v-setup","v-noaccess","v-config"].some(id=>$(id)&&!$(id).hidden);
     const on=!!(ready&&authUser&&me&&!authScr);tabsEl.hidden=!on;document.body.classList.toggle("notabs",!on);if(!on)return;
-    const T=[...document.querySelectorAll("#homeTiles .tile")].filter(t=>!t.hidden&&getComputedStyle(t).display!=="none").slice(0,3);
+    const T=navTiles(),L=navList();
     const h=location.hash.replace("#","");
     const inner=el("div","tin");
-    const tab=(href,svg,label,rub,act)=>{const a=el(href?"a":"button",act?"on":"");if(href)a.href=href;else a.type="button";
+    const tab=(href,svg,label,rub,act)=>{const a=el("a",act?"on":"");a.href=href;
       const ic=el("span");svgSet(ic,svg);a.append(ic.firstChild||ic,el("span","tl",label));
       const n=rub?alertN(rub):0;if(n){a.append(el("span","tb",n>99?"99+":String(n)));}
       if(act)a.setAttribute("aria-current","page");return a;};
     inner.append(tab("#",HOME_SVG,"ראשי","",!h));
-    T.forEach(t=>{const href=t.getAttribute("href")||"#",k=href.slice(1),sv=t.querySelector("svg"),lab=(t.querySelector(".t")||{}).textContent||"";
+    L.forEach(k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg"),lab=(t.querySelector(".t")||{}).textContent||"";
       const act=!!h&&(h===k||h.startsWith(k+"-")||(k==="attend"&&/^(soldier-|soldiers)/.test(h))||(k==="verify"&&/^(weapons|zreport|alerts)/.test(h)));
-      inner.append(tab(href,sv?sv.outerHTML:"",lab,TILE_RUB[k],act));});
-    const bell=tab("",BELL_SVG,"התראות","",false);bell.onclick=()=>openBell("home");
-    {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)),n=ks.reduce((s,k)=>s+alertN(k),0);if(n)bell.append(el("span","tb",n>99?"99+":String(n)));}
-    inner.append(bell);
+      inner.append(tab("#"+k,sv?sv.outerHTML:"",lab,TILE_RUB[k],act));});
     tabsEl.textContent="";tabsEl.append(inner);
   }
   addEventListener("hashchange",()=>{try{tabsUpdate();}catch(_){}});
@@ -8629,7 +8762,7 @@ const top=el("div","top");
     const snap=JSON.parse(localStorage.getItem("homeSnap")||"null");
     if(snap&&localStorage.getItem("signedIn")==="1"&&(!location.hash||location.hash==="#")){
       Object.entries(snap.t||{}).forEach(([id,[t,h]])=>{const e=$(id);if(e){if(t!=null)e.textContent=t;e.hidden=h;}});
-      (snap.tiles||[]).forEach(([href,h])=>{const t=$("homeTiles").querySelector('a[href="'+href+'"]');if(t){t.hidden=h;$("homeTiles").append(t);}});
+      (snap.tiles||[]).forEach(([href,h,td])=>{const t=$("homeTiles").querySelector('a[href="'+href+'"]');if(t){t.hidden=h;$("homeTiles").append(t);if(td){const d=document.createElement("div");d.className="td";d.innerHTML=td;t.append(d);t.classList.add("hasd");}}});
       if(snap.view){const o=document.createElement("option");o.textContent=snap.view;$("viewUnit").append(o);}
       show(["v-home"]);painted=true;
     }
