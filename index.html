@@ -1383,6 +1383,8 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){section.scrin{animation:none}.primary,.tile{transition:none}}
 
 
+/* the bell lives in the bottom bar; on the home screen only the gear stays at the top */
+body:not(.notabs) #homeBell{display:none!important}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
