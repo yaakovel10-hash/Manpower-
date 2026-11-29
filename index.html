@@ -8308,7 +8308,7 @@ const top=el("div","top");
     {const c=stCard("איך נכנסים");const app=users.filter(m=>m.lastMode==="app").length,site=users.filter(m=>m.lastMode==="site").length,none=users.length-app-site;
       c.append(el("div","stsub","אפליקציה במסך הבית או דפדפן"));stShare(c,[["אפליקציה",app,"var(--c1)"],["דפדפן",site,"var(--c2)"],["עוד לא נכנסו",none,"var(--c3)"]]);
       if(U.length){const last={};U.forEach(u=>{if(!last[u.uid]||u.last>last[u.uid].last)last[u.uid]=u;});const L=Object.values(last);
-        c.append(el("div","stsub","סוג טלפון"));stShare(c,[["אייפון",L.filter(u=>u.dev==="ios").length,"var(--c1)"],["אנדרואיד",L.filter(u=>u.dev==="android").length,"var(--c2)"],["מחשב",L.filter(u=>u.dev==="desktop").length,"var(--c3)"]]);}}
+        c.append(el("div","stsub","סוג טלפון"));stShare(c,[["אייפון",L.filter(u=>u.dev==="ios").length,"var(--c1)"],["אנדרואיד",L.filter(u=>u.dev==="android").length,"var(--c2)"],["מחשב",L.filter(u=>u.dev==="desktop").length,"var(--c3)"]]);c.append(el("div","mini","לפי "+L.length+(L.length===1?" משתמש שנכנס":" משתמשים שנכנסו")+" מאז שהתחילה המדידה (לא כולל אותך, המפתח)"));}}
     {const j=users.map(m=>m.at||0).filter(Boolean).sort((a,b)=>a-b);if(j.length){const c=stCard("הצטרפות משתמשים","סך הכול לאורך התקופה");
       stSeries(c,days,days.map(d=>{const end=parseKey(d).getTime()+864e5;return j.filter(x=>x<end).length;}),"line","משתמשים");}}
     {// units
