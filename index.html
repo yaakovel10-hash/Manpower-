@@ -1640,22 +1640,9 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .alrow.al-del .ico.alic{color:var(--danger)}
 .morex .ico{width:17px;height:17px}
 .asuser .ico{color:inherit;width:17px;height:17px}
-/* opening animation: rings sweep in (SMIL), bars grow, schedule blocks slide in, cards rise once */
-@keyframes vzGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@keyframes vzGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes vzFade{from{opacity:0}to{opacity:1}}
-@keyframes cardRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.vz.anim .vb{transform-box:fill-box;transform-origin:50% 100%;animation:vzGrowY .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.15s + var(--i,0)*70ms)}
-.vz.anim .vt{animation:vzFade .4s ease both;animation-delay:calc(.55s + var(--i,0)*70ms)}
-.vz.anim .vk{transform-box:fill-box;transform-origin:0 50%;animation:vzGrowX .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.15s + var(--i,0)*80ms)}
-.vz.anim .vcen{animation:vzFade .5s ease .5s both}
-body.homeintro:not(.hc) #homeTiles>.tile,body.homeintro:not(.hc) #homeDash .dcard{animation:cardRise .55s cubic-bezier(.2,.8,.2,1) both}
-body.homeintro:not(.hc) #homeTiles>.tile:nth-child(2),body.homeintro:not(.hc) #homeDash{animation-delay:.06s}
-body.homeintro:not(.hc) #homeDash .dcard:nth-child(2){animation-delay:.12s}
-body.homeintro:not(.hc) #homeTiles>.tile:nth-child(3){animation-delay:.16s}
-body.homeintro:not(.hc) #homeTiles>.tile:nth-child(4){animation-delay:.22s}
-body.homeintro:not(.hc) #homeTiles>.tile:nth-child(n+5){animation-delay:.28s}
-@media (prefers-reduced-motion:reduce){.vz.anim *,body.homeintro #homeTiles>.tile,body.homeintro #homeDash .dcard{animation:none!important}}
+/* opening animation runs from JS (Web Animations), so moving a card never restarts it */
+.vz .vb{transform-box:fill-box;transform-origin:50% 100%}
+.vz .vk{transform-box:fill-box;transform-origin:0 50%}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2730,6 +2717,6 @@ body.homeintro:not(.hc) #homeTiles>.tile:nth-child(n+5){animation-delay:.28s}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=9776766996"></script>
+<script src="app.js?v=96f350cf4e"></script>
 </body>
 </html>
