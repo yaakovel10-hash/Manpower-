@@ -6733,8 +6733,9 @@ const top=el("div","top");
   }
   document.querySelectorAll("[data-slink]").forEach(b=>b.onclick=()=>openSoldierLink(b.dataset.slink));
   /* ---------- personal details soldiers filled in through the link (info.html): reviewed in the import list, then saved ---------- */
-  let siList=[],siAt=0;
+  let siList=[],siAt=0,siLive=false;
   async function siCheck(force){
+    if(siLive&&!force)return siDraw();
     if(!fs||!uid||previewing()&&!force)return;if(!force&&Date.now()-siAt<20000)return siDraw();siAt=Date.now();
     try{const q=await scoped("selfInfo").get();siList=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)).sort((a,b)=>(a.at||0)-(b.at||0));}
     catch(e){if(!(e&&e.code==="permission-denied"))console.warn("selfInfo",e);siList=[];}
@@ -6761,7 +6762,7 @@ const top=el("div","top");
 
   /* ---------- phone notifications: chosen alerts pop up as regular phone notifications while the app is open or in the background ---------- */
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],
-    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["fb","משוב חדש על האפליקציה","",true]];
+    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["fb","משוב חדש על האפליקציה","",true]];
   function pnCfg(){let c=null;try{c=JSON.parse(localStorage.getItem("mp-pn")||"null");}catch(_){}c=c||{on:false,t:{}};PN_T.forEach(([k])=>{if(c.t[k]===undefined)c.t[k]=true;});return c;}
   function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}}
   const pnSupported=()=>"Notification" in window&&"serviceWorker" in navigator;
@@ -7105,6 +7106,11 @@ const top=el("div","top");
     sub("weapons",v=>{weapons=v.sort((a,b)=>(b.at||0)-(a.at||0));verW++;},'האמל"ח');
     sub("events",v=>{events=v;verE++;try{gcalAuto();}catch(_){}},"האירועים");
     sub("requests",v=>{requests=v;verR++;},'הבקש"צים');
+    // personal details sent through the soldiers' link: live, with a notification for each new one
+    if(!previewing()){let first=true;siLive=true;
+      unsubs.push(scoped("selfInfo").onSnapshot(q=>{siList=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)).sort((a,b)=>(a.at||0)-(b.at||0));siDraw();
+        if(!first)q.docChanges().forEach(c=>{if(c.type==="added"&&!c.doc.metadata.hasPendingWrites){const x=c.doc.data();if(x.unit&&inScope(x.unit))pnQueue("si",(x.name||"חייל")+(x.pid?" · מ.א "+x.pid:""),c.doc.id);}});first=false;},
+        e=>{siLive=false;if(!(e&&e.code==="permission-denied"))console.warn("selfInfo",e);}));}
   }
   function startMgmt(){
     mgmtUnsubs.forEach(u=>{try{u();}catch(_){}});mgmtUnsubs=[];tokens={};allMembers=[];
