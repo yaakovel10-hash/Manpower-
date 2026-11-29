@@ -1479,6 +1479,7 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 .fwrow input[type=range]{flex:1;accent-color:var(--accent);height:28px}
 .fwa{font-size:15px;font-weight:300!important;color:var(--muted)}.fwa.big{font-size:22px;font-weight:900!important;color:var(--fg)}
 .fwout{font-size:13px;color:var(--muted);text-align:center}
+.wcsign{margin-top:8px}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -4751,6 +4752,15 @@ const top=el("div","top");
     $("wcNotes").value=w.notes||"";
     renderCard(true);$("wCard").scrollIntoView({block:"start",behavior:"smooth"});
   }
+  // sign an unsigned item on a soldier, straight from its card
+  function signOnSoldier(w){
+    const b=sheet("החתמה על חייל");
+    b.append(el("div","mini",wType(w.type)+" "+(w.num||"")+" · בחרו את החייל שחותם:"));
+    const pk=el("div","picker");pk.id="wcSignPick";const pw=el("div");pw.style.minHeight="52vh";pw.append(pk);b.append(pw);
+    makePicker("wcSignPick","חיפוש חייל…",true,v=>{const pp=pickedPerson(v),s=pp&&pp.soldier;if(!s){toast("בחרו חייל מהרשימה");return;}
+      patch("weapons/"+w.id,{owner:s.id,prevOwnerName:"",unit:s.unit},"wcErr").then(ok=>{if(ok){closeSheet();toast("✓ "+wType(w.type)+" הוחתם על "+cleanName(s.name));}});});
+    setTimeout(()=>{const i=pk.querySelector("input");if(i)i.focus();},120);
+  }
   function closeCard(){cardW=null;$("wCard").hidden=true;$("openW").hidden=false;}
   function renderCard(force){
     if(!cardW)return;
@@ -4763,7 +4773,8 @@ const top=el("div","top");
     const wo=$("wcOwner");wo.textContent="";
     if(w.ownerMember)wo.append("חתום: "+(w.ownerMember===uid?"אני":(w.ownerName||"מפקד")));
     else if(s)wo.append("חתום: ",sLink(s.name,s.id));
-    else wo.append("לא חתום"+lastLine(w));
+    else{wo.append("לא חתום"+lastLine(w));
+      const sg=el("button","primary sm wcsign","✍ החתמה על חייל");sg.type="button";sg.onclick=()=>signOnSoldier(w);wo.append(el("br"),sg);}
     const box=$("wcFaults");
     if(!force&&box.contains(document.activeElement))return;
     box.textContent="";
