@@ -1330,6 +1330,47 @@ body:has(.asuser) .hero{padding-top:40px}
 .nwn:has(.pktag){flex-wrap:wrap;row-gap:2px}
 .nwn:has(.pktag) .nwt{flex:0 1 auto;white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .pktag{flex:none}
+/* developer dashboard */
+:root{--c1:#5E8A2E;--c2:#2F6FBF;--c3:#C07A12}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:#7BA343;--c2:#4D8FD6;--c3:#C48A1E}}
+:root[data-theme="dark"]{--c1:#7BA343;--c2:#4D8FD6;--c3:#C48A1E}
+.strange{margin-bottom:12px;grid-template-columns:repeat(3,1fr)!important}
+.stnote{background:color-mix(in srgb,var(--info) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--info) 30%,var(--line));color:var(--fg);border-radius:var(--r-m);padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.stkpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stk{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;display:grid;gap:2px;box-shadow:var(--elev)}
+.stk b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.stk span{font-size:13px;color:var(--muted)}
+.stcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:14px;margin-bottom:12px;box-shadow:var(--elev);display:grid;gap:8px}
+.sth{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sth b{font-size:15.5px}.sth span{font-size:12.5px;color:var(--muted)}
+.stsub{font-size:13px;color:var(--muted);margin-top:4px}
+.stsvg{width:100%;height:auto;display:block;direction:ltr;touch-action:pan-y}
+.stgrid{stroke:var(--line);stroke-width:1}
+.stax{fill:var(--muted);font-size:10px;font-family:var(--body)}
+.stbar{fill:var(--c1)}.stbar.on{fill:color-mix(in srgb,var(--c1) 70%,var(--fg))}
+.stline{fill:none;stroke:var(--c1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.starea{fill:var(--c1);fill-opacity:.12}
+.stdot{fill:var(--c1);stroke:var(--surface);stroke-width:2}
+.stvl{stroke:var(--line-2);stroke-width:1;stroke-dasharray:3 3}
+.stread{font-size:13px;color:var(--fg);font-weight:600;min-height:18px}
+.sthb{display:grid;gap:9px}
+.sthl{display:flex;justify-content:space-between;font-size:14px}.sthl b{font-variant-numeric:tabular-nums}
+.sthtrack{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin-top:3px}
+.sthbar{display:block;height:100%;background:var(--c1);border-radius:4px}
+.stshare{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;background:var(--surface-2)}
+.stshare span{display:block;height:100%;min-width:3px}
+.stleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.stleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px;vertical-align:0}
+.stheat{display:grid;grid-template-columns:14px repeat(24,1fr);gap:2px;direction:ltr;align-items:center}
+.stheat .sthc{aspect-ratio:1;border-radius:2px;cursor:pointer}
+.sthh{font-size:9px;color:var(--muted);text-align:center}.sthd{font-size:10px;color:var(--muted);text-align:center}
+.sttab{width:100%;border-collapse:collapse;font-size:13.5px}
+.sttab th{font-weight:600;color:var(--muted);text-align:start;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12.5px}
+.sttab td{padding:8px 4px;border-bottom:1px solid var(--line)}.sttab td.num{font-variant-numeric:tabular-nums;text-align:center}
+.stusers{display:grid}
+.stu{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.stu .info{flex:1;min-width:0}.stus{display:grid;text-align:end;font-size:12.5px;color:var(--muted)}.stus b{font-size:13.5px;color:var(--fg)}
+.stu.fresh .stus b{color:var(--ok)}
 /* sheets rise from the bottom when opened */
 @keyframes rsUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes rsFade{from{opacity:0}to{opacity:1}}
@@ -1341,6 +1382,9 @@ body:has(.asuser) .hero{padding-top:40px}
 section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){section.scrin{animation:none}.primary,.tile{transition:none}}
 
+
+/* anything marked hidden stays hidden, whatever display a later rule gives it */
+[hidden]:not(#_){display:none!important}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1906,6 +1950,14 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
   </section>
 
   <!-- PUNISHMENTS (מענים) -->
+  <section id="v-stats" hidden>
+    <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1>נתוני שימוש</h1><span class="count" id="stCount"></span><button class="pencil" type="button" id="stRefresh" aria-label="רענון"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
+    <div class="seg2 strange" id="stRange"><button type="button" data-d="7">7 ימים</button><button type="button" data-d="30" class="on">30 ימים</button><button type="button" data-d="90">90 ימים</button></div>
+    <div class="stnote" id="stNote" hidden></div>
+    <div class="stkpis" id="stKpis"></div>
+    <div id="stBody"></div>
+  </section>
+
   <section id="v-goals" hidden>
     <div class="bar"><button class="back" type="button" id="glBack">→ חזרה</button><h1 id="glH">הישגים נדרשים</h1><span class="count" id="glCount"></span><button class="pencil wa" type="button" id="glWa" aria-label="שליחה בוואטסאפ"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></button></div>
     <div id="glMain">
@@ -2609,7 +2661,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
   function pathOf(unitId){const u=unitById(unitId);return u?Object.assign({},u.path):null;}
 
   /* ---------- screens ---------- */
-  const ALL=["v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
+  const ALL=["v-stats","v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
   // big lists of a screen you left are emptied (they're rebuilt when you come back), so the page stays light
   const HEAVY={"v-weapons":["listW"],"v-zr":["zrBox"],"v-verify":["vfList"],"v-soldiers":["listS"],"v-gaps":["gpS","gpW"],"v-reqs":["rqList"],"v-med":["mdList"]};
   function show(ids){
@@ -2650,6 +2702,7 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
     {const fm=h.match(/^fitp-(.+)$/);if(fm){fpSid=decodeURIComponent(fm[1]);show(["v-fitp"]);renderFitCard();scrollTo({top:0});return;}}
     if(h==="pun"){show(["v-pun"]);renderPun();return;}
     if(h==="tasks"){show(["v-tasks"]);renderTasks();return;}
+    if(h==="stats"){if(!realAdmin){location.hash="";return;}show(["v-stats"]);renderStats();return;}
     {const gm=h==="goals"?[0,null]:h.match(/^goal-([A-Za-z0-9]+)$/);if(gm){glOpen=gm[1]||null;show(["v-goals"]);renderGoals();scrollTo({top:0});return;}}
     if(h==="tash"){show(["v-tash"]);renderTash();return;}
     if(h==="zreport"){show(["v-zr"]);renderZR();return;}
@@ -7809,7 +7862,7 @@ const top=el("div","top");
       shTog(b,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});
       shAct(b,"↺ שחזור נתונים שנמחקו",bkOpenUI);
       shAct(b,"📖 מדריך למשתמש: מה כל דבר עושה",()=>window.open("guide.html","_blank"));
-      if(realAdmin){shSec(b,"מפתח");shTog(b,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));}
+      if(realAdmin){shSec(b,"מפתח");shAct(b,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(b,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));}
       shSec(b,"תצוגה");
       shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
       try{pnSettings(b);}catch(e){console.warn(e);}
@@ -7896,6 +7949,148 @@ const top=el("div","top");
     if(!previewing()){if(b)b.remove();return;}
     if(!b){b=el("button","asuser");b.id="asUserBar";b.type="button";b.onclick=()=>setAsUser(false);document.body.append(b);}
     b.textContent="";b.append(el("span",null,"👁 כך רואה את האפליקציה מפקד רגיל"),el("b",null,"יציאה"));}
+
+  /* ---------- usage: each commander's phone counts its own opens, screens and hours (one small record per user per day) ---------- */
+  const US={opens:0,views:{},hours:{},t:null,hid:0};
+  const usDev=()=>{const u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)?"ios":/Android/.test(u)?"android":"desktop";};
+  const usPwa=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  function usNote(k,screen){
+    if(realAdmin||!uid||!me)return;
+    const hh=String(new Date().getHours()).padStart(2,"0");
+    if(k==="open"){US.opens++;US.hours[hh]=(US.hours[hh]||0)+1;}
+    if(screen)US.views[screen]=(US.views[screen]||0)+1;
+    if(!US.t)US.t=setTimeout(usFlush,20000);
+  }
+  function usFlush(){
+    if(US.t){clearTimeout(US.t);US.t=null;}
+    if(!fs||!uid||!me||realAdmin)return;
+    if(!US.opens&&!Object.keys(US.views).length)return;
+    const inc=n=>firebase.firestore.FieldValue.increment(n),day=todayKey();
+    const d={uid,day,name:me.name||"",unitId:me.unitId||"",dev:usDev(),pwa:usPwa(),last:Date.now()};
+    if(US.opens)d.opens=inc(US.opens);
+    const v={};Object.entries(US.views).forEach(([k,n])=>v[k]=inc(n));if(Object.keys(v).length)d.views=v;
+    const h={};Object.entries(US.hours).forEach(([k,n])=>h[k]=inc(n));if(Object.keys(h).length)d.hours=h;
+    US.opens=0;US.views={};US.hours={};
+    fs.doc("usage/"+uid+"_"+day).set(d,{merge:true}).catch(e=>console.warn("usage",e&&e.code));
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){US.hid=Date.now();usFlush();}
+    else if(US.hid&&Date.now()-US.hid>30*60*1000)usNote("open");});
+  addEventListener("hashchange",()=>{const k=(location.hash.replace("#","")||"home").split("-")[0];usNote("view",k);});
+
+  /* ---------- developer dashboard: who uses the app, how much, when and for what ---------- */
+  let stDays=30,stUsage=null,stUsageErr="",stLoading=false;
+  const ST_RUB={abs:"היעדרויות",unit:'לו"ז',fit:"כושר",train:"כושר",list:"רשימות",wear:"בלאי",med:"רפואה",pun:"מענים",task:"משימות",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const ST_SCR={home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
+  $("stRange").querySelectorAll("button").forEach(b=>b.onclick=()=>{stDays=+b.dataset.d;$("stRange").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderStats();});
+  $("stRefresh").onclick=()=>{stUsage=null;renderStats(true);};
+  async function stLoad(){
+    if(stUsage||stLoading)return;stLoading=true;
+    try{if(!fs)await fsReady;const from=key(addD(new Date(),-95));
+      const q=await fs.collection("usage").where("day",">=",from).get();stUsage=q.docs.map(d=>d.data());stUsageErr="";}
+    catch(e){console.warn("usage read",e);stUsage=[];stUsageErr=e&&e.code||"err";}
+    stLoading=false;if(!$("v-stats").hidden)renderStats();
+  }
+  // tiny SVG charts (no library): one series each, a readout line answers taps
+  function stCard(title,sub){const c=el("div","stcard");const h=el("div","sth");h.append(el("b",null,title));if(sub)h.append(el("span",null,sub));c.append(h);$("stBody").append(c);return c;}
+  function stRead(c){let r=c.querySelector(".stread");if(!r){r=el("div","stread");c.append(r);}return r;}
+  const NS="http://www.w3.org/2000/svg",svE=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const dLab=k=>{const d=parseKey(k);return d.getDate()+"."+(d.getMonth()+1);};
+  function stSeries(c,days,vals,kind,unit){
+    const W=340,H=150,pl=28,pr=6,pt=10,pb=22,n=vals.length,max=Math.max(1,...vals),nice=max<=4?4:Math.ceil(max/4)*4;
+    const x=i=>pl+(n===1?(W-pl-pr):(W-pl-pr)*i/(n-1)),y=v=>pt+(H-pt-pb)*(1-v/nice);
+    const g=svE("svg",{viewBox:`0 0 ${W} ${H}`,class:"stsvg",role:"img"});
+    for(let k=0;k<=4;k++){const v=nice*k/4,yy=y(v);g.append(svE("line",{x1:pl,x2:W-pr,y1:yy,y2:yy,class:"stgrid"}));const t=svE("text",{x:pl-6,y:yy+3.5,class:"stax","text-anchor":"end"});t.textContent=String(Math.round(v));g.append(t);}
+    const step=Math.max(1,Math.round(n/6));days.forEach((d,i)=>{if(i%step&&i!==n-1)return;const t=svE("text",{x:kind==="bar"?pl+(W-pl-pr)*(i+.5)/n:x(i),y:H-6,class:"stax","text-anchor":i===n-1?"end":i===0&&kind!=="bar"?"start":"middle"});t.textContent=dLab(d);g.append(t);});
+    const rd=stRead(c),say=i=>{rd.textContent=dLab(days[i])+": "+vals[i]+" "+unit;};
+    if(kind==="bar"){const bw=Math.max(2,(W-pl-pr)/n-2),bx=i=>pl+(W-pl-pr)*(i+.5)/n;
+      vals.forEach((v,i)=>{const h0=y(0)-y(v),r=svE("rect",{x:bx(i)-bw/2,y:y(v),width:bw,height:Math.max(v?2:0,h0),rx:Math.min(3,bw/2),class:"stbar"});
+        const hit=svE("rect",{x:bx(i)-(W-pl-pr)/n/2,y:pt,width:(W-pl-pr)/n,height:H-pt-pb,fill:"transparent"});hit.onclick=hit.onmouseenter=()=>{say(i);g.querySelectorAll(".stbar.on").forEach(z=>z.classList.remove("on"));r.classList.add("on");};
+        const tt=svE("title",{});tt.textContent=dLab(days[i])+": "+v;hit.append(tt);g.append(r,hit);});}
+    else{const pts=vals.map((v,i)=>x(i)+","+y(v)).join(" ");
+      g.append(svE("polygon",{points:x(0)+","+y(0)+" "+pts+" "+x(n-1)+","+y(0),class:"starea"}),svE("polyline",{points:pts,class:"stline"}));
+      const dot=svE("circle",{r:4.5,class:"stdot",cx:-20,cy:-20});const vl=svE("line",{class:"stvl",x1:-20,x2:-20,y1:pt,y2:H-pb});g.append(vl,dot);
+      const ov=svE("rect",{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb,fill:"transparent"});
+      const pick=e=>{const r=g.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let bi=0,bd=1e9;vals.forEach((v,i)=>{const d=Math.abs(x(i)-px);if(d<bd){bd=d;bi=i;}});
+        dot.setAttribute("cx",x(bi));dot.setAttribute("cy",y(vals[bi]));vl.setAttribute("x1",x(bi));vl.setAttribute("x2",x(bi));say(bi);};
+      ov.addEventListener("pointermove",pick);ov.addEventListener("pointerdown",pick);g.append(ov);
+      {const i=n-1;dot.setAttribute("cx",x(i));dot.setAttribute("cy",y(vals[i]));}}
+    c.append(g);say(n-1);
+  }
+  function stBars(c,rows,unit){// rows: [[label,value]] sorted
+    const max=Math.max(1,...rows.map(r=>r[1])),w=el("div","sthb");
+    rows.forEach(([l,v])=>{const r=el("div","sthr");const b=el("span","sthbar");b.style.width=Math.max(2,v/max*100)+"%";
+      const t=el("div","sthl");t.append(el("span",null,l),el("b",null,String(v)));const tr=el("div","sthtrack");tr.append(b);r.append(t,tr);r.title=l+": "+v+" "+unit;w.append(r);});
+    if(!rows.length)w.append(el("div","mini","אין נתונים בתקופה הזו."));c.append(w);
+  }
+  function stShare(c,parts){// [[label,value,colorVar]]
+    const tot=parts.reduce((a,p)=>a+p[1],0);if(!tot){c.append(el("div","mini","אין נתונים."));return;}
+    const st=el("div","stshare");parts.forEach(([l,v,col])=>{if(!v)return;const s=el("span");s.style.flex=String(v);s.style.background=col;s.title=l+": "+v;st.append(s);});
+    const lg=el("div","stleg");parts.forEach(([l,v,col])=>{const x=el("span");const i=el("i");i.style.background=col;x.append(i,l+" ",el("b",null,Math.round(v/tot*100)+"%"),el("span","mini"," ("+v+")"));lg.append(x);});
+    c.append(st,lg);
+  }
+  function stHeat(c,M,unit){// M[dow][hour]
+    const max=Math.max(1,...M.flat()),w=el("div","stheat");const DN=["א","ב","ג","ד","ה","ו","ש"];
+    w.append(el("span"));for(let h=0;h<24;h++)w.append(el("span","sthh",h%3?"":String(h)));
+    const rd=stRead(c);
+    for(let d=0;d<7;d++){w.append(el("span","sthd",DN[d]));for(let h=0;h<24;h++){const v=M[d][h],x=el("span","sthc");
+      x.style.background=v?"color-mix(in srgb,var(--c1) "+Math.round(18+82*v/max)+"%,var(--surface-2))":"var(--surface-2)";
+      x.title="יום "+DN[d]+"' "+h+":00 · "+v+" "+unit;x.onclick=()=>{rd.textContent="יום "+DN[d]+"' בין "+h+":00 ל־"+(h+1)+":00: "+v+" "+unit;};w.append(x);}}
+    c.append(w);rd.textContent="לחצו על משבצת כדי לראות את המספר";
+  }
+  const ago=t=>{if(!t)return "אף פעם";const m=Math.round((Date.now()-t)/60000);if(m<2)return "עכשיו";if(m<60)return "לפני "+m+" דק'";const h=Math.round(m/60);if(h<24)return "לפני "+h+" שע'";const d=Math.round(h/24);return d===1?"אתמול":"לפני "+d+" ימים";};
+  function renderStats(force){
+    if($("v-stats").hidden)return;
+    if(!stUsage){stLoad();}
+    const D=stDays,days=[];for(let i=D-1;i>=0;i--)days.push(key(addD(new Date(),-i)));const from=days[0];
+    const M=new Map(allMembers.map(m=>[m.id,m]));
+    const tsOf=x=>{const t=x.lastSeen;return t&&t.toMillis?t.toMillis():typeof t==="number"?t:t&&t.seconds?t.seconds*1000:0;};
+    // actions: everything people added (with who and when)
+    const acts=[];const pushA=(arr,rub)=>arr.forEach(x=>{if(!x.at||!x.addedBy||x.addedBy==="link")return;const k=key(new Date(x.at));if(k<from)return;acts.push({uid:x.addedBy,day:k,at:x.at,rub:rub(x)});});
+    pushA(events,x=>ST_RUB[x.kind]||"אחר");pushA(requests,()=>'בקש"צים');pushA(soldiers,()=>"חיילים");pushA(weapons,()=>'אמל"ח');
+    const U=(stUsage||[]).filter(u=>u.day>=from);
+    const actByDay=new Map(days.map(d=>[d,0])),activeByDay=new Map(days.map(d=>[d,new Set()]));
+    acts.forEach(a=>{actByDay.set(a.day,(actByDay.get(a.day)||0)+1);activeByDay.get(a.day)&&activeByDay.get(a.day).add(a.uid);});
+    U.forEach(u=>{activeByDay.get(u.day)&&activeByDay.get(u.day).add(u.uid);});
+    const opensByDay=new Map(days.map(d=>[d,0]));U.forEach(u=>opensByDay.set(u.day,(opensByDay.get(u.day)||0)+(u.opens||0)));
+    const users=allMembers.filter(m=>m.id!==uid),t=todayKey(),d7=key(addD(new Date(),-6));
+    const activeIn=k0=>{const S=new Set();acts.forEach(a=>{if(a.day>=k0)S.add(a.uid);});U.forEach(u=>{if(u.day>=k0)S.add(u.uid);});users.forEach(m=>{const ts=tsOf(m);if(ts&&key(new Date(ts))>=k0)S.add(m.id);});S.delete(uid);return S;};
+    const aT=activeIn(t),a7=activeIn(d7),aR=activeIn(from);
+    $("stCount").textContent=users.length||"";
+    const note=$("stNote");note.hidden=!stUsageErr&&!(stUsage&&!stUsage.length);
+    note.textContent=stUsageErr==="permission-denied"?'כדי לראות כניסות, מסכים ושעות שימוש צריך להוסיף ל-Firebase את כלל "usage" (נשלח בצ׳אט). בינתיים מוצגים נתונים מהפעולות שנשמרו.':stUsageErr?"לא הצלחתי לקרוא את נתוני הכניסות. בדקו חיבור ונסו שוב.":"איסוף הכניסות, המסכים והשעות התחיל עכשיו. הגרפים שלהם יתמלאו בימים הקרובים.";
+    const K=$("stKpis");K.textContent="";
+    [[users.length,"משתמשים רשומים"],[aT.size,"פעילים היום"],[a7.size,"פעילים ב־7 ימים"],[acts.length,"פעולות ב־"+D+" ימים"]].forEach(([v,l])=>{const x=el("div","stk");x.append(el("b",null,String(v)),el("span",null,l));K.append(x);});
+    $("stBody").textContent="";
+    stSeries(stCard("משתמשים פעילים ביום","מי שנכנס או עשה פעולה"),days,days.map(d=>{const S=activeByDay.get(d);S.delete(uid);return S.size;}),"line","משתמשים");
+    if(U.length)stSeries(stCard("כניסות לאפליקציה ביום"),days,days.map(d=>opensByDay.get(d)),"bar","כניסות");
+    stSeries(stCard("פעולות ביום","הוספות ושמירות: חיילים, בקש\"צים, אירועים ועוד"),days,days.map(d=>actByDay.get(d)),"bar","פעולות");
+    {const R={};acts.forEach(a=>R[a.rub]=(R[a.rub]||0)+1);stBars(stCard("במה משתמשים","פעולות לפי רובריקה"),Object.entries(R).sort((a,b)=>b[1]-a[1]),"פעולות");}
+    if(U.length){const V={};U.forEach(u=>Object.entries(u.views||{}).forEach(([k,n])=>{const l=ST_SCR[k]||k;V[l]=(V[l]||0)+n;}));stBars(stCard("מסכים שנפתחו"),Object.entries(V).sort((a,b)=>b[1]-a[1]).slice(0,12),"פתיחות");}
+    {const H=Array.from({length:7},()=>Array(24).fill(0));acts.forEach(a=>{const d=new Date(a.at);H[d.getDay()][d.getHours()]++;});
+      U.forEach(u=>{const dw=parseKey(u.day).getDay();Object.entries(u.hours||{}).forEach(([h,n])=>{H[dw][+h]+=n;});});
+      stHeat(stCard("מתי משתמשים","לפי יום בשבוע ושעה"),H,"פעולות וכניסות");}
+    {const c=stCard("איך נכנסים");const app=users.filter(m=>m.lastMode==="app").length,site=users.filter(m=>m.lastMode==="site").length,none=users.length-app-site;
+      c.append(el("div","stsub","אפליקציה במסך הבית או דפדפן"));stShare(c,[["אפליקציה",app,"var(--c1)"],["דפדפן",site,"var(--c2)"],["עוד לא נכנסו",none,"var(--c3)"]]);
+      if(U.length){const last={};U.forEach(u=>{if(!last[u.uid]||u.last>last[u.uid].last)last[u.uid]=u;});const L=Object.values(last);
+        c.append(el("div","stsub","סוג טלפון"));stShare(c,[["אייפון",L.filter(u=>u.dev==="ios").length,"var(--c1)"],["אנדרואיד",L.filter(u=>u.dev==="android").length,"var(--c2)"],["מחשב",L.filter(u=>u.dev==="desktop").length,"var(--c3)"]]);}}
+    {const j=users.map(m=>m.at||0).filter(Boolean).sort((a,b)=>a-b);if(j.length){const c=stCard("הצטרפות משתמשים","סך הכול לאורך התקופה");
+      stSeries(c,days,days.map(d=>{const end=parseKey(d).getTime()+864e5;return j.filter(x=>x<end).length;}),"line","משתמשים");}}
+    {// units
+      const byU=new Map();users.forEach(m=>{const u=unitById(m.unitId);const n=u?unitLabel(u):"ללא מסגרת";if(!byU.has(n))byU.set(n,{n,users:0,act:0,a7:0});const o=byU.get(n);o.users++;if(a7.has(m.id))o.a7++;});
+      acts.forEach(a=>{const m=M.get(a.uid);const u=m&&unitById(m.unitId);const n=u?unitLabel(u):"ללא מסגרת";if(byU.has(n))byU.get(n).act++;});
+      const c=stCard("לפי מסגרת");const tb=el("table","sttab");const hd=el("tr");["מסגרת","משתמשים","פעילים 7 ימים","פעולות"].forEach(x=>hd.append(el("th",null,x)));tb.append(hd);
+      [...byU.values()].sort((a,b)=>b.act-a.act||b.users-a.users).forEach(o=>{const r=el("tr");[o.n,o.users,o.a7,o.act].forEach((x,i)=>r.append(el("td",i?"num":"",String(x))));tb.append(r);});c.append(tb);}
+    {// users
+      const c=stCard("משתמשים","מי נכנס לאחרונה");const q=el("input");q.type="search";q.placeholder="חיפוש משתמש…";c.append(q);const tb=el("div","stusers");c.append(tb);
+      const cnt={},op={};acts.forEach(a=>cnt[a.uid]=(cnt[a.uid]||0)+1);U.forEach(u=>op[u.uid]=(op[u.uid]||0)+(u.opens||0));
+      const L=users.map(m=>({m,last:Math.max(tsOf(m),...U.filter(u=>u.uid===m.id).map(u=>u.last||0)),n:cnt[m.id]||0,o:op[m.id]||0})).sort((a,b)=>b.last-a.last);
+      const draw=()=>{tb.textContent="";const f=q.value.trim();L.filter(x=>!f||(x.m.name||"").includes(f)).forEach(x=>{const r=el("div","stu");const u=unitById(x.m.unitId);
+        const i=el("div","info");i.append(el("div","n1",x.m.name||"(ללא שם)"),el("div","n3",[u?unitLabel(u):"",x.m.title||"",x.m.lastMode==="app"?"📱 אפליקציה":x.m.lastMode==="site"?"🌐 דפדפן":""].filter(Boolean).join(" · ")));
+        const s=el("div","stus");s.append(el("b",null,ago(x.last)),el("span",null,x.n+" פעולות"+(x.o?" · "+x.o+" כניסות":"")));
+        r.classList.toggle("fresh",x.last&&Date.now()-x.last<864e5);r.append(i,s);tb.append(r);});};
+      q.oninput=draw;draw();}
+  }
   /* ---------- v2 shell: greeting, platoon status board, to-do strip, bottom tabs ---------- */
   function hello(){const h=new Date().getHours(),fn=String((me&&me.name)||"").trim().split(/\s+/)[0]||"";
     const g=h>=5&&h<12?"בוקר טוב":h>=12&&h<17?"צהריים טובים":h>=17&&h<22?"ערב טוב":"לילה טוב";
@@ -7948,6 +8143,7 @@ const top=el("div","top");
     tabsEl.textContent="";tabsEl.append(inner);
   }
   addEventListener("hashchange",()=>{try{tabsUpdate();}catch(_){}});
+  {let usOpened=false;const t=setInterval(()=>{if(usOpened){clearInterval(t);return;}if(ready&&fs&&me&&uid){usOpened=true;usNote("open",(location.hash.replace("#","")||"home").split("-")[0]);}},1500);}
   // the back arrow is drawn as an icon; its words stay for screen readers
   document.querySelectorAll(".bar .back").forEach(b=>{if(!b.getAttribute("aria-label"))b.setAttribute("aria-label",(b.textContent||"חזרה").replace(/[→←]/g,"").trim()||"חזרה");});
   {let raf=0;addEventListener("scroll",()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;document.body.classList.toggle("scrolled",scrollY>4);});},{passive:true});}
