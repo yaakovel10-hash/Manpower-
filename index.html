@@ -1776,9 +1776,14 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
-<script>(function(){var p=function(e){e.preventDefault();};["gesturestart","gesturechange","gestureend"].forEach(function(t){document.addEventListener(t,p,{passive:false});});
-document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
-document.addEventListener("dblclick",function(e){e.preventDefault();},{passive:false});})();</script>
+<script>(function(){var o={passive:false,capture:true},p=function(e){e.preventDefault();};
+["gesturestart","gesturechange","gestureend"].forEach(function(t){addEventListener(t,p,o);});
+// two fingers on the screen: the browser never gets to zoom
+addEventListener("touchstart",function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},o);
+addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1||e.scale&&e.scale!==1)e.preventDefault();},o);
+addEventListener("dblclick",p,o);
+// a browser setting that forces zoom anyway (accessibility "force zoom"): snap back to normal size
+var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",function(){if(vp.scale>1.01){clearTimeout(t);t=setTimeout(function(){var m=document.querySelector('meta[name=viewport]');if(!m)return;var c=m.content;m.content=c+",minimum-scale=1";setTimeout(function(){m.content=c;},60);},250);}});}})();</script>
 </head>
 <body>
 <div class="wrap">
