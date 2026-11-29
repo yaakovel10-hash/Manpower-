@@ -1696,6 +1696,17 @@ html.f-mil .crewhd input{font-family:var(--hero);font-size:26px}
 .htools .hometools{gap:6px!important}
 .htools .hometools .pencil{width:54px!important;min-width:54px!important;padding-left:0!important;padding-right:0!important;justify-content:center}
 body:not(.hc) #homeTiles>.tile:not(.hasd):not([href="#attend"]){display:none!important}
+/* schedule: before / now / next */
+.drprev{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:12.5px;color:var(--muted);padding-bottom:3px}
+.drprev .drt{flex:none;font-variant-numeric:tabular-nums}
+.drprev .drn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:line-through;text-decoration-color:var(--line-2)}
+body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;flex-wrap:nowrap!important;gap:3px!important;max-height:none!important;height:auto!important;line-height:1.3!important}
+.trl{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:13px}
+.trl .trk{flex:none;width:40px;font-size:11.5px;color:var(--muted)}
+.trl .trt{flex:none;font-variant-numeric:tabular-nums;color:var(--muted)}
+.trl .trn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+.trl.tn .trk{color:var(--plum);font-weight:700}.trl.tn .trn{font-weight:700}
+.trl.tp .trn{color:var(--muted)}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2776,6 +2787,6 @@ body:not(.hc) #homeTiles>.tile:not(.hasd):not([href="#attend"]){display:none!imp
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=4fbd42992d"></script>
+<script src="app.js?v=b268e2a10e"></script>
 </body>
 </html>

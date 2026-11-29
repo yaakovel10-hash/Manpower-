@@ -4978,7 +4978,7 @@ const top=el("div","top");
     try{ensureLink();}catch(e){console.warn(e);}try{mergeSweep();}catch(e){console.warn(e);}try{linkSweep();}catch(e){console.warn(e);}try{fixOldPaste();}catch(e){console.warn(e);}},700);}
   function renderHomeCounts(){
     {const t=key(new Date()),ue=unitEv().filter(x=>onDay(x,t)).length,ab=absEv().filter(x=>onDay(x,t)).length+vis(requests).filter(r=>r.status==="approved"&&r.from&&r.from<=t&&(r.to||r.from)>=t).length;
-     const P=unitEv().filter(x=>x.src==="paste"&&x.start&&onDay(x,t)).sort((a,b)=>a.start.localeCompare(b.start)),pos=P.length?nowPos(P,t):null;
+     const P=unitEv().filter(x=>x.start&&/^\d{1,2}:\d{2}/.test(x.start)&&onDay(x,t)).sort((a,b)=>a.start.localeCompare(b.start)),pos=P.length?nowPos(P,t):null;
      {const cur=pos&&pos.cur>=0&&pos.label==="עכשיו"?pos.cur:-1,pv=cur>0?P[cur-1]:null,nx=cur>=0?P[cur+1]:(pos&&pos.label==="בקרוב"?P[1]:null);
       const pp=cur>1?P[cur-2]:null,nn=cur>=0?P[cur+2]:(pos&&pos.label==="בקרוב"?P[2]:null),ln=x=>x?x.start+" "+x.title:"";
       $("scTPP").hidden=!pp;$("scTPP").textContent=ln(pp);$("scTNN").hidden=!nn;$("scTNN").textContent=ln(nn);
@@ -6070,6 +6070,15 @@ const top=el("div","top");
   /* ---------- home summary: what needs attention, and today at a glance ---------- */
   const TOPIC_PRI=["verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
   const topicPri=k=>{const i=TOPIC_PRI.indexOf(k);return i<0?50:i;};
+  function schedRun(t){
+    const P=unitEv().filter(x=>onDay(x,t||todayKey())&&x.start&&/^\d{1,2}:\d{2}/.test(x.start)).sort((a,b)=>a.start.localeCompare(b.start));
+    const m=v=>{const [h,mm]=String(v||"").split(":").map(Number);return (h||0)*60+(mm||0);},now=new Date(),nm=now.getHours()*60+now.getMinutes();
+    const endOf=i=>P[i].end&&/^\d/.test(P[i].end)?m(P[i].end):P[i+1]?m(P[i+1].start):m(P[i].start)+60;
+    let ci=-1;for(let i=0;i<P.length;i++){if(m(P[i].start)<=nm&&nm<endOf(i))ci=i;}
+    let ni=P.findIndex(x=>m(x.start)>nm);if(ci>=0&&ni<=ci)ni=ci+1<P.length?ci+1:-1;
+    let pi=-1;for(let i=P.length-1;i>=0;i--){if(i!==ci&&endOf(i)<=nm){pi=i;break;}}
+    return {P,ci,ni,pi,nm,m,endOf};
+  }
   function renderDash(){
     const D=$("homeDash");if(!D)return;
     // data view: the soldiers card first, then the summary, then the other cards (all in one column)
@@ -6092,20 +6101,15 @@ const top=el("div","top");
       D.append(c);}
     // 2. today: a running schedule when there is one (what's on now, how long left, what's next), then the most useful facts
     {const c=card("היום"),L=[];let sched=false;
-      try{const P=unitEv().filter(x=>onDay(x,t)&&x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));
-        if(P.length){const m=s=>{const [h,mm]=String(s||"").split(":").map(Number);return (h||0)*60+(mm||0);},now=new Date(),nm=now.getHours()*60+now.getMinutes();
-          const endOf=i=>P[i].end?m(P[i].end):P[i+1]?m(P[i+1].start):m(P[i].start)+60;
-          let ci=-1;for(let i=0;i<P.length;i++){if(m(P[i].start)<=nm&&nm<endOf(i))ci=i;}
-          const ni=P.findIndex(x=>m(x.start)>nm);
-          if(ci>=0||ni>=0){sched=true;const box=el("button","drun");box.type="button";box.onclick=()=>{location.hash="sched";};
-            if(ci>=0){const s0=m(P[ci].start),e0=endOf(ci),left=Math.max(0,e0-nm),pct=Math.min(100,Math.max(0,(nm-s0)/Math.max(1,e0-s0)*100));
-              const r1=el("div","drnow");r1.append(el("span","drtag","עכשיו"),el("b",null,P[ci].title));box.append(r1);
-              const bar=el("div","drbar"),fill=el("i");fill.style.width=pct.toFixed(1)+"%";bar.append(fill);box.append(bar);
-              box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
-            const nx=[ci+1,ci+2].filter(i=>ci>=0&&i<P.length&&i>ci).map(i=>P[i]);
-            const next=ci>=0?nx:P.slice(ni,ni+2);
-            next.forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
-            c.append(box);}}}catch(e){console.warn("run",e);}
+      try{const R=schedRun(t),{P,ci,ni,pi,nm,endOf}=R;
+        if(P.length&&(ci>=0||ni>=0)){sched=true;const box=el("button","drun");box.type="button";box.onclick=()=>{location.hash="sched";};
+          if(pi>=0){const r=el("div","drprev");r.append(el("span","drt",P[pi].start),el("span","drn",P[pi].title));box.append(r);}
+          if(ci>=0){const s0=R.m(P[ci].start),e0=endOf(ci),left=Math.max(0,e0-nm),pct=Math.min(100,Math.max(0,(nm-s0)/Math.max(1,e0-s0)*100));
+            const r1=el("div","drnow");r1.append(el("span","drtag","עכשיו"),el("b",null,P[ci].title));box.append(r1);
+            const bar=el("div","drbar"),fill=el("i");fill.style.width=pct.toFixed(1)+"%";bar.append(fill);box.append(bar);
+            box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
+          (ni>=0?P.slice(ni,ni+(ci>=0?1:2)):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
+          c.append(box);}}catch(e){console.warn("run",e);}
       {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["out","בחוץ",out+"/"+S.length,"#attend"]);}
       if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
@@ -6172,7 +6176,9 @@ const top=el("div","top");
     if(k==="tash"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return {empty:"אין חיילים עדיין",lab:"פרטים מלאים"};
       const H=S.map(tsHas),full=H.filter(h=>h.par&&h.em&&h.addr).length,nn=H.filter(h=>h.note).length;
       return {n:full,of:S.length,lab:"פרטים מלאים",segs:[[full,"ok","מלא"],[S.length-full,"warn","חסר"]],note:nn?nn+' עם ת"ש':""};}
-    if(k==="sched"){const U=unitEv().filter(x=>onDay(x,t)),P=U.filter(x=>x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));
+    if(k==="sched"){const U=unitEv().filter(x=>onDay(x,t)),R=schedRun(t),P=R.P;
+      if(P.length){const {ci,ni,pi}=R,done=P.filter((_,i)=>i!==ci&&R.endOf(i)<=R.nm).length,left=P.length-done-(ci>=0?1:0);
+        return {n:left,of:P.length,lab:"נשארו היום",run:{prev:pi>=0?P[pi]:null,now:ci>=0?P[ci]:null,next:ni>=0?P[ni]:null},segs:[[done,"mute","עברו"],[ci>=0?1:0,"plum","עכשיו"],[left,"info","בהמשך"]]};}
       if(!U.length)return {empty:'אין לו"ז להיום',lab:"אירועים היום"};
       if(!P.length)return {n:U.length,lab:"אירועים היום",segs:[[U.length,"plum","היום"]]};
       const pos=nowPos(P,t),cur=pos.label==="עכשיו"?pos.cur:-1,doneN=pos.label==="הסתיים"?P.length:Math.max(cur,0),nx=cur>=0?P[cur+1]:pos.label==="בקרוב"?P[0]:null;
@@ -6233,7 +6239,7 @@ const top=el("div","top");
         if(k==="absent")rows.push({d:dt,a:absEv().filter(x=>onDay(x,dk)).length+vis(requests).filter(r=>r.status==="approved"&&cov(r)).length});
         else{const R=vis(requests);rows.push({d:dt,a:R.filter(r=>r.status==="approved"&&cov(r)).length,b:R.filter(r=>r.status==="pending"&&cov(r)).length});}}
       return vzWeek(rows);}
-    if(k==="sched"){const P=unitEv().filter(x=>onDay(x,t)&&x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));if(P.length)return vzDay(P);}
+    if(k==="sched"){const P=schedRun(t).P;if(P.length)return vzDay(P);}
     const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0),tot=segs.reduce((a,[n])=>a+n,0);
     if(d.empty||!tot)return vzRing([],"","",true);
     const f=(d.segs||[])[0]||segs[0];
@@ -6253,7 +6259,10 @@ const top=el("div","top");
     const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});tx.append(st);
     const lg=el("div","tdg");
     if(d.empty){const x=el("span","tdok");const i=el("i");x.append(i,d.empty);lg.append(x);}
-    else if(k==="reqs"){[["var(--info)","מאושר"],["var(--warn)","ממתין"]].forEach(([c,l])=>{const x=el("span");const i=el("i");i.style.background=c;x.append(i,l);lg.append(x);});
+    else if(k==="sched"&&d.run){lg.classList.add("tdrun");const R=d.run;
+      [["היה",R.prev,"p"],["עכשיו",R.now,"n"],["הבא",R.next,"x"]].forEach(([l,e,c])=>{if(!e)return;const x=el("div","trl t"+c);x.append(el("span","trk",l),el("span","trt",e.start),el("span","trn",e.title));lg.append(x);});
+      if(!R.now&&!R.next)lg.append(el("div","trl tp",'הלו"ז של היום הסתיים'));}
+        else if(k==="reqs"){[["var(--info)","מאושר"],["var(--warn)","ממתין"]].forEach(([c,l])=>{const x=el("span");const i=el("i");i.style.background=c;x.append(i,l);lg.append(x);});
       segs.forEach(([n,c,l])=>{const x=el("span");x.append(l+" ",el("b",null,String(n)));lg.append(x);});}
     else segs.forEach(([n,c,l])=>{const x=el("span");const i=el("i");i.style.background=TD_C[c]||c;x.append(i,l+" ",el("b",null,String(n)));lg.append(x);});
     tx.append(lg,el("div","tdn",d.note||(k==="absent"?"7 הימים הקרובים":k==="reqs"?"מי בחוץ ב־7 הימים הקרובים":" ")));
