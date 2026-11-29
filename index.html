@@ -1495,7 +1495,7 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 .alrow .altx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14px;line-height:1.35}
 .alrow .altx b{font-size:13px;color:var(--muted);font-weight:600}
 .alrow .alt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr}
-.alrow.del .altx span{color:var(--danger)}
+.alrow.al-del .altx span{color:var(--danger)}
 .stu{cursor:pointer}.stu .stchev{flex:none;color:var(--muted);font-size:18px;align-self:center}
 /* settings search: pinned to the top of the sheet while scrolling, and easy to spot */
 .stsrch{position:sticky;top:0;z-index:5;margin:0 -16px;padding:6px 16px 10px;background:var(--bg);box-shadow:0 8px 10px -10px var(--shadow)}
@@ -1509,6 +1509,9 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 #trNew{margin-top:10px}
 .notebox{margin-bottom:12px!important}
 .empty{margin-top:12px}
+button.stk{font:inherit;color:inherit;text-align:start;cursor:pointer;position:relative}
+button.stk::after{content:"‹";position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:20px}
+button.stk:active{transform:scale(.98)}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -8321,7 +8324,30 @@ const top=el("div","top");
     const note=$("stNote");note.hidden=!stUsageErr&&!(stUsage&&!stUsage.length);
     note.textContent=stUsageErr==="permission-denied"?'כדי לראות כניסות, מסכים ושעות שימוש צריך להוסיף ל-Firebase את כלל "usage" (נשלח בצ׳אט). בינתיים מוצגים נתונים מהפעולות שנשמרו.':stUsageErr?"לא הצלחתי לקרוא את נתוני הכניסות. בדקו חיבור ונסו שוב.":"איסוף הכניסות, המסכים והשעות התחיל עכשיו. הגרפים שלהם יתמלאו בימים הקרובים.";
     const K=$("stKpis");K.textContent="";
-    [[users.length,"משתמשים רשומים"],[aT.size,"פעילים היום"],[a7.size,"פעילים ב־7 ימים"],[acts.length,"פעולות ב־"+D+" ימים"]].forEach(([v,l])=>{const x=el("div","stk");x.append(el("b",null,String(v)),el("span",null,l));K.append(x);});
+    // each number opens what's behind it
+    const kCnt={},kOp={},kLast={};ALL.forEach(e=>kCnt[e.uid]=(kCnt[e.uid]||0)+1);U.forEach(u=>{kOp[u.uid]=(kOp[u.uid]||0)+(u.opens||0);kLast[u.uid]=Math.max(kLast[u.uid]||0,u.last||0);});
+    const lastOf=m=>Math.max(tsOf(m),kLast[m.id]||0,...ALL.filter(e=>e.uid===m.id).slice(0,1).map(e=>e.at));
+    const userList=(title,L,sub,note)=>{const b=sheet(title);if(note)b.append(el("div","mini",note));
+      if(!L.length){b.append(el("div","mini","אין."));return;}
+      const box=el("div","stusers");L.forEach(m=>{const r=el("div","stu"),u=unitById(m.unitId);const i=el("div","info");
+        i.append(el("div","n1",m.name||"(ללא שם)"),el("div","n3",[u?unitLabel(u):"",m.title||""].filter(Boolean).join(" · ")));
+        const st=el("div","stus");st.append(el("b",null,ago(lastOf(m))),el("span",null,sub(m)));
+        r.append(i,st,el("span","stchev","‹"));r.onclick=()=>openUserLog(m,ALL.filter(e=>e.uid===m.id));box.append(r);});b.append(box);};
+    const actSub=(m,k0)=>{const n=ALL.filter(e=>e.uid===m.id&&(!k0||key(new Date(e.at))>=k0)).length,o=U.filter(u=>u.uid===m.id&&(!k0||u.day>=k0)).reduce((s,u)=>s+(u.opens||0),0);return n+" פעולות"+(o?" · "+o+" כניסות":"");};
+    const byLast=L=>L.slice().sort((a,b)=>lastOf(b)-lastOf(a));
+    const kOpen={
+      reg:()=>{const L=byLast(users);userList("משתמשים רשומים · "+L.length,L,m=>{const j=m.at?"הצטרף "+fmtG(key(new Date(m.at))):"";return [j,m.lastMode==="app"?"📱":m.lastMode==="site"?"🌐":"עוד לא נכנס"].filter(Boolean).join(" · ");},"כל מי שמחובר לאפליקציה. לחיצה על משתמש: כל הפעולות שלו.");},
+      today:()=>userList("פעילים היום · "+aT.size,byLast(users.filter(m=>aT.has(m.id))),m=>actSub(m,t),"מי שנכנס לאפליקציה או עשה פעולה היום."),
+      week:()=>userList("פעילים ב־7 ימים · "+a7.size,byLast(users.filter(m=>a7.has(m.id))),m=>actSub(m,d7),"מי שנכנס או עשה פעולה בשבוע האחרון. מי שלא מופיע כאן לא היה פעיל."),
+      acts:()=>{const b=sheet("פעולות ב־"+D+" ימים · "+ALL.length);
+        const C={add:0,edit:0,del:0,batch:0};ALL.forEach(e=>{if(C[e.op]!=null)C[e.op]++;});
+        b.append(el("div","mini","➕ "+C.add+" הוספות · ✏️ "+C.edit+" עדכונים · 🗑 "+C.del+" מחיקות"+(C.batch?" · 📦 "+C.batch+" פעולות מרובות":"")));
+        {const W={};ALL.forEach(e=>{const n=e.name||(M.get(e.uid)||{}).name||"?";W[n]=(W[n]||0)+1;});const top=Object.entries(W).sort((a,b)=>b[1]-a[1]).slice(0,5);
+          if(top.length)b.append(el("div","mini","הכי פעילים: "+top.map(([n,c])=>n+" ("+c+")").join(" · ")));}
+        const box=el("div","allist");b.append(box);let shown=100;alRows(box,ALL.slice(0,shown),true);
+        if(ALL.length>shown){const more=el("button","ghost","עוד");more.type="button";more.onclick=()=>{shown+=150;box.textContent="";alRows(box,ALL.slice(0,shown),true);more.hidden=shown>=ALL.length;};b.append(more);}}
+    };
+    [[users.length,"משתמשים רשומים","reg"],[aT.size,"פעילים היום","today"],[a7.size,"פעילים ב־7 ימים","week"],[ALL.length,"פעולות ב־"+D+" ימים","acts"]].forEach(([v,l,k])=>{const x=el("button","stk");x.type="button";x.append(el("b",null,String(v)),el("span",null,l));x.onclick=kOpen[k];K.append(x);});
     $("stBody").textContent="";
     stSeries(stCard("משתמשים פעילים ביום","מי שנכנס או עשה פעולה"),days,days.map(d=>{const S=activeByDay.get(d);S.delete(uid);return S.size;}),"line","משתמשים");
     if(U.length)stSeries(stCard("כניסות לאפליקציה ביום"),days,days.map(d=>opensByDay.get(d)),"bar","כניסות");
@@ -8444,7 +8470,7 @@ const top=el("div","top");
   function alRows(box,L,showName){
     let lastDay="";
     L.forEach(e=>{const d=new Date(e.at),k=key(d);if(k!==lastDay){lastDay=k;box.append(el("div","alday",k===todayKey()?"היום":fmtG(k)));}
-      const r=el("div","alrow "+e.op);r.append(el("span","alic",AL_ICON[e.op]||"•"));
+      const r=el("div","alrow al-"+e.op);r.append(el("span","alic",AL_ICON[e.op]||"•"));
       const t=el("div","altx");if(showName)t.append(el("b",null,e.name||"?"));t.append(el("span",null,alText(e)));
       r.append(t,el("span","alt",pad2(d.getHours())+":"+pad2(d.getMinutes())));box.append(r);});
   }
