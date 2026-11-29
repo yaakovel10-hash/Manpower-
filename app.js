@@ -5256,7 +5256,7 @@ const top=el("div","top");
       const m=getMarks(rollKey("att"));
       if(m.size){const un=S.filter(s=>!awayInfo(s.id)&&!m.has(s.id)).length;if(un)add("attend","warn",(un===1?"חייל אחד בבסיס עוד לא סומן":un+" חיילים בבסיס עוד לא סומנו")+" היום","הנוכחות התחילה ולא הושלמה",goHash("attend"));}
       dupPairs().forEach(([a,b])=>add("attend","warn","שני חיילים בשם "+cleanName(a.name),(a.num&&b.num?"מספר אישי "+a.num+" / "+b.num:"רק שם אחד בלי שם משפחה")+" · אותו אדם?",()=>openDup(a,b)));
-      const ns=S.filter(s=>!(s.squad||"").trim()).length;if(ns)add("attend","info",(ns===1?"חייל אחד":ns+" חיילים")+" בלי כיתה","כדאי לשבץ אותם — זה משפיע על הסינון והדוחות",goHash("soldiers"));
+      // soldiers without a squad: not worth an alert (asked to drop it)
     }
     {// weapons: open faults, items nobody signed for
       const W=vis(weapons),goA=()=>{faultOnly=false;freeOnly=false;$("fFault").setAttribute("aria-pressed","false");location.hash="alerts";};
