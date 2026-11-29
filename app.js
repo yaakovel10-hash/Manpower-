@@ -534,8 +534,17 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!u)return true;
     const chain=units.filter(x=>x.depth<=u.depth&&sameUpTo(x.path,u.path,x.depth)).sort((a,b)=>b.depth-a.depth);
     for(const x of chain){if(x.tiles&&typeof x.tiles[k]==="boolean")return x.tiles[k];}
+    // nobody chose: armored brigades get the tank rubric, Golani/Givati get נמ"ר
+    const bt=brigadeType(u.path&&u.path.b);
+    if(bt==="armor"&&k==="nmr")return false;
+    if(bt==="inf"&&k==="tank")return false;
     return true;
   }
+  // brigade by number or name. Armored: 7, 188, 401, 460 (or a name with שריון/ברק/בני אור/סער/עקבות). Golani 1, Givati 84.
+  function brigadeType(b){const v=String(b||"").replace(/["'׳״]/g,"").trim();
+    if(/^(1|84)$/.test(v)||/גולני|גבעתי/.test(v))return "inf";
+    if(/^(7|188|401|460)$/.test(v)||/שריון|ברק|בני אור|סער מגולן|עקבות הברזל|געש/.test(v))return "armor";
+    return "";}
   function tileShown(k){
     const P=prefSrc();
     if(P&&P.tiles&&typeof P.tiles[k]==="boolean")return P.tiles[k];
@@ -543,7 +552,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     return unitTileDefault(k);
   }
   $("openU").onclick=()=>{newUnitFields();
-    HIDEABLE.forEach(([k])=>{$("nuT-"+k).checked=true;});$("formU").hidden=false;$("openU").hidden=true;$("nu-b").focus();};
+    HIDEABLE.forEach(([k])=>{$("nuT-"+k).checked=true;});$("formU").hidden=false;$("openU").hidden=true;
+    // tick the vehicle rubric that fits the brigade
+    $("nu-b").oninput=()=>{const t=brigadeType($("nu-b").value);if(!t)return;$("nuT-tank").checked=t==="armor";$("nuT-nmr").checked=t==="inf";};
+    $("nu-b").focus();};
   $("cancelU").onclick=()=>{$("formU").hidden=true;$("openU").hidden=false;showErr("unErr","");};
   $("formU").onsubmit=async e=>{
     e.preventDefault();
