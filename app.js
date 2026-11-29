@@ -26,7 +26,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // while previewing as a regular commander, personal layout settings start from the defaults and are not saved
   const PV={};
   const prefSrc=()=>previewing()?PV:me;
-  function setAsUser(v){try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
+  // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
+  const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
+  const pvMe=m=>asUser&&m&&pvUnitId()?Object.assign({},m,{unitId:pvUnitId()}):m;
+  function setAsUser(v){try{if(v){let cv="";try{cv=curView();}catch(_){}localStorage.setItem("mp-asuser-unit",cv&&cv!=="*"?cv:(me&&me.unitId)||"");}}catch(_){}
+    try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
   let soldiers=[],weapons=[],events=[],requests=[],units=[],tokens={},allMembers=[];
   let me=null,unsubs=[],mgmtUnsubs=[],scopeKey=null,pendingJoin=null;
   let curSoldier=null,curTab="tzalam",editingW=null;
@@ -415,6 +419,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("viewUnit").onchange=()=>{viewSel=$("viewUnit").value;try{localStorage.setItem("viewUnit",viewSel);}catch(_){}
     closeCard&&closeCard();lastSigReset();renderAll();};
   function renderMe(){
+    if(asUser)try{asUserBanner();}catch(_){}
     if(!me&&!mgr())return;
     HIDEABLE.forEach(([k,,t,c])=>{const sh=tileShown(k);$(t).hidden=!sh;$(c).checked=sh;});
     applyTileOrder();
@@ -5668,7 +5673,7 @@ const top=el("div","top");
     document.body.classList.toggle("asuser-on",previewing());
     if(!previewing()){if(b)b.remove();return;}
     if(!b){b=el("button","asuser");b.id="asUserBar";b.type="button";b.onclick=()=>setAsUser(false);document.body.append(b);}
-    b.textContent="";{const sp=el("span");sp.append(icon("eye"),"כך רואה את האפליקציה מפקד רגיל");b.append(sp,el("b",null,"יציאה"));}}
+    b.textContent="";{const sp=el("span"),pu=unitById(pvUnitId());sp.append(icon("eye"),"כך רואה מפקד ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp,el("b",null,"יציאה"));}}
 
   /* ---------- usage: each commander's phone counts its own opens, screens and hours (one small record per user per day) ---------- */
   const US={opens:0,views:{},hours:{},t:null,hid:0};
@@ -6794,7 +6799,7 @@ const top=el("div","top");
       fastUid=v.uid;authUser={uid:v.uid,email:v.email,emailVerified:v.ev};uid=v.uid;
       isAdmin=!!v.ev&&ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(String(v.email||"").toLowerCase());isMaster=!!v.isMaster||isAdmin;
       realAdmin=isAdmin;if(previewing()){isAdmin=false;isMaster=false;}asUserBanner();
-      me=v.me;units=v.units||[];soldiers=v.soldiers||[];weapons=v.weapons||[];events=v.events||[];requests=v.requests||[];soldiersLoaded=true;
+      me=pvMe(v.me);units=v.units||[];soldiers=v.soldiers||[];weapons=v.weapons||[];events=v.events||[];requests=v.requests||[];soldiersLoaded=true;
       verS++;verW++;verE++;verR++;verU++;verMe++;dataVer++;fastLast=dataVer;
       ready=true;renderAll();route();
     }).catch(e=>console.warn("fast",e));
@@ -6856,7 +6861,7 @@ const top=el("div","top");
       const k=[!!me,me&&me.unitId,me&&me.name,pendingJoin&&pendingJoin.id,editingMe].join("|");
       if(k!==routedKey){routedKey=k;route();}};
     unitsUnsub=fs.collection("units").onSnapshot(s=>{units=s.docs.map(d=>({id:d.id,...d.data()}));verU++;dataVer++;gotUnits=true;step();},e=>{console.warn("units",e);gotUnits=true;step();});
-    meUnsub=fs.doc("members/"+uid).onSnapshot(s=>{me=s.exists?{id:uid,...s.data()}:null;{const k=JSON.stringify(me&&Object.assign({},me,{lastSeen:0,lastMode:0}));if(k!==meKey){meKey=k;verMe++;}}gotMe=true;step();markSeen();},e=>{gotMe=true;step();});
+    meUnsub=fs.doc("members/"+uid).onSnapshot(s=>{me=pvMe(s.exists?{id:uid,...s.data()}:null);{const k=JSON.stringify(me&&Object.assign({},me,{lastSeen:0,lastMode:0}));if(k!==meKey){meKey=k;verMe++;}}gotMe=true;step();markSeen();},e=>{gotMe=true;step();});
   });
   }
   if(window.firebase)bootFirebase();else document.addEventListener("DOMContentLoaded",bootFirebase,{once:true});
