@@ -461,7 +461,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* ---------- home tiles: long-press, then drag to reorder ---------- */
   const tileKey=t=>t.getAttribute("href");
   // the default order, two per row, right to left
-  const DEF_TILES=["#attend","#verify","#tasks","#goals","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank"];
+  const DEF_TILES=["#attend","#goals","#verify","#tasks","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank"];
   function applyTileOrder(){
     const nav=$("homeTiles");if(nav.classList.contains("editing"))return;
     const P=prefSrc(),ord=(P&&P.tileOrder&&P.tileOrder.length)?P.tileOrder:DEF_TILES;
@@ -6068,7 +6068,7 @@ const top=el("div","top");
     w.hidden=false;
   }
   /* ---------- home summary: what needs attention, and today at a glance ---------- */
-  const TOPIC_PRI=["verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
+  const TOPIC_PRI=["goals","verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","wear","pun","fit","orbat","gaps","tash"];
   const topicPri=k=>{const i=TOPIC_PRI.indexOf(k);return i<0?50:i;};
   function schedRun(t){
     const P=unitEv().filter(x=>onDay(x,t||todayKey())&&x.start&&/^\d{1,2}:\d{2}/.test(x.start)).sort((a,b)=>a.start.localeCompare(b.start));
