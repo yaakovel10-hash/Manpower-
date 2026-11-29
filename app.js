@@ -3853,7 +3853,7 @@ const top=el("div","top");
       if(t==="pass"){const ok=cv.filter(([,v])=>v===1).length;row.append(fdStat(cv.length?Math.round(ok/cv.length*100)+"%":"—","עברו"),fdStat(String(ok),"עברו"),fdStat(String(cv.length-ok),"לא עברו"));}
       else{const best=cv.slice().sort((a,b)=>low?a[1]-b[1]:b[1]-a[1])[0],bs=best&&S.find(s=>s.id===best[0]);
         const ch=prev!=null&&ca!=null?ca-prev:null,better=ch!=null&&(low?ch<0:ch>0),chTxt=ch==null||Math.abs(ch)<1e-9?"—":(better?"▲ ":"▼ ")+fmtFit(Math.abs(ch),t);
-        row.append(fdStat(ca!=null?fmtFit(ca,t):"—","ממוצע"),fdStat(best?fmtFit(best[1],t):"—","הכי טוב"+(bs?" · "+cleanName(bs.name).split(" ")[0]:"")),fdStat(chTxt,"מהמדידה הקודמת",ch==null?"":better?"up":"dn"));}
+        row.append(fdStat(ca!=null?fmtFit(ca,t):"—","ממוצע"),fdBest(best?fmtFit(best[1],t):"—","הכי טוב"+(bs?" · "+cleanName(bs.name).split(" ")[0]:"")),fdStat(chTxt,"מהמדידה הקודמת",ch==null?"":better?"up":"dn"));}
       c.append(row);
       if(t!=="pass"){const ch=el("div","fdcharts"),l=el("div"),r=el("div");
         l.append(fdLine(pts,t,low,anim,ci),el("div","fdcap",pts.length>1?"ממוצע לאורך זמן"+(low?" (נמוך = טוב)":""):"עוד מדידה אחת ונראה מגמה"));
@@ -3864,6 +3864,9 @@ const top=el("div","top");
       const W=[];for(let i=5;i>=0;i--){const a=key(addD(new Date(),-7*i-6)),b=key(addD(new Date(),-7*i));const L=T.filter(x=>(x.date||"")>=a&&(x.date||"")<=b);W.push({n:L.length,lab:i?"לפני "+i:"השבוע"});}
       c.append(fdBars(W,anim));box.append(c);A(c,[{opacity:0},{opacity:1}],{duration:500,delay:300,fill:"backwards"});}}
   }
+  // the best result gets a small gold first-place cup
+  const CUP_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cupg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D365"/><stop offset="1" stop-color="#D49A1E"/></linearGradient></defs><path d="M7 3.5h10v4.2a5 5 0 0 1-10 0z" fill="url(#cupg)"/><path d="M7 5H4.2v1.6A3.4 3.4 0 0 0 7.6 10M17 5h2.8v1.6a3.4 3.4 0 0 1-3.4 3.4" fill="none" stroke="#D49A1E" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 12.4h2.8l.5 4h-3.8z" fill="#D49A1E"/><rect x="7.8" y="16.2" width="8.4" height="3.4" rx="1" fill="url(#cupg)"/><text x="12" y="8.6" font-size="5.6" font-weight="800" text-anchor="middle" fill="#7A5408" font-family="system-ui,sans-serif">1</text></svg>';
+  const fdBest=(v,l)=>{const d=el("div","fdbest");const b=el("b");const cup=el("span","fdcup");cup.innerHTML=CUP_SVG;b.append(cup,v);d.append(b,el("span",null,l));return d;};
   const fdStat=(v,l,cls)=>{const d=el("div");d.append(el("b",cls||null,v),el("span",null,l));return d;};
   function vzRingS(segs,center,anim){const keep=vzAnim;vzAnim=anim;try{return vzRing(segs.map(([n,c])=>[n,c]),center,"",!segs.some(s=>s[0]>0));}finally{vzAnim=keep;}}
   function fdLine(pts,t,low,anim,ci){
