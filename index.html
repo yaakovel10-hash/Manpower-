@@ -1392,7 +1392,6 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 #homeTiles>.tile .c,#homeTiles>.tile .lzw{flex-basis:100%;margin-top:8px}
 #homeTiles>.tile.hasd>.c{display:none}
 #homeTiles>.tile .abadge{top:12px!important}
-#homeTiles>.tile[href="#attend"],#homeTiles>.tile[href="#sched"]{grid-column:1/-1}
 .tile .td{flex-basis:100%;min-width:0;margin-top:10px;display:flex;flex-direction:column;gap:7px}
 .tile .tdr{display:flex;align-items:baseline;gap:7px;min-width:0}
 .tile .tdb{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--fg)}
@@ -1406,12 +1405,30 @@ section.scrin{animation:scrIn .18s cubic-bezier(.2,.7,.2,1)}
 .tile .tdg b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
 .tile .tdn{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tde{font-size:13px;color:var(--muted);padding:2px 0}
-#homeTiles>.tile[href="#attend"] .tdb{font-size:40px}
-#homeTiles>.tile[href="#attend"] .tdl{font-size:14px;color:var(--fg);font-weight:600}
-#homeTiles>.tile[href="#attend"] .tds{height:11px;border-radius:6px}
-#homeTiles>.tile[href="#attend"] .tdg{font-size:13px;gap:3px 14px}
-#homeTiles>.tile[href="#attend"] .tdn{font-size:13px}
 .rsbody{grid-auto-rows:max-content;align-content:start}
+/* every rubric card: the same size and shape */
+#homeTiles>.tile{height:156px!important;min-height:0!important;max-height:156px;overflow:hidden}
+#homeTiles>.tile .t{-webkit-line-clamp:2!important;font-size:14.5px!important;line-height:1.1!important}
+#homeTiles>.tile .td{margin-top:auto;padding-top:8px}
+#homeTiles>.tile .tdg{max-height:32px;overflow:hidden}
+#homeTiles>.tile .tde{margin-top:auto}
+#homeTiles>.tile:not(.hasd) .c,#homeTiles>.tile .lzw{margin-top:auto}
+#homeTiles>.tile .lzw .cpn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* card = header row (icon + name) on top, the numbers sitting on the bottom edge */
+#homeTiles>.tile{display:grid!important;grid-template-columns:32px minmax(0,1fr);grid-template-rows:32px minmax(0,1fr);column-gap:9px!important;row-gap:0!important;align-items:center!important}
+#homeTiles>.tile>svg{grid-column:1;grid-row:1}
+#homeTiles>.tile>.t{grid-column:2;grid-row:1;align-self:center}
+#homeTiles>.tile>.td,#homeTiles>.tile>.c,#homeTiles>.tile>.lzw{grid-column:1/-1;grid-row:2;align-self:end;margin:0!important;padding:0!important}
+#homeTiles>.tile>[id^="cnt"][hidden],#homeTiles>.tile>.badge{grid-row:1;grid-column:1}
+#homeTiles>.tile .td{gap:6px}
+#homeTiles>.tile .tdg{flex-wrap:nowrap;max-height:none;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 14px);mask-image:linear-gradient(to right,transparent,#000 14px);padding-left:10px}
+#homeTiles>.tile .tde{display:flex;align-items:center;gap:6px;font-size:13px}
+#homeTiles>.tile .tde::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+#homeTiles>.tile .lzw{display:flex!important;flex-direction:column;gap:1px!important}
+#homeTiles>.tile .tdok i{background:var(--ok)!important;border-radius:50%}
+#homeTiles>.tile .tdg,#homeTiles>.tile .tdn{height:16px;line-height:16px}
+#homeTiles>.tile>.lzw{display:none!important}
+#homeTiles>.tile.hasd>.c{display:none!important}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -8156,57 +8173,63 @@ const top=el("div","top");
   const TD_C={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--danger)",info:"var(--info)",plum:"var(--plum)",teal:"var(--teal)",sand:"var(--sand)",steel:"var(--steel)",mute:"var(--line-2)"};
   function tdData(k){
     const t=todayKey(),pl=(n,one,many)=>n===1?one:n+" "+many;
-    if(k==="attend"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return null;
+    if(k==="attend"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return {empty:"אין חיילים עדיין",lab:"בבסיס עכשיו"};
       const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const g=a.tag||"בחוץ";by.set(g,(by.get(g)||0)+1);});
       const inB=S.length-out,m=getMarks(rollKey("att")),ck=S.filter(s=>!awayInfo(s.id)&&m.has(s.id)).length;
       return {n:inB,of:S.length,lab:"בבסיס עכשיו",segs:[[inB,"ok","בבסיס"]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
         note:m.size?"✓ "+ck+" סומנו בנוכחות":"הנוכחות היום עוד לא נבדקה"};}
-    if(k==="verify"){const W=vis(weapons);if(!W.length)return null;
+    if(k==="verify"){const W=vis(weapons);if(!W.length)return {empty:'אין אמל"ח עדיין',lab:"פריטים"};
       const f=W.filter(w=>openFaults(w).length).length,un=W.filter(w=>!openFaults(w).length&&!w.owner&&!w.ownerMember).length;
       const T=new Map();W.forEach(w=>{const y=wType(w.type)||"אחר";T.set(y,(T.get(y)||0)+1);});
       return {n:W.length,lab:"פריטים",segs:[[W.length-f-un,"ok","תקין"],[un,"warn","לא חתום"],[f,"bad","בתקלה"]],
         note:[...T.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([y,n])=>y+" "+n).join(" · ")};}
     if(k==="tasks"){const O=tkOpen(),D=tkEv().filter(x=>x.done&&x.doneAt&&Date.now()-x.doneAt<7*864e5).length;
-      if(!O.length)return {empty:"אין משימות פתוחות",note:D?pl(D,"משימה אחת","משימות")+" הושלמו השבוע":""};
+      if(!O.length)return {empty:"אין משימות פתוחות",lab:"פתוחות",note:D?pl(D,"משימה אחת","משימות")+" הושלמו השבוע":""};
       const late=O.filter(x=>x.due&&x.due<t).length;
       return {n:O.length,lab:"פתוחות",segs:[[O.filter(x=>x.pri===1).length,"bad","דחוף"],[O.filter(x=>x.pri===2).length,"warn","חשוב"],[O.filter(x=>x.pri!==1&&x.pri!==2).length,"info","בינוני"]],
         note:late?"⏰ "+late+" באיחור":D?D+" הושלמו השבוע":""};}
-    if(k==="goals"){const G=glEv(),act=G.filter(g=>!g.due||g.due>=t);if(!G.length)return {empty:"אין הישגים נדרשים"};
+    if(k==="goals"){const G=glEv(),act=G.filter(g=>!g.due||g.due>=t);if(!G.length)return {empty:"אין הישגים נדרשים",lab:"עומדים"};
       let ok=0,tot=0;act.forEach(g=>{const x=glStat(g);ok+=x.n;tot+=x.tot;});
       const nx=act.filter(g=>g.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
-      if(!act.length)return {empty:"אין הישגים פעילים",note:G.length+" הסתיימו"};
-      return {n:tot?Math.round(ok/tot*100)+"%":"—",lab:"עומדים בהישגים",segs:[[ok,"ok","עומדים"],[tot-ok,"mute","עוד לא"]],note:pl(act.length,"הישג פעיל","הישגים פעילים")+(nx?" · הקרוב "+shortD(nx.due):"")};}
+      if(!act.length)return {empty:"אין הישגים פעילים",lab:"עומדים",note:G.length+" הסתיימו"};
+      return {n:tot?Math.round(ok/tot*100)+"%":"—",lab:"עומדים",segs:[[ok,"ok","עומדים"],[tot-ok,"mute","עוד לא"]],note:pl(act.length,"הישג פעיל","הישגים פעילים")+(nx?" · הקרוב "+shortD(nx.due):"")};}
     if(k==="reqs"||k==="med"){const R=k==="reqs"?vis(requests):medEv(),from=key(new Date(Date.now()-30*864e5));
       const p=R.filter(r=>r.status==="pending").length,out=R.filter(r=>r.status==="approved"&&reqOutNow(r)).length,
         up=R.filter(r=>r.status==="approved"&&r.from&&r.from>t).length,no=R.filter(r=>r.status==="rejected"&&((r.from||"")>=from)).length;
-      if(!p&&!out&&!up)return {empty:k==="reqs"?'אין בקש"צים פתוחים':"אין פניות פתוחות",note:no?no+" נדחו החודש":""};
+      if(!p&&!out&&!up)return {empty:k==="reqs"?'אין בקש"צים פתוחים':"אין פניות פתוחות",lab:"ממתינים לאישור",note:no?no+" נדחו החודש":""};
       return {n:p,lab:"ממתינים לאישור",segs:[[p,"warn","ממתינים"],[out,"info","בחוץ עכשיו"],[up,"ok","מאושרים קדימה"]]};}
     if(k==="absent"){const A=absEv().filter(x=>onDay(x,t)),R=vis(requests).filter(r=>r.status==="approved"&&r.from&&r.from<=t&&(r.to||r.from)>=t);
-      if(!A.length&&!R.length)return {empty:"אין היעדרויות היום"};
+      if(!A.length&&!R.length)return {empty:"אין היעדרויות היום",lab:"היום"};
       const T=new Map();A.forEach(x=>{const y=x.absType||"היעדרות";T.set(y,(T.get(y)||0)+1);});if(R.length)T.set('בקש"צ',R.length);
       return {n:A.length+R.length,lab:"היום",segs:[...T.entries()].sort((a,b)=>b[1]-a[1]).map(([y,n],i)=>[n,AWAY_C[i%AWAY_C.length],y])};}
     if(k==="wear"){const W=wearEv(),o=W.filter(x=>x.status!=="done").length,d=W.filter(x=>x.status==="done"&&x.doneAt&&Date.now()-x.doneAt<30*864e5).length;
-      if(!o)return {empty:"אין בלאי פתוח",note:d?d+" טופלו החודש":""};
+      if(!o)return {empty:"אין בלאי פתוח",lab:"פתוחים",note:d?d+" טופלו החודש":""};
       return {n:o,lab:"פתוחים",segs:[[o,"warn","פתוח"],[d,"ok","טופל החודש"]]};}
     if(k==="gaps"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),g=S.filter(s=>sNotes(s).length).length,w=vis(weapons).filter(x=>(x.notes||"").trim()).length;
-      if(!g&&!w)return {empty:"אין פערים פתוחים"};
+      if(!g&&!w)return {empty:"אין פערים פתוחים",lab:"חיילים עם פערים"};
       return {n:g,lab:"חיילים עם פערים",segs:[[g,"warn","עם פער"],[S.length-g,"ok","בלי"]],note:w?pl(w,'פריט אמל"ח אחד','פריטי אמל"ח')+" עם הערה":""};}
-    if(k==="pun"){const O=punOpen();if(!O.length)return {empty:"אין מענים פתוחים"};
+    if(k==="pun"){const O=punOpen();if(!O.length)return {empty:"אין מענים פתוחים",lab:"חיילים עם מענים"};
       const c=ty=>O.filter(x=>x.ptype===ty).length;
       return {n:new Set(O.map(x=>x.soldierId)).size,lab:"חיילים עם מענים",segs:[[c("hours"),"warn","שעות"],[c("day"),"sand","ימים"],[c("shabbat"),"bad","שבתות"],[c("other"),"steel","אחר"]]};}
-    if(k==="nmr"||k==="veh"||k==="tank"){const L=kindEv(k);if(!L.length)return null;
+    if(k==="nmr"||k==="veh"||k==="tank"){const L=kindEv(k);if(!L.length)return {empty:k==="veh"?"אין רכבים":k==="tank"?"אין טנקים":"אין כלים",lab:"תקינים"};
       const f=L.filter(x=>openFaults(x).length).length,nf=L.reduce((s,x)=>s+openFaults(x).length,0);
       return {n:L.length-f,of:L.length,lab:"תקינים",segs:[[L.length-f,"ok","תקין"],[f,"bad","עם תקלה"]],note:nf?pl(nf,"תקלה פתוחה","תקלות פתוחות"):"אין תקלות פתוחות"};}
-    if(k==="orbat"){const P=vis(soldiers);if(!P.length)return null;const n=P.filter(s=>s.iron).length;
+    if(k==="orbat"){const P=vis(soldiers);if(!P.length)return {empty:"אין חיילים עדיין",lab:"ממוספרים"};const n=P.filter(s=>s.iron).length;
       return {n,of:P.length,lab:"ממוספרים",segs:[[n,"ok","ממוספר"],[P.length-n,"mute","עוד לא"]]};}
-    if(k==="fit"){const E=fitEv();if(!E.length)return {empty:"אין מדידות"};
+    if(k==="fit"){const E=fitEv();if(!E.length)return {empty:"אין מדידות",lab:"נמדדו"};
       const last=E.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0))[0],S=fitSoldiers("*");
       const did=S.filter(s=>{const v=(last.results||{})[s.id];return v!=null&&v!=="";}).length;
       return {n:did,of:S.length,lab:"נמדדו",segs:[[did,"teal","נמדדו"],[S.length-did,"mute","לא נמדדו"]],note:last.act+" · "+shortD(last.date)};}
-    if(k==="tash"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return null;
+    if(k==="tash"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return {empty:"אין חיילים עדיין",lab:"פרטים מלאים"};
       const H=S.map(tsHas),full=H.filter(h=>h.par&&h.em&&h.addr).length,nn=H.filter(h=>h.note).length;
       return {n:full,of:S.length,lab:"פרטים מלאים",segs:[[full,"ok","מלא"],[S.length-full,"warn","חסר"]],note:nn?nn+' עם ת"ש':""};}
-    return undefined; // sched keeps its own "now / next" lines
+    if(k==="sched"){const U=unitEv().filter(x=>onDay(x,t)),P=U.filter(x=>x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));
+      if(!U.length)return {empty:'אין לו"ז להיום',lab:"אירועים היום"};
+      if(!P.length)return {n:U.length,lab:"אירועים היום",segs:[[U.length,"plum","היום"]]};
+      const pos=nowPos(P,t),cur=pos.label==="עכשיו"?pos.cur:-1,doneN=pos.label==="הסתיים"?P.length:Math.max(cur,0),nx=cur>=0?P[cur+1]:pos.label==="בקרוב"?P[0]:null;
+      return {n:P.length-doneN-(cur>=0?1:0),of:P.length,lab:"נשארו היום",segs:[[doneN,"mute","עברו"],[cur>=0?1:0,"plum","עכשיו"],[P.length-doneN-(cur>=0?1:0),"info","בהמשך"]],
+        note:cur>=0?"עכשיו: "+P[cur].title:nx?"הבא: \u2066"+nx.start+"\u2069 "+nx.title:'הלו"ז של היום הסתיים'};}
+    return undefined;
   }
   function tdDraw(t,k){
     let d;try{d=tdData(k);}catch(e){console.warn("td",k,e);d=undefined;}
@@ -8214,13 +8237,16 @@ const top=el("div","top");
     if(d===undefined){if(b)b.remove();t.classList.remove("hasd");return;}
     if(!b){b=el("div","td");t.append(b);}
     b.textContent="";t.classList.add("hasd");
-    if(!d){b.append(el("div","tde",(t.querySelector(".c")||{}).textContent||""));return;}
-    if(d.empty){b.append(el("div","tde",d.empty));if(d.note)b.append(el("div","tdn",d.note));return;}
-    const r=el("div","tdr");const big=el("b","tdb",String(d.n));if(d.of!=null)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab));b.append(r);
-    const segs=(d.segs||[]).filter(x=>x[0]>0);
-    if(segs.length){const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});b.append(st);
-      const lg=el("div","tdg");segs.forEach(([n,c,l])=>{const x=el("span");const i=el("i");i.style.background=TD_C[c]||c;x.append(i,l+" ",el("b",null,String(n)));lg.append(x);});b.append(lg);}
-    if(d.note)b.append(el("div","tdn",d.note));
+    if(!d)d={empty:(t.querySelector(".c")||{}).textContent||"",lab:""};
+    // every card has the same rows: number + label, split bar, legend, one note line
+    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));b.append(r);
+    const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0);
+    const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});b.append(st);
+    const lg=el("div","tdg");
+    if(d.empty){const x=el("span","tdok");const i=el("i");x.append(i,d.empty);lg.append(x);}
+    else segs.forEach(([n,c,l])=>{const x=el("span");const i=el("i");i.style.background=TD_C[c]||c;x.append(i,l+" ",el("b",null,String(n)));lg.append(x);});
+    b.append(lg);
+    b.append(el("div","tdn",d.note||"\u00a0"));
   }
   var tdQ=false;
   function renderTileData(){
