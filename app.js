@@ -534,10 +534,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!u)return true;
     const chain=units.filter(x=>x.depth<=u.depth&&sameUpTo(x.path,u.path,x.depth)).sort((a,b)=>b.depth-a.depth);
     for(const x of chain){if(x.tiles&&typeof x.tiles[k]==="boolean")return x.tiles[k];}
-    // nobody chose: armored brigades get the tank rubric, Golani/Givati get נמ"ר
+    // nobody chose: armored brigades get the tank rubric, Golani/Givati get נמ"ר, any other brigade neither
     const bt=brigadeType(u.path&&u.path.b);
-    if(bt==="armor"&&k==="nmr")return false;
-    if(bt==="inf"&&k==="tank")return false;
+    if(k==="nmr")return bt==="inf";
+    if(k==="tank")return bt==="armor";
     return true;
   }
   // brigade by number or name. Armored: 7, 188, 401, 460 (or a name with שריון/ברק/בני אור/סער/עקבות). Golani 1, Givati 84.
