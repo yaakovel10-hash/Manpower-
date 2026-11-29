@@ -5935,31 +5935,30 @@ const top=el("div","top");
     const D=$("homeDash");if(!D)return;
     if(homeClassic){D.hidden=true;return;}
     D.hidden=false;D.textContent="";const t=todayKey();
-    // 1. needs attention: the most urgent open items from every rubric
-    {const rank={bad:0,warn:1,info:2},L=[];
-      Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)).forEach(k=>(ALR[k]||[]).forEach(a=>L.push(Object.assign({rub:k},a))));
-      L.sort((a,b)=>(rank[a.lvl]??3)-(rank[b.lvl]??3));
-      const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,"דורש טיפול"),el("span","dcount",L.length?String(L.length):""));c.append(hd);
-      if(!L.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
-      else{L.slice(0,5).forEach(a=>{const r=el("button","drow "+(a.lvl||""));r.type="button";const tx=el("span","dtx");tx.append(el("b",null,a.t));
-          tx.append(el("span",null,[RUB[a.rub]?RUB[a.rub].n:"",a.s].filter(Boolean).join(" · ")));r.append(el("i","ddot"),tx,el("span","dchev","‹"));
-          r.onclick=()=>{try{a.go&&a.go();}catch(_){}if(!a.go)location.hash=RUB[a.rub].go;};c.append(r);});
-        if(L.length>5){const m=el("button","dmore","כל "+L.length+" הדברים הפתוחים ‹");m.type="button";m.onclick=()=>openBell("home");c.append(m);}}
+    // 1. needs attention: one short pill per topic (worst level colors the dot); tap = that topic's list
+    {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)&&(ALR[k]||[]).length);
+      const rank=k=>{const L=ALR[k];return L.some(a=>a.lvl==="bad")?0:L.some(a=>a.lvl==="warn")?1:2;};
+      ks.sort((a,b)=>rank(a)-rank(b)||(ALR[b].length-ALR[a].length));
+      const tot=ks.reduce((n,k)=>n+ALR[k].length,0);
+      const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,"דורש טיפול"),el("span","dcount",tot?String(tot):""));c.append(hd);
+      if(!ks.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
+      else{const g=el("div","dpills");ks.forEach(k=>{const p=el("button","dpill "+["bad","warn","info"][rank(k)]);p.type="button";
+          p.append(el("i","ddot"),el("span","dpn",RUB[k].n),el("b",null,String(ALR[k].length)));p.onclick=()=>openBell(k);g.append(p);});c.append(g);}
       D.append(c);}
     // 2. today
     {const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,"היום"));c.append(hd);
-      const row=(ic,title,val,href)=>{const r=el("a","dline");r.href=href||"#";const tx=el("span","dtx");tx.append(el("b",null,title),el("span",null,val));r.append(el("span","dic",ic),tx,el("span","dchev","‹"));c.append(r);};
+      const row=(ic,title,val,href)=>{const r=el("a","dline");r.href=href||"#";const tx=el("span","dtx1");tx.append(el("b",null,title),el("span",null,val));r.append(el("span","dic",ic),tx);c.append(r);};
       if(rubOn("sched")||tileShown("sched")){let d=null;try{d=tdData("sched");}catch(_){}
         row("📅",'לו"ז',d?(d.empty||d.note||(d.n+" אירועים")):'אין לו"ז להיום',"#sched");}
       {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id));
         if(S.length){const nm=out.slice(0,3).map(s=>cleanName(s.name).split(" ")[0]).join(", ");
-          row("🏠","בחוץ היום",out.length?out.length+" מתוך "+S.length+" · "+nm+(out.length>3?" ועוד "+(out.length-3):""):"כולם בבסיס","#attend");}}
+          row("🏠","בחוץ",out.length?out.length+"/"+S.length+" · "+nm+(out.length>3?" +"+(out.length-3):""):"כולם בבסיס","#attend");}}
       if(rubOn("reqs")){const R=vis(requests),p=R.filter(r=>r.status==="pending").length,o=R.filter(r=>r.status==="approved"&&reqOutNow(r)).length;
-        if(p||o)row("📝",'בקש"צים',[p?p+" ממתינים לאישור":"",o?o+" בחוץ עכשיו":""].filter(Boolean).join(" · "),"#reqs");}
+        if(p||o)row("📝",'בקש"צים',[p?p+" ממתינים":"",o?o+" בחוץ":""].filter(Boolean).join(" · "),"#reqs");}
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1).length,late=O.filter(x=>x.due&&x.due<t).length;
         if(O.length)row("✅","משימות",O.length+" פתוחות"+(u?" · "+u+" דחופות":"")+(late?" · "+late+" באיחור":""),"#tasks");}
-      if(rubOn("verify")){const W=vis(weapons),f=W.filter(w=>openFaults(w).length).length;if(f)row("⚠️",'תקלות אמל"ח',f+" פריטים בתקלה","#weapons");}
-      try{if(calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));row("🙏",'זמן תפילה מטכ"לי',"שחרית "+durHe(P[0][3])+" · מנחה "+durHe(P[1][3])+" · ערבית "+durHe(P[2][3]),"#sched");}}catch(_){}
+      if(rubOn("verify")){const W=vis(weapons),f=W.filter(w=>openFaults(w).length).length;if(f)row("⚠️","תקלות",f+' פריטי אמל"ח',"#weapons");}
+      try{if(calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));row("🙏","תפילה","שחרית "+P[0][3]+"′ · מנחה "+P[1][3]+"′ · ערבית "+P[2][3]+"′","#sched");}}catch(_){}
       if(c.children.length>1)D.append(c);}
   }
   /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */
