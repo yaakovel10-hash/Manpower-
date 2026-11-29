@@ -1710,6 +1710,27 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 .zrun{padding:10px 12px 10px;margin:0 0 10px;border-radius:14px;background:color-mix(in srgb,var(--plum) 8%,transparent);border:1px solid color-mix(in srgb,var(--plum) 30%,var(--line));cursor:default}
 .drnext.dim{border-top:0;color:var(--muted)}
 .drnext.dim .drt{color:var(--muted);font-weight:500}
+/* כושר: overview */
+.fdk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.fdk>div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px 10px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0}
+.fdk b{font-family:var(--hero,var(--display));font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+html:not(.f-mil) .fdk b{font-size:24px}
+.fdk span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fdk .vz{width:84px;height:84px}.fdk .vring svg{width:84px!important;height:84px!important}
+.fdk .vcen b{font-size:16px;font-family:var(--body)}
+.fdc{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px 12px;margin:0 0 12px;box-shadow:var(--elev)}
+.fdc h3{margin:0 0 2px;font-size:18px;font-weight:700;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
+.fdc h3 small{font-family:var(--body);font-size:12px;font-weight:500;color:var(--muted)}
+.fdrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 6px}
+.fdrow>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fdrow b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fdrow span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdrow .up{color:var(--ok)}.fdrow .dn{color:var(--danger)}
+.fdcharts{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:end;padding:0 4px}
+.fdcharts svg{width:100%;height:auto;display:block;overflow:visible}
+.fdcap{font-size:11px;color:var(--muted);margin-top:2px}
+.fdempty{color:var(--muted);font-size:14px;padding:18px 4px;text-align:center}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2170,7 +2191,7 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 
   <section id="v-fit" hidden>
     <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1>כושר</h1><span class="count" id="ftCount"></span><button class="pencil wa" type="button" id="ftWa" aria-label="שליחת התוצאות בוואטסאפ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.5 4.5 0 0 1-2.7-2.7l.8-1-1-2z"/></svg></button></div>
-    <div class="rqtabs" id="ftTabs"><button type="button" data-t="train">אימונים</button><button type="button" data-t="res">מדידות</button><button type="button" data-t="prog">התקדמות</button></div>
+    <div class="rqtabs" id="ftTabs"><button type="button" data-t="dash">סקירה</button><button type="button" data-t="train">אימונים</button><button type="button" data-t="res">מדידות</button><button type="button" data-t="prog">התקדמות</button></div>
     <div id="ftResTab">
       <div class="row2" id="ftBtns"><button class="primary" id="ftNew" type="button">+ מדידה חדשה</button><label class="ghost filebtn" for="ftFile">📥 ייבוא מקובץ / תמונה</label></div>
       <input type="file" id="ftFile" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden>
@@ -2215,6 +2236,7 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
       <ul class="list" id="ftHist"></ul>
       <div class="empty" id="ftEmpty" hidden>עוד אין מדידות. לוחצים על "+ מדידה חדשה", בוחרים פעילות ומזינים לכל חייל את התוצאה.</div>
     </div>
+    <div id="ftDashTab" hidden><div id="ftDash"></div></div>
     <div id="ftTrTab" hidden>
       <button class="primary" type="button" id="trNew">+ הוספת אימון</button>
       <form class="add" id="trForm" hidden>
@@ -2790,6 +2812,6 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=62a505d3c6"></script>
+<script src="app.js?v=0009ec3ae3"></script>
 </body>
 </html>
