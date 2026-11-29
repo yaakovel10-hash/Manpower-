@@ -3833,8 +3833,11 @@ const top=el("div","top");
     const sorted=E.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.at||0)-(b.at||0)),last=sorted[sorted.length-1];
     // 1. three numbers on top
     {const k=el("div","fdk");
-      const did=last?Object.entries(last.results||{}).filter(([sid,v])=>ids.has(sid)&&v!==""&&v!=null).length:0;
-      const t1=el("div");t1.append(vzRingS([[did,"ok"],[Math.max(0,S.length-did),"mute"]],S.length?Math.round(did/S.length*100)+"%":"—",anim),el("span",null,last?"נמדדו ב"+last.act:"נמדדו"));
+      // the last test day as a whole (all its activities), not just the last activity entered
+      const day=last&&last.date,dayEv=day?sorted.filter(x=>x.date===day):[],who=new Set();
+      dayEv.forEach(x=>Object.entries(x.results||{}).forEach(([sid,v])=>{if(ids.has(sid)&&v!==""&&v!=null)who.add(sid);}));
+      const did=who.size;
+      const t1=el("div");t1.append(vzRingS([[did,"ok"],[Math.max(0,S.length-did),"mute"]],S.length?Math.round(did/S.length*100)+"%":"—",anim),el("span",null,day?"נמדדו במבדק "+fmtG(day).slice(0,-5)+(dayEv.length>1?" · "+dayEv.length+" מקצים":""):"נמדדו"));
       const wk=key(addD(new Date(),-6)),T=trEv().filter(x=>(x.date||"")>=wk);
       const part=T.length?Math.round(T.reduce((a,x)=>{const ex=trEx(x),el_=S.filter(s=>!ex[s.id]);return a+(el_.length?Object.keys(trDid(x)).filter(i=>ids.has(i)).length/el_.length:0);},0)/T.length*100):null;
       const t2=el("div"),b2=el("b",null,String(T.length));t2.append(b2,el("span",null,"אימונים השבוע"));if(anim&&T.length>1)countUp(b2,String(T.length));
