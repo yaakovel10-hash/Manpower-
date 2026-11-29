@@ -1647,6 +1647,11 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .pnask .pnaskic{box-sizing:content-box;width:30px;height:30px;padding:14px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);margin:0}
 .pnask b{font-size:17px}
 .pnask .row2{width:100%;margin-top:6px}
+/* card titles: always right-aligned, and stronger */
+body:not(.hc) #homeTiles>.tile>.t{text-align:start!important;justify-self:start;font-size:19px!important;font-weight:700!important;color:var(--fg)!important;letter-spacing:-.01em}
+html.f-mil body:not(.hc) #homeTiles>.tile>.t{font-family:var(--hero);font-size:27px!important;letter-spacing:0;line-height:1!important}
+body:not(.hc) #homeTiles>.tile>svg{width:40px!important;height:40px!important}
+body:not(.hc) #homeTiles>.tile{grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:40px minmax(0,1fr)!important}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
