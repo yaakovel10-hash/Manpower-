@@ -1514,6 +1514,38 @@ button.stk::after{content:"‹";position:absolute;left:14px;top:50%;transform:tr
 button.stk:active{transform:scale(.98)}
 /* speed: rows of long lists are skipped by the browser until they come near the screen */
 ul.list>li:nth-child(n+15){content-visibility:auto;contain-intrinsic-size:auto 68px}
+/* home summary + "עוד" menu */
+body:not(.hc) #todo{display:none!important}
+.hdash{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 16px}
+.dcard{min-width:0;overflow:hidden}.drow,.dline{min-width:0}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px 8px;box-shadow:var(--elev)}
+.dhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.dhead b{font-family:var(--hero,var(--display));font-size:22px;font-weight:700}
+html:not(.f-mil) .dhead b{font-size:17px}
+.dcount{font-size:13px;font-weight:700;color:var(--danger);font-variant-numeric:tabular-nums}
+.dok{color:var(--ok);font-weight:600;padding:8px 0 10px}
+.drow,.dline{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:start;text-decoration:none;cursor:pointer}
+.dhead+.drow,.dhead+.dline{border-top:0}
+.drow .ddot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--info)}
+.drow.bad .ddot{background:var(--danger)}.drow.warn .ddot{background:var(--warn)}
+.dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dtx b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtx span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dic{flex:none;width:24px;text-align:center;font-size:17px}
+.dchev{flex:none;color:var(--muted);font-size:18px}
+.dmore{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:inherit;font-weight:600;font-size:14px;padding:11px 0 8px;text-align:start;cursor:pointer}
+body:not(.hc) #homeTiles>.tile.tdempty{display:none!important}
+body.hc .tdemptynote{display:none}
+.tdemptynote{margin:-2px 4px 12px}
+.moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.morei{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 4px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--fg);text-decoration:none;text-align:center}
+.morei.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.moreic svg{width:30px;height:30px}
+.moret{font-size:13px;font-weight:600;line-height:1.2}
+.morei .tb{position:absolute;top:6px;left:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.moreex{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.morex{flex:1;min-width:30%;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
+.tabbar .tb.dot{min-width:9px!important;width:9px;height:9px!important;padding:0!important}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -1637,6 +1669,7 @@ ul.list>li:nth-child(n+15){content-visibility:auto;contain-intrinsic-size:auto 6
     </div>
     <a class="board" id="board" href="#attend" hidden></a>
     <div class="todo" id="todo" hidden></div>
+    <div class="hdash" id="homeDash" hidden></div>
     <div class="hsec"><b>רובריקות</b><span>לחיצה ארוכה כדי לסדר</span></div>
     <nav class="tiles" id="homeTiles">
       <a class="tile t-green" href="#attend">
@@ -1725,6 +1758,7 @@ ul.list>li:nth-child(n+15){content-visibility:auto;contain-intrinsic-size:auto 6
         <span class="t">טנק</span><span class="c" id="cntTn">—</span>
       </a>
     </nav>
+    <div class="mini tdemptynote" id="tdEmptyNote" hidden></div>
     <a class="approvals mine" id="openMine" href="#mine">הצל"מ שלי <span id="cntMine"></span></a>
     <p class="status" id="status">מתחבר…</p>
   </section>
@@ -2583,6 +2617,6 @@ ul.list>li:nth-child(n+15){content-visibility:auto;contain-intrinsic-size:auto 6
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=a592469b75"></script>
+<script src="app.js?v=5564bb1d5d"></script>
 </body>
 </html>
