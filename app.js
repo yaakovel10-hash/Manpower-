@@ -6121,7 +6121,14 @@ const top=el("div","top");
             box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
           (ni>=0?P.slice(ni,ni+(ci>=0?1:2)):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
           c.append(box);}}catch(e){console.warn("run",e);}
-      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["out","מחוץ לבסיס",out+"/"+S.length,"#attend"]);}
+      // today's movement: who leaves and who comes back today (requests and absences); otherwise whether attendance was checked
+      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),ids=new Set(S.map(s=>s.id)),d10=v=>String(v||"").slice(0,10);
+        const R=vis(requests).filter(r=>r.status==="approved"&&ids.has(r.soldierId)),A=absEv().filter(x=>ids.has(x.soldierId));
+        const lv=new Set(R.filter(r=>d10(r.from)===t).map(r=>r.soldierId).concat(A.filter(x=>d10(x.date||x.from)===t).map(x=>x.soldierId)));
+        const bk=new Set(R.filter(r=>d10(r.to||r.from)===t&&d10(r.from)!==t).map(r=>r.soldierId).concat(A.filter(x=>d10(x.to)===t&&d10(x.date||x.from)!==t).map(x=>x.soldierId)));
+        if(lv.size||bk.size)L.push(["out",[lv.size?"יוצאים היום "+lv.size:"",bk.size?"חוזרים "+bk.size:""].filter(Boolean).join(" · "),"","#attend"]);
+        else if(S.length){const m=getMarks(rollKey("att")),here=S.filter(s=>!awayInfo(s.id)),ck=here.filter(s=>m.has(s.id)).length;
+          L.push(["check","נוכחות",m.size?ck+"/"+here.length+" נבדקו":"לא נבדקה","#attend"]);}}
       if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
       if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["alert",'תקלות אמל"ח',String(f),"#weapons"]);}
