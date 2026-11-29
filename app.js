@@ -6156,6 +6156,7 @@ const top=el("div","top");
   function renderTileData(){
     if(tdQ)return;tdQ=true;
     requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
+      if(me)pnAskSoon();
       // let the opening animation finish before redrawing the cards
       {const left=1400-(performance.now()-vzAnimAt);if(vzAnimAt&&left>0){clearTimeout(vzWaitT);vzWaitT=setTimeout(renderTileData,left);return;}}
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
@@ -6399,6 +6400,23 @@ const top=el("div","top");
     let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();
     if(p!=="granted"){toast("ההתראות חסומות. מאשרים אותן בהגדרות הטלפון ← הדפדפן או האפליקציה ← התראות.");return false;}
     return true;
+  }
+  // once, on the next open: offer to turn on phone notifications (the system prompt needs a tap, so we ask in-app first)
+  let pnAskQ=false;
+  function pnAskSoon(){if(pnAskQ)return;pnAskQ=true;setTimeout(pnAsk,2200);}
+  function pnAsk(){
+    try{if(localStorage.getItem("mp-pnask"))return;}catch(_){return;}
+    if(!pnSupported()||Notification.permission==="denied")return;
+    const c=pnCfg();if(c.on&&Notification.permission==="granted")return;
+    {const o=$("rsheet");if(o&&!o.hidden)return void setTimeout(pnAsk,4000);} // don't cover something already open
+    try{localStorage.setItem("mp-pnask",String(Date.now()));}catch(_){}
+    const b=sheet("התראות בטלפון");
+    const w=el("div","pnask");w.append(icon("bell","pnaskic"),el("b",null,"לקבל התראות גם כשהאפליקציה ברקע?"),
+      el("div","mini","בקש\"צים חדשים, תקלות, משימות דחופות ודברים שחתמו עליך. אפשר לבחור מה בדיוק ולכבות בכל רגע: ⚙︎ ← התראות."));
+    const yes=el("button","primary","אישור התראות");yes.type="button";
+    yes.onclick=async()=>{yes.disabled=true;if(await pnTurnOn()){const c2=pnCfg();c2.on=true;pnSave(c2);closeSheet();pnTest();toast("✓ ההתראות פועלות");}else{yes.disabled=false;closeSheet();}};
+    const no=el("button","ghost","לא עכשיו");no.type="button";no.onclick=()=>closeSheet();
+    const row=el("div","row2");row.append(yes,no);w.append(row);b.append(w);
   }
   // the test always goes to the phone's notification area, so you see what it looks like
   function pnTest(){navigator.serviceWorker.ready.then(reg=>reg.showNotification("ההתראות פועלות ✓",{body:"ככה ייראו ההתראות מהאפליקציה",tag:"mp-test",icon:"icon-192.png",lang:"he",dir:"rtl",data:{hash:""}})).catch(()=>toast("ההתראות פועלות ✓"));}
