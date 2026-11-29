@@ -3840,6 +3840,7 @@ const top=el("div","top");
   let gpF="";
   $("gpF").onchange=()=>{gpF=$("gpF").value;renderGaps();};
   function renderGaps(){
+    try{frmDraw();}catch(_){}
     let S=vis(soldiers).filter(x=>sNotes(x).length).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||(a.name||"").localeCompare(b.name||"","he"));
     let W=vis(weapons).filter(w=>(w.notes||"").trim()).sort((a,b)=>wType(a.type).localeCompare(wType(b.type),"he"));
     const n=S.reduce((t,x)=>t+sNotes(x).length,0)+W.length;$("cntGp").textContent=n?n+" פתוחים":"אין פערים";
@@ -6707,7 +6708,7 @@ const top=el("div","top");
       box.textContent="";box.append(el("div","mini","טוען…"));
       const u=unitById(sel.value);if(!u){box.textContent="";return;}
       let cur=null;
-      try{const q=await scoped("reqLinks").get();cur=q.docs.map(d=>({id:d.id,...d.data()})).find(x=>x.unit&&pathKey(x.unit)===pathKey(u.path))||null;}
+      try{const q=await scoped("reqLinks").get();cur=q.docs.map(d=>({id:d.id,...d.data()})).find(x=>x.unit&&!x.form&&pathKey(x.unit)===pathKey(u.path))||null;}
       catch(e){console.warn(e);box.textContent="";box.append(el("p","err",e&&e.code==="permission-denied"?"האפשרות עוד לא הופעלה: מנהל המערכת צריך לעדכן את כללי האבטחה ב-Firebase.":"אין חיבור כרגע. נסו שוב."));return;}
       box.textContent="";
       const make=async()=>{
@@ -6737,7 +6738,7 @@ const top=el("div","top");
   async function siCheck(force){
     if(siLive&&!force)return siDraw();
     if(!fs||!uid||previewing()&&!force)return;if(!force&&Date.now()-siAt<20000)return siDraw();siAt=Date.now();
-    try{const q=await scoped("selfInfo").get();siList=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)).sort((a,b)=>(a.at||0)-(b.at||0));}
+    try{const q=await scoped("selfInfo").get();siList=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)&&x.kind!=="form").sort((a,b)=>(a.at||0)-(b.at||0));}
     catch(e){if(!(e&&e.code==="permission-denied"))console.warn("selfInfo",e);siList=[];}
     siDraw();}
   function siDraw(){const b=$("siNew");if(!b)return;
@@ -6760,9 +6761,82 @@ const top=el("div","top");
     renderImp();$("impPanel").scrollIntoView({block:"start",behavior:"smooth"});}
   $("siNew").onclick=siOpen;
 
+  /* ---------- report forms (form.html): the commander makes a short form (e.g. "פער בדסקית": נעליים / צוואר), soldiers fill it in,
+     and each answer lands by itself as a פער on that soldier. Forms live as extra reqLinks docs (token = the form), answers in selfInfo (kind:"form"). ---------- */
+  let frmList=[];const frmBusy=new Set();
+  const FORM_BASE=()=>SL_BASE.replace(/req\.html$/,"form.html");
+  const frmText=x=>[x.form||"",[(x.ans||[]).join(", "),x.note||""].filter(Boolean).join(" – ")].filter(Boolean).join(": ");
+  // the soldier who sent it: same מספר אישי, else the same name, inside the unit of the link
+  function frmWho(x){const inU=z=>z.unit&&LV.every(k=>!x.unit[k]||z.unit[k]===x.unit[k]);const S=soldiers.filter(inU);
+    const pid=String(x.pid||"").replace(/\D/g,"");if(pid){const m=S.filter(z=>String(z.num||"").replace(/\D/g,"")===pid);if(m.length===1)return m[0];}
+    const n=cleanName(x.name||"");const m=S.filter(z=>cleanName(z.name||"")===n||sameName(z.name||"",x.name||""));return m.length===1?m[0]:null;}
+  // the answer becomes a פער on the soldier and the answer is removed, in one go (two open phones can't add it twice)
+  async function frmApply(x,so){const ref=fs.doc("selfInfo/"+x.id),sr=fs.doc("soldiers/"+so.id),text=frmText(x);
+    return fs.runTransaction(async t=>{const a=await t.get(ref);if(!a.exists)return false;const b=await t.get(sr);if(!b.exists)return false;
+      const G=b.data().gaps||[];if(!G.some(g=>g&&(g.text||"").trim()===text))t.update(sr,{gaps:G.concat([{id:newId(),text,at:x.at||Date.now(),by:"דרך הקישור"}])});
+      t.delete(ref);return true;});}
+  function frmRun(){if(!fs||previewing()||!soldiersLoaded)return;
+    frmList.forEach(x=>{if(frmBusy.has(x.id))return;const so=frmWho(x);if(!so)return;frmBusy.add(x.id);
+      frmApply(x,so).catch(e=>console.warn("form",e)).finally(()=>setTimeout(()=>frmBusy.delete(x.id),5000));});
+    frmDraw();}
+  function frmDraw(){const b=$("gpLost");if(!b)return;const L=frmList.filter(x=>!frmWho(x));b.hidden=!L.length;if(!L.length)return;
+    b.textContent="";b.append(icon("alert"),el("span",null,L.length===1?"דיווח אחד מהקישור לא שויך לחייל":L.length+" דיווחים מהקישור לא שויכו לחייל"),el("b",null,"שיוך"));}
+  // answers whose sender wasn't found: the commander picks the soldier (or drops it)
+  function frmLost(){const L=frmList.filter(x=>!frmWho(x));const b=sheet("דיווחים שלא שויכו");
+    b.append(el("div","mini","לא מצאתי חייל עם המספר האישי או השם שנכתבו. בוחרים לאיזה חייל זה שייך, והפער נוסף אליו."));
+    if(!L.length){b.append(el("div","mini","אין דיווחים שמחכים."));return;}
+    L.forEach(x=>{const c=el("div","frmlost");c.append(el("b",null,(x.name||"ללא שם")+(x.pid?" · מ.א "+x.pid:"")),el("div","mini",frmText(x)));
+      const sel=el("select");sel.append(new Option("בחירת חייל…",""));visRO(soldiers).slice().sort((a,z)=>(a.name||"").localeCompare(z.name||"","he")).forEach(z=>sel.append(new Option(z.name,z.id)));
+      const r=el("div","slrow"),ok=el("button","primary","הוספה כפער");ok.type="button";const del=el("button","ghost","מחיקה");del.type="button";
+      ok.onclick=async()=>{const so=soldiers.find(z=>z.id===sel.value);if(!so){toast("בחרו חייל");return;}ok.disabled=true;
+        try{await frmApply(x,so);toast("נוסף פער ל"+so.name);c.remove();}catch(e){console.warn(e);ok.disabled=false;toast("לא נשמר. נסו שוב.");}};
+      del.onclick=async()=>{del.disabled=true;if(await remove("selfInfo/"+x.id))c.remove();else del.disabled=false;};
+      r.append(ok,del);c.append(sel,r);b.append(c);});}
+  // the forms: make one, send it, close it
+  async function openForms(){
+    const b=sheet("קישור לחיילים: דיווח פערים");
+    b.append(el("div","mini","בונים טופס קצר (למשל \"פער בדסקית\" עם האפשרויות נעליים וצוואר) ושולחים את הקישור לחיילים. כל מי שממלא נכנס אוטומטית לרשימת הפערים, על השם שלו."));
+    const sel=el("select");const lab=el("label","f","מסגרת");lab.append(sel);
+    const n=unitOptions(sel,curView()!=="*"&&unitById(curView())?curView():(memberOk()?me.unitId:undefined));
+    if(!n){b.append(el("p","err","אין מסגרת פתוחה. קודם פותחים מסגרת במסך ניהול מסגרות."));return;}
+    if(n>1)b.append(lab);
+    const list=el("div","frmlist"),mk=el("div","frmnew");b.append(list,mk);
+    const t=el("input");t.placeholder="למשל: פער בדסקית";t.maxLength=60;const lt=el("label","f","על מה הטופס");lt.append(t);
+    const o=el("textarea");o.placeholder="נעליים\nצוואר";o.rows=3;const lo=el("label","f","אפשרויות לבחירה (כל אחת בשורה, אפשר להשאיר ריק)");lo.append(o);
+    const cb=(txt,on)=>{const l=el("label","frmck"),c=el("input");c.type="checkbox";c.checked=on;l.append(c,el("span",null,txt));return [l,c];};
+    const [lm,m]=cb("אפשר לבחור כמה אפשרויות",true),[lf,f]=cb("שדה הערה חופשית",true);
+    const go=el("button","primary","יצירת קישור");go.type="button";
+    mk.append(el("div","rssec","טופס חדש"),lt,lo,lm,lf,go);
+    const send=(x,url)=>window.open("https://wa.me/?text="+encodeURIComponent((x.form.title||"דיווח")+" – מי שיש לו, פותח את הקישור וממלא:\n"+url),"_blank");
+    const draw=async()=>{list.textContent="";const u=unitById(sel.value);if(!u)return;
+      let F=[];try{const q=await scoped("reqLinks").get();F=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.form&&x.unit&&pathKey(x.unit)===pathKey(u.path)).sort((a,z)=>(z.at||0)-(a.at||0));}
+      catch(e){list.append(el("p","err",e&&e.code==="permission-denied"?"האפשרות עוד לא הופעלה: צריך לעדכן את כללי האבטחה ב-Firebase.":"אין חיבור כרגע. נסו שוב."));return;}
+      if(!F.length)return;list.append(el("div","rssec","טפסים פתוחים"));
+      F.forEach(x=>{const url=FORM_BASE()+"#"+x.id,c=el("div","frmcard");
+        c.append(el("b",null,x.form.title||"דיווח"),el("div","mini",(x.form.opts||[]).length?x.form.opts.join(" · "):"תשובה חופשית"));
+        const r=el("div","slrow"),wa=el("button","primary","שליחה בוואטסאפ"),cp=el("button","ghost","העתקה"),cl=el("button","linkbtn","סגירת הטופס");[wa,cp,cl].forEach(z=>z.type="button");
+        wa.onclick=()=>send(x,url);
+        cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("הקישור הועתק ✓");}catch(_){toast(url);}};
+        let armed=false;cl.onclick=async()=>{if(!armed){armed=true;cl.textContent="לחצו שוב כדי לסגור";return;}if(await remove("reqLinks/"+x.id)){toast("הטופס נסגר. הקישור שלו כבר לא עובד.");draw();}};
+        r.append(wa,cp);c.append(r,cl);list.append(c);});};
+    sel.onchange=draw;
+    go.onclick=async()=>{const title=t.value.trim();if(!title){toast("כתבו על מה הטופס");t.focus();return;}
+      const u=unitById(sel.value);if(!u)return;
+      const opts=[...new Set(o.value.split(/[\n,]/).map(z=>z.trim()).filter(Boolean))].slice(0,12);
+      const tok=Array.from(crypto.getRandomValues(new Uint8Array(15)),x=>"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%57]).join("");
+      go.disabled=true;go.textContent="יוצר…";
+      const form={title:title.slice(0,60),opts,multi:m.checked,free:f.checked||!opts.length};
+      const ok=await write("reqLinks/"+tok,{unit:Object.assign({},u.path),unitName:unitLabel(u),form,by:uid,byName:(me&&me.name)||"",at:Date.now()});
+      go.disabled=false;go.textContent="יצירת קישור";
+      if(!ok){toast("לא הצלחתי ליצור את הטופס");return;}
+      t.value="";o.value="";await draw();send({form},FORM_BASE()+"#"+tok);};
+    draw();}
+  $("gpLink").onclick=openForms;
+  $("gpLost").onclick=frmLost;
+
   /* ---------- phone notifications: chosen alerts pop up as regular phone notifications while the app is open or in the background ---------- */
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],
-    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["fb","משוב חדש על האפליקציה","",true]];
+    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["fb","משוב חדש על האפליקציה","",true]];
   function pnCfg(){let c=null;try{c=JSON.parse(localStorage.getItem("mp-pn")||"null");}catch(_){}c=c||{on:false,t:{}};PN_T.forEach(([k])=>{if(c.t[k]===undefined)c.t[k]=true;});return c;}
   function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}}
   const pnSupported=()=>"Notification" in window&&"serviceWorker" in navigator;
@@ -7102,14 +7176,16 @@ const top=el("div","top");
     const sub=(col,set,label)=>unsubs.push(scoped(col).onSnapshot(s=>{set(applySnap(col,s));dataVer++;seen.add(col);
       if(seen.size>=4||Date.now()-t0>1500){renderAll();if(seen.size>=4)fastSaveSoon();}else setTimeout(renderAll,1600);
       if(++got===4)$("status").textContent=navigator.onLine?"מסונכרן בזמן אמת":"אופליין · מוצגים נתונים שמורים";},e=>{console.warn(col,e);$("status").textContent="שגיאה בטעינת "+label+(e.code==="permission-denied"?" (אין הרשאה)":"")+".";}));
-    sub("soldiers",v=>{soldiers=v.sort((a,b)=>(b.at||0)-(a.at||0));soldiersLoaded=true;verS++;},"החיילים");
+    sub("soldiers",v=>{soldiers=v.sort((a,b)=>(b.at||0)-(a.at||0));soldiersLoaded=true;verS++;if(frmList.length)setTimeout(()=>{try{frmRun();}catch(_){}},300);},"החיילים");
     sub("weapons",v=>{weapons=v.sort((a,b)=>(b.at||0)-(a.at||0));verW++;},'האמל"ח');
     sub("events",v=>{events=v;verE++;try{gcalAuto();}catch(_){}},"האירועים");
     sub("requests",v=>{requests=v;verR++;},'הבקש"צים');
     // personal details sent through the soldiers' link: live, with a notification for each new one
     if(!previewing()){let first=true;siLive=true;
-      unsubs.push(scoped("selfInfo").onSnapshot(q=>{siList=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)).sort((a,b)=>(a.at||0)-(b.at||0));siDraw();
-        if(!first)q.docChanges().forEach(c=>{if(c.type==="added"&&!c.doc.metadata.hasPendingWrites){const x=c.doc.data();if(x.unit&&inScope(x.unit))pnQueue("si",(x.name||"חייל")+(x.pid?" · מ.א "+x.pid:""),c.doc.id);}});first=false;},
+      unsubs.push(scoped("selfInfo").onSnapshot(q=>{const A=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)).sort((a,b)=>(a.at||0)-(b.at||0));
+        siList=A.filter(x=>x.kind!=="form");frmList=A.filter(x=>x.kind==="form");siDraw();frmRun();
+        if(!first)q.docChanges().forEach(c=>{if(c.type==="added"&&!c.doc.metadata.hasPendingWrites){const x=c.doc.data();if(!x.unit||!inScope(x.unit))return;
+          if(x.kind==="form")pnQueue("gl",(x.name||"חייל")+": "+frmText(x),c.doc.id);else pnQueue("si",(x.name||"חייל")+(x.pid?" · מ.א "+x.pid:""),c.doc.id);}});first=false;},
         e=>{siLive=false;if(!(e&&e.code==="permission-denied"))console.warn("selfInfo",e);}));}
   }
   function startMgmt(){

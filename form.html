@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>דיווח</title>
+<meta name="theme-color" content="#4f5b2e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#EDEFEA;--surface:#FFFFFF;--fg:#1A1F16;--muted:#5F6857;--line:#DCE0D5;--accent:#3F5226;--accent-fg:#FFFFFF;--danger:#a3372a;--ok:#2f7a3c;
+  --display:"Rubik",system-ui,sans-serif;--hero:"Karantina","Rubik",sans-serif;--body:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#10140E;--surface:#181D15;--fg:#E7EBE0;--muted:#97A08C;--line:#283022;--accent:#B4CA86;--accent-fg:#141A0E;--danger:#e07a6a;--ok:#7cc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 var(--body);padding:18px 16px 40px}
+main{max-width:520px;margin:0 auto;display:grid;gap:14px}
+main>*,.card>*,.row2>*{min-width:0}
+h1{font-family:var(--hero);font-weight:700;letter-spacing:0;font-size:42px;margin:0}
+.sub{color:var(--muted);margin-top:-8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.card>b{font-family:var(--display);font-size:17px}
+label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
+.hint{font-weight:400;color:var(--muted);font-size:13px}
+input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0;max-width:100%}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.ltr{direction:ltr;text-align:right}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 16px;background:var(--accent);color:var(--accent-fg);width:100%;cursor:pointer}
+button:disabled{opacity:.55}
+.err{color:var(--danger);font-weight:600;margin:0}
+.ok{color:var(--ok)}
+.big{font-family:var(--display);font-weight:700;font-size:24px}
+.mini{color:var(--muted);font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;cursor:pointer}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--accent);margin:0}
+.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:80px;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1 id="title">דיווח</h1>
+    <div class="sub" id="unitName">טוען…</div>
+  </div>
+
+  <div class="card" id="bad" hidden><b class="err" id="badT"></b><span class="mini" id="badS"></span></div>
+
+  <form id="form" style="display:grid;gap:14px" hidden>
+    <div class="card">
+      <b>מי אתה</b>
+      <label class="f">שם מלא<input type="text" id="name" maxlength="50" autocomplete="name" required placeholder="שם פרטי ושם משפחה"></label>
+      <label class="f">מספר אישי<input type="tel" id="pid" class="ltr" inputmode="numeric" maxlength="9" required placeholder="7 ספרות"></label>
+    </div>
+    <div class="card" id="optCard" hidden>
+      <b id="optQ">מה חסר?</b>
+      <span class="hint" id="optHint"></span>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="card" id="noteCard" hidden>
+      <label class="f"><span id="noteL">פירוט</span><textarea id="note" maxlength="200"></textarea></label>
+    </div>
+    <p class="err" id="err" hidden></p>
+    <button type="submit" id="send">שליחה למפקד</button>
+    <span class="mini">הדיווח נכנס אוטומטית לרשימת הפערים של המחלקה.</span>
+  </form>
+
+  <div class="card" id="done" hidden>
+    <div class="big ok">✓ נשלח</div>
+    <div class="mini" id="doneS"></div>
+    <button type="button" id="again">דיווח נוסף</button>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const bad=(t,s)=>{$("bad").hidden=false;$("badT").textContent=t;$("badS").textContent=s||"";$("form").hidden=true;$("unitName").textContent="";};
+  const err=t=>{$("err").hidden=!t;$("err").textContent=t||"";};
+  const ls={get(k){try{return localStorage.getItem(k);}catch(_){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(_){}}};
+
+  const token=(location.hash.replace("#","").match(/[A-Za-z0-9]{12,40}/)||[])[0];
+  if(!token)return bad("הקישור לא שלם","בקשו מהמפקד לשלוח שוב את הקישור המלא.");
+  if(!window.firebase)return bad("הדף לא נטען","בדקו שיש אינטרנט ורעננו את הדף.");
+  firebase.initializeApp({
+    apiKey:"AIzaSyC-g0AaFEYJQrqTbq11R5kl0-yEKPdSi8c",
+    authDomain:"soldier-management-76628.firebaseapp.com",
+    projectId:"soldier-management-76628",
+    storageBucket:"soldier-management-76628.firebasestorage.app",
+    messagingSenderId:"621410368808",
+    appId:"1:621410368808:web:bd299df15b021a6367641d"
+  });
+  const fs=firebase.firestore();
+  let link=null,F=null;
+
+  fs.doc("reqLinks/"+token).get().then(d=>{
+    if(!d.exists||!d.data().form)return bad("הקישור הזה כבר לא פעיל","יכול להיות שהמפקד סגר את הטופס. בקשו ממנו קישור חדש.");
+    link=d.data();F=link.form;
+    $("title").textContent=F.title||"דיווח";document.title=F.title||"דיווח";
+    $("unitName").textContent=(link.unitName?link.unitName+" · ":"")+"ממלאים ושולחים, וזה נכנס לרשימת הפערים";
+    const opts=(F.opts||[]).filter(Boolean);
+    if(opts.length){$("optCard").hidden=false;$("optQ").textContent=F.q||"מה חסר?";$("optHint").textContent=F.multi?"אפשר לסמן כמה":"בוחרים אחד";
+      opts.forEach((o,i)=>{const l=document.createElement("label");l.className="opt";const c=document.createElement("input");c.type=F.multi?"checkbox":"radio";c.name="o";c.value=o;
+        l.append(c,document.createTextNode(o));$("opts").append(l);});}
+    if(F.free||!opts.length){$("noteCard").hidden=false;$("noteL").textContent=opts.length?"הערה (לא חובה)":(F.q||"מה הפער?");}
+    $("form").hidden=false;
+    $("name").value=ls.get("mp-req-name")||"";$("pid").value=ls.get("mp-req-pid")||"";
+  }).catch(e=>{console.warn(e);bad("אין חיבור כרגע","בדקו שיש אינטרנט ורעננו את הדף.");});
+
+  $("form").onsubmit=async e=>{
+    e.preventDefault();err("");
+    const name=$("name").value.trim().replace(/\s+/g," "),pid=$("pid").value.replace(/\D/g,""),note=$("note").value.trim().replace(/\s+/g," ");
+    if(name.split(" ").length<2)return err("כתבו שם פרטי ושם משפחה."),$("name").focus();
+    if(pid.length<5)return err("המספר האישי קצר מדי. בדקו שהקלדתם את כל הספרות."),$("pid").focus();
+    const ans=[...document.querySelectorAll("#opts input:checked")].map(c=>c.value);
+    const hasOpts=(F.opts||[]).filter(Boolean).length>0;
+    if(hasOpts&&!ans.length)return err(F.multi?"סמנו לפחות אפשרות אחת.":"בחרו אפשרות.");
+    if(!hasOpts&&!note)return err("כתבו מה הפער."),$("note").focus();
+    const btn=$("send");btn.disabled=true;btn.textContent="שולח…";
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    try{
+      await Promise.race([fs.doc("selfInfo/"+id).set({link:token,unit:link.unit,via:"link",status:"new",kind:"form",at:Date.now(),name,pid,form:String(F.title||"").slice(0,60),ans,note}),
+        new Promise((_,j)=>setTimeout(()=>j({code:"timeout"}),15000))]);
+      ls.set("mp-req-name",name);ls.set("mp-req-pid",pid);
+      $("doneS").textContent=(F.title?F.title+": ":"")+[ans.join(", "),note].filter(Boolean).join(" – ");
+      $("form").hidden=true;$("done").hidden=false;scrollTo({top:0});
+    }catch(x){console.warn(x);
+      err(x&&x.code==="permission-denied"?"השליחה נחסמה. יכול להיות שהטופס נסגר. בקשו מהמפקד קישור חדש."
+        :x&&x.code==="timeout"?"לוקח יותר מדי זמן. בדקו שיש אינטרנט ונסו שוב.":"השליחה לא הצליחה. בדקו שיש אינטרנט ונסו שוב.");
+    }finally{btn.disabled=false;btn.textContent="שליחה למפקד";}
+  };
+  $("again").onclick=()=>{document.querySelectorAll("#opts input").forEach(c=>c.checked=false);$("note").value="";$("done").hidden=true;$("form").hidden=false;};
+})();
+</script>
+</body>
+</html>
