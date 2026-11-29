@@ -6681,8 +6681,29 @@ const top=el("div","top");
     {const rest=T.map(t=>t.getAttribute("href").slice(1)).filter(k=>!L.includes(k)),n=rest.reduce((a,k)=>a+(TILE_RUB[k]?alertN(TILE_RUB[k]):0),0);
       const m=tab("#more",MORE_SVG,"עוד","",!anyAct&&!!h);m.removeAttribute("href");m.setAttribute("role","button");m.setAttribute("aria-haspopup","dialog");
       if(n)m.append(el("span","tb dot",""));m.onclick=e=>{e.preventDefault();openMore();};inner.append(m);}
-    tabsEl.textContent="";tabsEl.append(inner);
+    [...tabsEl.children].forEach(n=>{if(n!==tabsInd)n.remove();});tabsEl.append(inner);
+    tabsSlide();
   }
+  // the glass lozenge behind the active tab glides (and stretches a little, like a drop) to the tab you tapped
+  let tabsInd=null,tabsIndX=null;
+  function tabsSlide(){
+    if(!tabsEl||tabsEl.hidden)return;
+    if(!tabsInd){tabsInd=el("div","tind");tabsInd.setAttribute("aria-hidden","true");tabsEl.prepend(tabsInd);}
+    const a=tabsEl.querySelector(".tin .on");if(!a){tabsInd.style.opacity="0";return;}
+    const R=tabsEl.getBoundingClientRect(),r=a.getBoundingClientRect();if(!r.width)return;
+    // as wide as the cell, or as the label when the label is wider (large fonts), centred on the tab
+    const tl=a.querySelector(".tl"),lw=tl?Math.max(tl.scrollWidth,tl.getBoundingClientRect().width):0,w=Math.max(r.width-6,lw+16),x=r.left-R.left+(r.width-w)/2;
+    tabsInd.style.width=w+"px";tabsInd.style.opacity="1";
+    const from=tabsIndX,to="translateX("+x+"px)";tabsInd.style.transform=to;
+    if(from!=null&&Math.abs(from-x)>1&&tabsInd.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+      const d=Math.abs(x-from),mid=(from+x)/2;
+      tabsInd.animate([{transform:"translateX("+from+"px) scaleX(1)"},{transform:"translateX("+mid+"px) scaleX("+(1+Math.min(.45,d/w*.22))+") scaleY(.92)",offset:.45},{transform:to+" scaleX(.97)",offset:.8},{transform:to}],
+        {duration:Math.min(620,380+d*.6),easing:"cubic-bezier(.3,.7,.25,1)"});}
+    tabsIndX=x;}
+  addEventListener("resize",()=>{try{tabsIndX=null;tabsSlide();}catch(_){}});
+  // tap: start gliding right away, before the screen changes
+  document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".tabbar .tin a[href]");if(!a||!tabsEl)return;
+    tabsEl.querySelectorAll(".tin a.on").forEach(z=>z.classList.remove("on"));a.classList.add("on");tabsSlide();},true);
   addEventListener("hashchange",()=>{try{tabsUpdate();}catch(_){}});
   {let usOpened=false;const t=setInterval(()=>{if(usOpened){clearInterval(t);return;}if(ready&&fs&&me&&uid){usOpened=true;usNote("open",(location.hash.replace("#","")||"home").split("-")[0]);}},1500);}
   // the back arrow is drawn as an icon; its words stay for screen readers
