@@ -5941,32 +5941,31 @@ const top=el("div","top");
       if(hs&&hs.classList.contains("hsec"))hs.hidden=!homeClassic;}
     if(homeClassic){D.hidden=true;return;}
     D.hidden=false;D.textContent="";const t=todayKey();
-    // 1. needs attention: one short pill per topic (worst level colors the dot); tap = that topic's list
+    const card=(title,count)=>{const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,title));if(count)hd.append(el("span","dcount",String(count)));c.append(hd);return c;};
+    const mrow=(c,lead,label,val,go,cls)=>{const r=el("button","dmrow"+(cls?" "+cls:""));r.type="button";r.append(lead,el("span","dml",label),el("b","dmv",val));r.onclick=go;c.append(r);};
+    // 1. needs attention: the 3 topics that matter most right now (half width)
     {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)&&(ALR[k]||[]).length);
       const rank=k=>{const L=ALR[k];return L.some(a=>a.lvl==="bad")?0:L.some(a=>a.lvl==="warn")?1:2;};
       // red (urgent) first; otherwise by how much the topic matters day to day, not by how many items it has
       ks.sort((a,b)=>(rank(a)===0?0:1)-(rank(b)===0?0:1)||topicPri(a)-topicPri(b));
-      const tot=ks.reduce((n,k)=>n+ALR[k].length,0);
-      const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,"דורש טיפול"),el("span","dcount",tot?String(tot):""));c.append(hd);
+      const tot=ks.reduce((n,k)=>n+ALR[k].length,0),c=card("דורש טיפול",tot);
       if(!ks.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
-      else{const g=el("div","dpills");ks.forEach(k=>{const p=el("button","dpill "+["bad","warn","info"][rank(k)]);p.type="button";
-          p.append(el("i","ddot"),el("span","dpn",RUB[k].n),el("b",null,String(ALR[k].length)));p.onclick=()=>openBell(k);g.append(p);});c.append(g);}
+      else{ks.slice(0,3).forEach(k=>mrow(c,el("i","ddot "+["bad","warn","info"][rank(k)]),RUB[k].n,String(ALR[k].length),()=>openBell(k),rank(k)===0?"bad":""));
+        if(ks.length>3){const m=el("button","dmore","+ עוד "+(ks.length-3)+" נושאים");m.type="button";m.onclick=()=>openBell("home");c.append(m);}}
       D.append(c);}
-    // 2. today
-    {const c=el("div","dcard");const hd=el("div","dhead");hd.append(el("b",null,"היום"));c.append(hd);
-      const row=(ic,title,val,href)=>{const r=el("a","dline");r.href=href||"#";const tx=el("span","dtx1");tx.append(el("b",null,title),el("span",null,val));r.append(el("span","dic",ic),tx);c.append(r);};
-      if(rubOn("sched")||tileShown("sched")){let d=null;try{d=tdData("sched");}catch(_){}
-        row("📅",'לו"ז',d?(d.empty||d.note||(d.n+" אירועים")):'אין לו"ז להיום',"#sched");}
-      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id));
-        if(S.length){const nm=out.slice(0,3).map(s=>cleanName(s.name).split(" ")[0]).join(", ");
-          row("🏠","בחוץ",out.length?out.length+"/"+S.length+" · "+nm+(out.length>3?" +"+(out.length-3):""):"כולם בבסיס","#attend");}}
-      if(rubOn("reqs")){const R=vis(requests),p=R.filter(r=>r.status==="pending").length,o=R.filter(r=>r.status==="approved"&&reqOutNow(r)).length;
-        if(p||o)row("📝",'בקש"צים',[p?p+" ממתינים":"",o?o+" בחוץ":""].filter(Boolean).join(" · "),"#reqs");}
-      if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1).length,late=O.filter(x=>x.due&&x.due<t).length;
-        if(O.length)row("✅","משימות",O.length+" פתוחות"+(u?" · "+u+" דחופות":"")+(late?" · "+late+" באיחור":""),"#tasks");}
-      if(rubOn("verify")){const W=vis(weapons),f=W.filter(w=>openFaults(w).length).length;if(f)row("⚠️","תקלות",f+' פריטי אמל"ח',"#weapons");}
-      try{if(calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));row("🙏","תפילה","שחרית "+P[0][3]+"′ · מנחה "+P[1][3]+"′ · ערבית "+P[2][3]+"′","#sched");}}catch(_){}
-      if(c.children.length>1)D.append(c);}
+    // 2. today: the 3 most useful facts (half width)
+    {const c=card("היום"),L=[];
+      try{const P=unitEv().filter(x=>onDay(x,t)&&x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));
+        if(P.length){const pos=nowPos(P,t),cur=pos.label==="עכשיו"?P[pos.cur]:null,nx=cur?P[pos.cur+1]:pos.label==="בקרוב"?P[0]:null;
+          if(cur)L.push(["📅",cur.title,"עכשיו","#sched"]);else if(nx)L.push(["📅",nx.title,nx.start,"#sched"]);}}catch(_){}
+      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["🏠","בחוץ",out+"/"+S.length,"#attend"]);}
+      if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["📝","ממתינים לאישור",String(p),"#reqs"]);}
+      if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["✅","משימות דחופות",String(u),"#tasks"]);}
+      if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["⚠️",'תקלות אמל"ח',String(f),"#weapons"]);}
+      try{if(L.length<3&&calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));L.push(["🙏","שחרית",P[0][3]+"′","#sched"]);}}catch(_){}
+      L.slice(0,3).forEach(([ic,lab,v,h])=>mrow(c,el("span","dic",ic),lab,v,()=>{location.hash=h.slice(1);}));
+      if(!L.length)c.append(el("div","dok","יום שקט"));
+      D.append(c);}
   }
   /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */
   const TD_C={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--danger)",info:"var(--info)",plum:"var(--plum)",teal:"var(--teal)",sand:"var(--sand)",steel:"var(--steel)",mute:"var(--line-2)"};

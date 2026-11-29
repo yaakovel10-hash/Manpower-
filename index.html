@@ -1614,6 +1614,22 @@ body:not(.hc) #homeTiles>.tile .vring svg{width:100px!important;height:100px!imp
 body:not(.hc) #homeTiles>.tile .vweek svg,body:not(.hc) #homeTiles>.tile .vday svg{width:116px!important;height:74px!important}
 body:not(.hc) #homeTiles>.tile[href="#attend"]{order:-2}
 body:not(.hc) #homeTiles>#homeDash{order:-1;margin:0}
+/* summary: two half-width cards, three lines each */
+body:not(.hc) #homeDash{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:stretch}
+#homeDash .dcard{padding:12px 12px 8px!important;border-radius:20px}
+#homeDash .dhead{margin-bottom:6px}
+#homeDash .dhead b{font-size:19px}
+html:not(.f-mil) #homeDash .dhead b{font-size:15px}
+.dmrow{display:flex;align-items:center;gap:7px;width:100%;min-width:0;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:13.5px;text-align:start;cursor:pointer}
+.dhead+.dmrow{border-top:0}
+.dmrow .ddot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--info)}
+.dmrow .ddot.bad{background:var(--danger)}.dmrow .ddot.warn{background:var(--warn)}
+.dmrow .dic{flex:none;width:18px;font-size:14px;text-align:center}
+.dml{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmv{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.dmrow.bad .dmv{color:var(--danger)}
+#homeDash .dmore{font-size:12.5px;padding:7px 0 4px}
+#homeDash .dok{font-size:13.5px;padding:6px 0}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2688,6 +2704,6 @@ body:not(.hc) #homeTiles>#homeDash{order:-1;margin:0}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=9570188756"></script>
+<script src="app.js?v=678848e27f"></script>
 </body>
 </html>
