@@ -6110,7 +6110,7 @@ const top=el("div","top");
             box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
           (ni>=0?P.slice(ni,ni+(ci>=0?1:2)):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
           c.append(box);}}catch(e){console.warn("run",e);}
-      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["out","בחוץ",out+"/"+S.length,"#attend"]);}
+      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["out","מחוץ לבסיס",out+"/"+S.length,"#attend"]);}
       if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
       if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["alert",'תקלות אמל"ח',String(f),"#weapons"]);}
