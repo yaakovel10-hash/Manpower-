@@ -5450,14 +5450,54 @@ const top=el("div","top");
   var shOpenG=new Set();
   function shGroup(b,t,sub){
     const w=el("div","rsgroup"),h=el("button","rsghead");h.type="button";h.setAttribute("aria-expanded","false");
-    const tx=el("span","rstx");const tb=el("b",null,t),ts=el("span","mini",sub||"");tx.append(tb,ts);h.append(tx,el("span","rschev","›"));
+    const tx=el("span","rstx");const tb=el("b"),ts=el("span","mini",sub||"");{const [ic,tt]=emoSplit(t);if(ic)tb.append(ic);tb.append(tt);}tx.append(tb,ts);h.append(tx,el("span","rschev","›"));
     const body=el("div","rsgbody");body.hidden=!shOpenG.has(t);if(!body.hidden){h.setAttribute("aria-expanded","true");w.classList.add("open");}
     h.onclick=()=>{body.hidden=!body.hidden;h.setAttribute("aria-expanded",String(!body.hidden));w.classList.toggle("open",!body.hidden);if(body.hidden)shOpenG.delete(t);else shOpenG.add(t);};
     w.append(h,body);b.append(w);
     return {body,sub:v=>{ts.textContent=v;}};
   }
-  const shAct=(b,t,f,cls)=>{const x=el("button","rsact"+(cls?" "+cls:""),t);x.type="button";x.onclick=()=>{closeSheet();f();};b.append(x);return x;};
-  const shTog=(b,t,sub,on,f)=>{const l=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,t));if(sub)tx.append(el("span","mini",sub));
+
+  /* ---------- line icons instead of emoji (one stroke style across the app) ---------- */
+  const ICO={
+    cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    out:'<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
+    doc:'<path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
+    check:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+    alert:'<path d="M12 4.2L21 19.5H3z"/><path d="M12 10v4.2M12 17h.01"/>',
+    clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    home:'<path d="M3.5 10.5L12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/>',
+    nav:'<rect x="3.5" y="14" width="17" height="6" rx="2"/><path d="M7.5 17h.01M12 17h.01M16.5 17h.01M6 4h12M6 8h12"/>',
+    grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    type:'<path d="M4 19l5-14h1l5 14M5.8 14h7.4"/><path d="M16 11.5a2.6 2.6 0 0 1 4.5 1.7V19M20.5 15.2c-3 0-4.8.6-4.8 2.1 0 1 .8 1.7 1.9 1.7 1.6 0 2.9-1.2 2.9-3"/>',
+    tool:'<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.6-.6-2.6z"/>',
+    chat:'<path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12z"/>',
+    code:'<path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/>',
+    book:'<path d="M4.5 5.5A2 2 0 0 1 6.5 4H19v14H6.5a2 2 0 0 0-2 2z"/><path d="M4.5 20a2 2 0 0 1 2-2H19v2.5H6.5"/>',
+    undo:'<path d="M8 9H4.5V5.5"/><path d="M4.8 9a8 8 0 1 1-.6 6"/>',
+    inbox:'<path d="M4 13.5l2.5-8h11l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M4 13.5h4.5l1.2 2.2h4.6l1.2-2.2H20"/>',
+    chart:'<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6" width="3" height="11.5" rx="1"/><rect x="15.5" y="13.5" width="3" height="4" rx="1"/>',
+    eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    pack:'<path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><rect x="5" y="8" width="14" height="12.5" rx="3"/><path d="M9 13h6M12 13v3"/>',
+    gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3.3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.2-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 4.6v-.3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.2 2.7h.3a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5.9z"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    edit:'<path d="M15.5 5.5l3 3L9 18H6v-3z"/><path d="M13.5 7.5l3 3"/>',
+    trash:'<path d="M4.5 7h15M10 7V5h4v2M6.5 7l1 12.5h9L17.5 7"/><path d="M10.5 11v5M13.5 11v5"/>',
+    stack:'<path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/>',
+    phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+    globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>',
+    run:'<circle cx="14.5" cy="4.8" r="1.8"/><path d="M9 21l2.5-5 2.5 2V21M7 11.5l3-3.5 4 1 2 3 3 .5M11.5 16l1-5.5"/>',
+    list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
+    users:'<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.3a5.5 5.5 0 0 1 3 5.2"/>',
+    folder:'<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5H10l2 2.2h6.5a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    clip:'<rect x="5.5" y="5" width="13" height="16" rx="2.5"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/>'
+  };
+  const EMO={"📅":"cal","🏠":"home","📝":"doc","✅":"check","⚠️":"alert","⚠":"alert","🙏":"clock","🧭":"nav","🧩":"grid","🔔":"bell","🎨":"type","🧰":"tool","💬":"chat","🛠":"code","📖":"book","↺":"undo","📥":"inbox","📊":"chart","👁":"eye","🎒":"pack","⚙︎":"gear","⚙":"gear","➕":"plus","✏️":"edit","✏":"edit","🗑":"trash","📦":"stack","📱":"phone","🌐":"globe","🏃":"run","👥":"users","🗂":"folder","📋":"clip","📄":"doc"};
+  function icon(n,cls){const x=el("span","ico"+(cls?" "+cls:""));x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[n]||"")+"</svg>";return x;}
+  // "📊 נתוני שימוש" → [icon, "נתוני שימוש"]; text without a known emoji stays as is
+  function emoSplit(t){const m=/^(\S+?)\s+([\s\S]+)$/.exec(String(t||""));if(m){const k=EMO[m[1]]||EMO[m[1].replace(/️/g,"")];if(k)return [icon(k),m[2]];}return [null,String(t||"")];}
+  const shAct=(b,t,f,cls)=>{const [ic,tt]=emoSplit(t),x=el("button","rsact"+(cls?" "+cls:""));if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();f();};b.append(x);return x;};
+  const shTog=(b,t,sub,on,f)=>{const l=el("label","rstog");const tx=el("span","rstx");{const [ic,tt]=emoSplit(t),bb=el("b");if(ic)bb.append(ic);bb.append(tt);tx.append(bb);}if(sub)tx.append(el("span","mini",sub));
     const c=document.createElement("input");c.type="checkbox";c.setAttribute("switch","");c.checked=on;c.onchange=()=>f(c.checked);l.append(tx,c);b.append(l);};
 
   // same name, but something stops the automatic merge (two personal numbers, or a one-word name): the commander decides
@@ -5623,7 +5663,7 @@ const top=el("div","top");
     document.body.classList.toggle("asuser-on",previewing());
     if(!previewing()){if(b)b.remove();return;}
     if(!b){b=el("button","asuser");b.id="asUserBar";b.type="button";b.onclick=()=>setAsUser(false);document.body.append(b);}
-    b.textContent="";b.append(el("span",null,"👁 כך רואה את האפליקציה מפקד רגיל"),el("b",null,"יציאה"));}
+    b.textContent="";{const sp=el("span");sp.append(icon("eye"),"כך רואה את האפליקציה מפקד רגיל");b.append(sp,el("b",null,"יציאה"));}}
 
   /* ---------- usage: each commander's phone counts its own opens, screens and hours (one small record per user per day) ---------- */
   const US={opens:0,views:{},hours:{},t:null,hid:0};
@@ -5875,7 +5915,7 @@ const top=el("div","top");
     const F=[...new Set((e.f||[]).map(k=>AL_F[k]).filter(Boolean))];
     return "עדכן "+what+lab+(F.length?" ("+F.slice(0,4).join(", ")+")":"")+(e.n>1?" · "+e.n+" שינויים":"");
   }
-  const AL_ICON={add:"➕",edit:"✏️",del:"🗑",batch:"📦"};
+  const AL_ICON={add:"plus",edit:"edit",del:"trash",batch:"stack"};
   let stLog=null,stLogErr="",stLogLoading=false;
   async function stLoadLog(){
     if(stLog||stLogLoading)return;stLogLoading=true;
@@ -5886,7 +5926,7 @@ const top=el("div","top");
   function alRows(box,L,showName){
     let lastDay="";
     L.forEach(e=>{const d=new Date(e.at),k=key(d);if(k!==lastDay){lastDay=k;box.append(el("div","alday",k===todayKey()?"היום":fmtG(k)));}
-      const r=el("div","alrow al-"+e.op);r.append(el("span","alic",AL_ICON[e.op]||"•"));
+      const r=el("div","alrow al-"+e.op);r.append(icon(AL_ICON[e.op]||"list","alic"));
       const t=el("div","altx");if(showName)t.append(el("b",null,e.name||"?"));t.append(el("span",null,alText(e)));
       r.append(t,el("span","alt",pad2(d.getHours())+":"+pad2(d.getMinutes())));box.append(r);});
   }
@@ -5957,13 +5997,13 @@ const top=el("div","top");
     {const c=card("היום"),L=[];
       try{const P=unitEv().filter(x=>onDay(x,t)&&x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));
         if(P.length){const pos=nowPos(P,t),cur=pos.label==="עכשיו"?P[pos.cur]:null,nx=cur?P[pos.cur+1]:pos.label==="בקרוב"?P[0]:null;
-          if(cur)L.push(["📅",cur.title,"עכשיו","#sched"]);else if(nx)L.push(["📅",nx.title,nx.start,"#sched"]);}}catch(_){}
-      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["🏠","בחוץ",out+"/"+S.length,"#attend"]);}
-      if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["📝","ממתינים לאישור",String(p),"#reqs"]);}
-      if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["✅","משימות דחופות",String(u),"#tasks"]);}
-      if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["⚠️",'תקלות אמל"ח',String(f),"#weapons"]);}
-      try{if(L.length<3&&calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));L.push(["🙏","שחרית",P[0][3]+"′","#sched"]);}}catch(_){}
-      L.slice(0,3).forEach(([ic,lab,v,h])=>mrow(c,el("span","dic",ic),lab,v,()=>{location.hash=h.slice(1);}));
+          if(cur)L.push(["cal",cur.title,"עכשיו","#sched"]);else if(nx)L.push(["cal",nx.title,nx.start,"#sched"]);}}catch(_){}
+      {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["out","בחוץ",out+"/"+S.length,"#attend"]);}
+      if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
+      if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
+      if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["alert",'תקלות אמל"ח',String(f),"#weapons"]);}
+      try{if(L.length<3&&calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));L.push(["clock","שחרית",P[0][3]+"′","#sched"]);}}catch(_){}
+      L.slice(0,3).forEach(([ic,lab,v,h])=>mrow(c,icon(ic,"dic"),lab,v,()=>{location.hash=h.slice(1);}));
       if(!L.length)c.append(el("div","dok","יום שקט"));
       D.append(c);}
   }
@@ -6034,21 +6074,23 @@ const top=el("div","top");
   function vzRing(segs,center,sub,empty){
     const C=2*Math.PI*40,tot=segs.reduce((a,[n])=>a+n,0);let p='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" style="stroke:var(--line)" stroke-width="11"/>';
     if(tot&&!empty){const gap=segs.length>1?2.6:0;let at=0;
-      segs.forEach(([n,c])=>{const len=Math.max(n/tot*C-gap,0.8);p+='<circle cx="50" cy="50" r="40" fill="none" stroke-width="11" style="stroke:'+(TD_C[c]||c)+'" stroke-dasharray="'+len.toFixed(2)+" "+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-at).toFixed(2)+'" transform="rotate(-90 50 50)"/>';at+=n/tot*C;});}
+      segs.forEach(([n,c])=>{const len=Math.max(n/tot*C-gap,0.8),fin=len.toFixed(2)+" "+(C-len).toFixed(2),st=vzAnim?" 0 "+C.toFixed(2):fin;
+        p+='<circle cx="50" cy="50" r="40" fill="none" stroke-width="11" style="stroke:'+(TD_C[c]||c)+'" stroke-dasharray="'+(vzAnim?"0 "+C.toFixed(2):fin)+'" stroke-dashoffset="'+(-at).toFixed(2)+'" transform="rotate(-90 50 50)">'
+          +(vzAnim?'<animate attributeName="stroke-dasharray" values="0 '+C.toFixed(2)+";"+fin+'" dur="'+(0.25+0.75*n/tot).toFixed(2)+'s" begin="'+(0.15+0.9*at/C).toFixed(2)+'s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".25 .8 .25 1"/>':"")+'</circle>';at+=n/tot*C;});}
     p+="</svg>";
-    const w=el("div","vz vring");w.innerHTML=p;const cn=el("div","vcen");
+    const w=el("div","vz vring"+(vzAnim?" anim":""));w.innerHTML=p;const cn=el("div","vcen");
     if(empty){cn.append(el("b","vok","✓"));}else{cn.append(el("b",null,center));if(sub)cn.append(el("span",null,sub));}
     w.append(cn);return w;}
   function vzWeek(rows,note){ // rows: [{d:Date,a:n,b:n}] today first; drawn right to left
     const max=Math.max(1,...rows.map(r=>r.a+(r.b||0))),H=46,base=56;let p='<svg viewBox="0 0 116 74" aria-hidden="true">';
     p+='<line x1="0" x2="116" y1="'+(base+.5)+'" y2="'+(base+.5)+'" style="stroke:var(--line)" stroke-width="1"/>';
     rows.forEach((r,i)=>{const x=116-(i+1)*16.4+3,ha=r.a/max*H,hb=(r.b||0)/max*H,tot=r.a+(r.b||0);
-      if(ha>0)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-ha).toFixed(1)+'" width="11" height="'+ha.toFixed(1)+'" rx="2.5" style="fill:var(--info)"/>';
-      if(hb>0)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-ha-hb-(ha>0?1.5:0)).toFixed(1)+'" width="11" height="'+hb.toFixed(1)+'" rx="2.5" style="fill:var(--warn)"/>';
+      if(ha>0)p+='<rect class="vb" x="'+x.toFixed(1)+'" y="'+(base-ha).toFixed(1)+'" width="11" height="'+ha.toFixed(1)+'" rx="2.5" style="fill:var(--info);--i:'+i+'"/>';
+      if(hb>0)p+='<rect class="vb" x="'+x.toFixed(1)+'" y="'+(base-ha-hb-(ha>0?1.5:0)).toFixed(1)+'" width="11" height="'+hb.toFixed(1)+'" rx="2.5" style="fill:var(--warn);--i:'+(i+1)+'"/>';
       if(!tot)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-2)+'" width="11" height="2" rx="1" style="fill:var(--line-2)"/>';
-      if(tot)p+='<text x="'+(x+5.5).toFixed(1)+'" y="'+(base-ha-hb-(ha&&hb?1.5:0)-3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--fg)">'+tot+'</text>';
+      if(tot)p+='<text class="vt" style="--i:'+i+'" x="'+(x+5.5).toFixed(1)+'" y="'+(base-ha-hb-(ha&&hb?1.5:0)-3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--fg)">'+tot+'</text>';
       p+='<text x="'+(x+5.5).toFixed(1)+'" y="70" text-anchor="middle" font-size="9.5" style="fill:'+(i?"var(--muted)":"var(--fg)")+'" font-weight="'+(i?400:700)+'">'+(i?HEB_D[r.d.getDay()]:"היום")+'</text>';});
-    p+="</svg>";const w=el("div","vz vweek");w.innerHTML=p;return w;}
+    p+="</svg>";const w=el("div","vz vweek"+(vzAnim?" anim":""));w.innerHTML=p;return w;}
   function vzDay(P){ // today's pasted schedule on a 06–23 strip, now marked
     const m=s=>{const [h,mm]=String(s||"").split(":").map(Number);return (h||0)*60+(mm||0);},A=360,B=1380,X=v=>4+Math.max(0,Math.min(1,(v-A)/(B-A)))*108;
     const now=new Date(),nm=now.getHours()*60+now.getMinutes(),lanes=[0,0,0];let p='<svg viewBox="0 0 116 74" aria-hidden="true">';
@@ -6056,10 +6098,15 @@ const top=el("div","top");
     const E=P.map((e,i)=>{const s0=m(e.start),nx=P[i+1],e0=e.end?m(e.end):nx&&m(nx.start)>s0?Math.min(m(nx.start),s0+120):s0+30;
       let L=lanes.findIndex(v=>v<=s0);if(L<0)L=lanes.indexOf(Math.min(...lanes));lanes[L]=e0;return {s0,e0,L};});
     const used=Math.max(...E.map(x=>x.L))+1,hh=used===1?22:used===2?18:13,top=used===1?18:used===2?10:6,step=hh+3;
-    E.forEach(({s0,e0,L})=>{const x1=X(s0),x2=Math.max(X(e0),x1+3),past=e0<=nm,curE=s0<=nm&&nm<e0;
-      p+='<rect x="'+x1.toFixed(1)+'" y="'+(top+L*step)+'" width="'+(x2-x1-1).toFixed(1)+'" height="'+hh+'" rx="3" style="fill:'+(curE?"var(--plum)":past?"var(--line-2)":"var(--info)")+'"/>';});
+    E.forEach(({s0,e0,L},bi)=>{const x1=X(s0),x2=Math.max(X(e0),x1+3),past=e0<=nm,curE=s0<=nm&&nm<e0;
+      p+='<rect class="vk" x="'+x1.toFixed(1)+'" y="'+(top+L*step)+'" width="'+(x2-x1-1).toFixed(1)+'" height="'+hh+'" rx="3" style="fill:'+(curE?"var(--plum)":past?"var(--line-2)":"var(--info)")+';--i:'+bi+'"/>';});
     if(nm>=A&&nm<=B){const x=X(nm);p+='<line x1="'+x+'" x2="'+x+'" y1="2" y2="58" style="stroke:var(--fg)" stroke-width="1.6"/><circle cx="'+x+'" cy="2.5" r="2.5" style="fill:var(--fg)"/>';}
-    p+="</svg>";const w=el("div","vz vday");w.innerHTML=p;return w;}
+    p+="</svg>";const w=el("div","vz vday"+(vzAnim?" anim":""));w.innerHTML=p;return w;}
+  // the opening animation runs once per app open (and never with "reduce motion")
+  var vzAnim=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),vzAnimT=null;
+  function countUp(node,txt){const m=/^(\d+)(.*)$/.exec(txt);if(!m)return;const to=+m[1],suf=m[2];if(to<2)return;
+    const t0=performance.now(),D=750,f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue=Math.round(to*e)+suf;if(p<1)requestAnimationFrame(f);};
+    if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue="0"+suf;requestAnimationFrame(f);}
   function tdViz(k,d){
     const t=todayKey(),T0=new Date();
     if(k==="absent"||k==="reqs"){const rows=[];
@@ -6082,7 +6129,7 @@ const top=el("div","top");
     if(!d)d={empty:(t.querySelector(".c")||{}).textContent||"",lab:""};
     // text on one side (number, legend, note), the picture on the other
     const tx=el("div","tdtxt");
-    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));tx.append(r);
+    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(vzAnim&&!d.empty)countUp(big,String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));tx.append(r);
     const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0);
     const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});tx.append(st);
     const lg=el("div","tdg");
@@ -6109,6 +6156,7 @@ const top=el("div","top");
         t.classList.toggle("tdempty",k!=="attend"&&!!t.querySelector(".tdok"));});
       {const E=[...document.querySelectorAll("#homeTiles > .tile.tdempty")].filter(t=>!t.hidden).map(t=>(t.querySelector(".t")||{}).textContent).filter(Boolean),x=$("tdEmptyNote");
         if(x){x.hidden=!E.length;x.textContent=E.length?"בלי נתונים כרגע: "+E.join(" · "):"";}}
+      if(vzAnim&&!vzAnimT&&document.querySelector("#homeTiles .vz")){document.body.classList.add("homeintro");vzAnimT=setTimeout(()=>{vzAnim=false;document.body.classList.remove("homeintro");},1800);}
       try{saveHomeSnap();}catch(_){}});
   }
   /* bottom bar: home plus the rubrics each commander picks (up to 4), in the order they pick */
@@ -6131,7 +6179,7 @@ const top=el("div","top");
   function openMore(){
     const b=sheet("כל הרובריקות");navPicker(b,"more");
     const ex=el("div","moreex");
-    const lk=(t,f)=>{const x=el("button","morex",t);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
+    const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
     lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך",()=>window.open("guide.html","_blank"));
     b.append(ex);
   }
