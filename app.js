@@ -541,6 +541,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     return true;
   }
   // brigade by number or name. Armored: 7, 188, 401, 460 (or a name with שריון/ברק/בני אור/סער/עקבות). Golani 1, Givati 84.
+  const homeBrigade=()=>{const cv=curView();let u=cv&&cv!=="*"?unitById(cv):null;if(!u)u=myUnit();return u?brigadeType(u.path&&u.path.b):"";};
   function brigadeType(b){const v=String(b||"").replace(/["'׳״]/g,"").trim();
     if(/^(1|84)$/.test(v)||/גולני|גבעתי/.test(v))return "inf";
     if(/^(7|188|401|460)$/.test(v)||/שריון|ברק|בני אור|סער מגולן|עקבות הברזל|געש/.test(v))return "armor";
@@ -4486,13 +4487,14 @@ const top=el("div","top");
     const d=JSON.parse(JSON.stringify(Object.assign({front:null,cols:null,at:0},doc||{},{id:obId()})));
     if(!d.front||!Array.isArray(d.front.groups))d.front={groups:[{id:newId(),title:"חוליית פיקוד",ids:[]},{id:newId(),title:"כיתה א'",ids:[]},{id:newId(),title:"כיתה ב'",ids:[]},{id:newId(),title:"כיתה ג'",ids:[]}]};
     if(!d.cols)d.cols={mode:"regular",right:[],left:[]};
+    if(!Array.isArray(d.crews))d.crews=[1,2,3].map(i=>({id:"t"+i,name:"טנק "+i,s:{}})); // fixed ids: a rebuilt default copy still matches what is on screen
     obLocal=d;return d;
   }
   function obSave(){
     obDirty=true;if(obLocal)obLocal.at=Date.now();
     clearTimeout(obSaveT);obSaveT=setTimeout(async()=>{
       const d=obLocal;if(!d){obDirty=false;return;}const unit=writeUnit();if(!unit){obDirty=false;return showErr("obErr","בחרו מסגרת מוצגת.");}
-      await write("events/"+d.id,{kind:"orbat",soldierId:"",unit,date:"",front:d.front,cols:d.cols,at:d.at,by:uid},"obErr");
+      await write("events/"+d.id,{kind:"orbat",soldierId:"",unit,date:"",front:d.front,cols:d.cols,crews:d.crews||[],at:d.at,by:uid},"obErr");
       obDirty=false;
     },350);
   }
@@ -4527,9 +4529,66 @@ const top=el("div","top");
     else if(t.pool){obPull(d,a.sid);}
     haptic(false);if(obTab==="cols")obRenumber(d);obSave();renderOrbat();
   }
+  /* ---------- armor: a tank with four seats (מפקד, תותחן, טען, נהג) per crew ---------- */
+  const CREW_SEATS=[["cmd","מפקד"],["gun","תותחן"],["ldr","טען"],["drv","נהג"]];
+  // seat positions on the drawing (tank seen from above, front up): driver front, turret behind it
+  const SEAT_POS={drv:[33,17],gun:[70,45],cmd:[70,69],ldr:[30,57]};
+  const TANK_TOP='<svg viewBox="0 0 300 330" aria-hidden="true"><g fill="none" stroke-linejoin="round">'
+    +'<rect x="38" y="40" width="34" height="262" rx="12" style="fill:var(--surface-2);stroke:var(--line-2)" stroke-width="2"/>'
+    +'<rect x="228" y="40" width="34" height="262" rx="12" style="fill:var(--surface-2);stroke:var(--line-2)" stroke-width="2"/>'
+    +[0,1,2,3,4,5,6,7,8,9,10].map(i=>'<path d="M40 '+(54+i*23)+'h30M230 '+(54+i*23)+'h30" style="stroke:var(--line)" stroke-width="2"/>').join("")
+    +'<path d="M78 70 L96 30 H204 L222 70 V296 H78 Z" style="fill:color-mix(in srgb,var(--accent) 9%,var(--surface));stroke:var(--accent)" stroke-width="2.2"/>'
+    +'<rect x="140" y="-6" width="20" height="150" rx="6" style="fill:color-mix(in srgb,var(--accent) 16%,var(--surface));stroke:var(--accent)" stroke-width="2"/>'
+    +'<path d="M104 128 Q150 96 196 128 L208 236 Q150 262 92 236 Z" style="fill:color-mix(in srgb,var(--accent) 14%,var(--surface));stroke:var(--accent)" stroke-width="2.2"/>'
+    +'<path d="M120 268h60M120 282h60" style="stroke:var(--line-2)" stroke-width="2"/>'
+    +'</g></svg>';
+  const obArmor=()=>{const cv=curView();let u=cv&&cv!=="*"?unitById(cv):null;if(!u)u=myUnit();return !!u&&brigadeType(u.path&&u.path.b)==="armor";};
+  function crewWhere(d,sid){for(const c of d.crews)for(const [k,n] of CREW_SEATS)if(c.s[k]===sid)return {c,k,n};return null;}
+  function renderCrews(){
+    const d=obData(),box=$("obCrewList"),P=obPeople(),byId=new Map(P.map(s=>[s.id,s]));
+    if(box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
+    box.textContent="";
+    d.crews.forEach((c,ci)=>{
+      const card=el("div","crewcard"),hd=el("div","crewhd");
+      const nm=el("input");nm.value=c.name||"";nm.maxLength=24;nm.setAttribute("aria-label","שם הטנק");nm.placeholder="טנק "+(ci+1);
+      nm.onchange=()=>{c.name=nm.value.trim()||("טנק "+(ci+1));obSave();};nm.onkeydown=e=>{if(e.key==="Enter")nm.blur();};
+      const full=CREW_SEATS.filter(([k])=>c.s[k]&&byId.has(c.s[k])).length;
+      const x=el("button","crewx","✕");x.type="button";x.setAttribute("aria-label","מחיקת הטנק");
+      x.onclick=()=>{if(full&&!confirmTap(x,"למחוק?"))return;d.crews.splice(ci,1);obSave();renderCrews();};
+      hd.append(nm,el("span","crewn",full+"/4"),x);card.append(hd);
+      const tb=el("div","tankbox");tb.innerHTML=TANK_TOP;
+      CREW_SEATS.forEach(([k,n])=>{const sid=c.s[k],s=sid&&byId.get(sid),b=el("button","seat"+(s?"":" empty"));b.type="button";
+        const [x0,y0]=SEAT_POS[k];b.style.left=x0+"%";b.style.top=y0+"%";
+        b.append(el("span","seatr",n),el("span","sn",s?cleanName(s.name):"+ שיבוץ"));
+        b.onclick=()=>crewPick(c.id,k,n);tb.append(b);});
+      card.append(tb);box.append(card);});
+    if(!d.crews.length)box.append(el("div","empty","אין טנקים. לוחצים \"הוספת טנק\"."));
+  }
+  // a destructive tap needs a second tap within 3 seconds
+  function confirmTap(b,txt){if(b.dataset.armed){delete b.dataset.armed;return true;}b.dataset.armed="1";const o=b.textContent;b.textContent=txt;setTimeout(()=>{delete b.dataset.armed;b.textContent=o;},3000);return false;}
+  function crewPick(cid,k,n){
+    const d=obData(),c=d.crews.find(x=>x.id===cid);if(!c)return;
+    const P=obPeople(),b=sheet((c.name||"טנק")+" · "+n),w=el("div","crewpick");
+    const put=sid=>{const d=obData(),c=d.crews.find(x=>x.id===cid);if(!c)return;d.crews.forEach(x=>CREW_SEATS.forEach(([kk])=>{if(x.s[kk]===sid)delete x.s[kk];}));if(sid)c.s[k]=sid;else delete c.s[k];
+      haptic(true);obSave();closeSheet();renderCrews();};
+    if(c.s[k]){const e0=el("button",null,"ריקון המקום");e0.type="button";e0.onclick=()=>put(null);w.append(e0);}
+    const free=P.filter(s=>!crewWhere(d,s.id)),busy=P.filter(s=>crewWhere(d,s.id));
+    free.concat(busy).forEach(s=>{const wh=crewWhere(d,s.id),x=el("button",s.id===c.s[k]?"cur":"");x.type="button";
+      x.append(cleanName(s.name),el("span",null,wh?(wh.c.name+" · "+wh.n):(s.pakal||"")));x.onclick=()=>put(s.id);w.append(x);});
+    if(!P.length)w.append(el("div","mini","אין חיילים במסגרת המוצגת."));
+    b.append(w);
+  }
+  $("obCrewAdd").onclick=()=>{const d=obData();d.crews.push({id:newId(),name:"טנק "+(d.crews.length+1),s:{}});obSave();renderCrews();
+    setTimeout(()=>{const l=$("obCrewList").lastElementChild;if(l)l.scrollIntoView({behavior:"smooth",block:"center"});},50);};
+  $("obCrewWa").onclick=()=>{const d=obData(),byId=new Map(vis(soldiers).map(s=>[s.id,s]));
+    const t=d.crews.map(c=>"*"+(c.name||"טנק")+"*\n"+CREW_SEATS.map(([k,n])=>n+": "+(c.s[k]&&byId.get(c.s[k])?cleanName(byId.get(c.s[k]).name):"—")).join("\n")).join("\n\n");
+    sendWA("*צוותי טנקים* · "+(viewName()||"")+"\n\n"+t);};
   function renderOrbat(){
-    {const P=vis(soldiers),n=P.filter(s=>s.iron).length;$("cntOb").textContent=P.length?n+"/"+P.length+" ממוספרים":"—";}
+    {const P=vis(soldiers);if(obArmor()){const d=obData(),n=d.crews.reduce((a,c)=>a+CREW_SEATS.filter(([k])=>c.s[k]&&P.some(s=>s.id===c.s[k])).length,0);$("cntOb").textContent=d.crews.length?n+"/"+d.crews.length*4+" בצוותים":"—";}
+     else{const n=P.filter(s=>s.iron).length;$("cntOb").textContent=P.length?n+"/"+P.length+" ממוספרים":"—";}}
     if($("v-orbat").hidden)return;
+    {const ar=obArmor();$("obTabs").hidden=ar;$("obCrew").hidden=!ar;
+      if(ar){["obIron","obFront","obCols","obPoolWrap","obWa","obImg"].forEach(id=>{if($(id))$(id).hidden=true;});renderCrews();return;}}
     document.querySelectorAll("#obTabs button").forEach(b=>{const on=b.dataset.t===obTab;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));});
     $("obWa").hidden=obTab!=="cols";$("obImg").hidden=obTab!=="cols";
     $("obIron").hidden=obTab!=="iron";$("obFront").hidden=obTab!=="front";$("obCols").hidden=obTab!=="cols";
@@ -6075,6 +6134,9 @@ const top=el("div","top");
     if(k==="nmr"||k==="veh"||k==="tank"){const L=kindEv(k);if(!L.length)return {empty:k==="veh"?"אין רכבים":k==="tank"?"אין טנקים":"אין כלים",lab:"תקינים"};
       const f=L.filter(x=>openFaults(x).length).length,nf=L.reduce((s,x)=>s+openFaults(x).length,0);
       return {n:L.length-f,of:L.length,lab:"תקינים",segs:[[L.length-f,"ok","תקין"],[f,"bad","עם תקלה"]],note:nf?pl(nf,"תקלה פתוחה","תקלות פתוחות"):"אין תקלות פתוחות"};}
+    if(k==="orbat"&&obArmor()){const d=obData(),P=vis(soldiers),seats=d.crews.length*4,n=d.crews.reduce((a,c)=>a+CREW_SEATS.filter(([kk])=>c.s[kk]&&P.some(s=>s.id===c.s[kk])).length,0);
+      if(!d.crews.length)return {empty:"אין טנקים",lab:"משובצים"};
+      return {n,of:seats,lab:"משובצים בצוותים",segs:[[n,"ok","משובץ"],[seats-n,"mute","מקום פנוי"]],note:d.crews.length+" טנקים"};}
     if(k==="orbat"){const P=vis(soldiers);if(!P.length)return {empty:"אין חיילים עדיין",lab:"ממוספרים"};const n=P.filter(s=>s.iron).length;
       return {n,of:P.length,lab:"ממוספרים",segs:[[n,"ok","ממוספר"],[P.length-n,"mute","עוד לא"]]};}
     if(k==="fit"){const E=fitEv();if(!E.length)return {empty:"אין מדידות",lab:"נמדדו"};
@@ -6188,7 +6250,8 @@ const top=el("div","top");
       if(homeClassic){document.querySelectorAll("#homeTiles > .tile").forEach(t=>{t.style.order="";});document.querySelectorAll("#homeTiles .td").forEach(d=>d.remove());document.querySelectorAll("#homeTiles .hasd").forEach(t=>t.classList.remove("hasd"));try{renderBoard();}catch(_){}try{saveHomeSnap();}catch(_){}return;}
       document.querySelectorAll("#homeTiles > .tile").forEach(t=>{if(t.hidden)return;const k=(t.getAttribute("href")||"").slice(1);tdDraw(t,k);
         // a card with nothing to show steps aside (it's still under "עוד")
-        t.classList.toggle("tdempty",k!=="attend"&&(!!t.querySelector(".tdok")||!t.querySelector(":scope > .td")));
+        {const bt=homeBrigade(),core=k==="attend"||(k==="tank"&&bt==="armor")||(k==="nmr"&&bt==="inf");
+          t.classList.toggle("tdempty",!core&&(!!t.querySelector(".tdok")||!t.querySelector(":scope > .td")));}
         // most relevant first: topics with something open, by importance; then the rest by importance
         if(k!=="attend"){const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;t.style.order=String((n?0:100)+topicPri(k));}});
       {const E=[...document.querySelectorAll("#homeTiles > .tile.tdempty")].filter(t=>!t.hidden).map(t=>(t.querySelector(".t")||{}).textContent).filter(Boolean),x=$("tdEmptyNote");

@@ -1657,6 +1657,25 @@ body:not(.hc) #homeTiles>.tile>.t{text-align:start!important;justify-self:start;
 html.f-mil body:not(.hc) #homeTiles>.tile>.t{font-family:var(--hero);font-size:27px!important;letter-spacing:0;line-height:1!important}
 body:not(.hc) #homeTiles>.tile>svg{width:40px!important;height:40px!important}
 body:not(.hc) #homeTiles>.tile{grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:40px minmax(0,1fr)!important}
+/* armor: tank crews in מבנה וארגון לקרב */
+.crewcard{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:12px 14px 14px;margin:0 0 12px;box-shadow:var(--elev)}
+.crewhd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.crewhd input{flex:1;min-width:0;border:0;background:none;color:var(--fg);font:inherit;font-weight:700;font-size:19px;padding:4px 0}
+html.f-mil .crewhd input{font-family:var(--hero);font-size:26px}
+.crewhd .crewn{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.crewhd .crewx{border:0;background:none;color:var(--muted);font-size:16px;padding:6px;cursor:pointer}
+.tankbox{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:300/330}
+.tankbox svg{position:absolute;inset:0;width:100%;height:100%}
+.seat{position:absolute;transform:translate(-50%,-50%);width:41%;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 6px;border-radius:14px;border:1.5px solid var(--line-2);background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--fg);font:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);text-align:center}
+.seat .seatr{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.02em}
+.seat .sn{font-size:13.5px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat.empty{border-style:dashed}
+.seat.empty .sn{color:var(--muted);font-weight:500}
+.seat:active{transform:translate(-50%,-50%) scale(.97)}
+.crewpick{display:grid;gap:6px}
+.crewpick button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;text-align:start;cursor:pointer}
+.crewpick button span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.crewpick button.cur{border-color:var(--accent)}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2001,6 +2020,12 @@ body:not(.hc) #homeTiles>.tile{grid-template-columns:40px minmax(0,1fr)!importan
       <button type="button" role="tab" data-t="cols">2 טורים</button>
     </div>
     <p class="err" id="obErr" hidden></p>
+
+    <div id="obCrew" hidden>
+      <p class="mini">לוחצים על מקום בטנק ובוחרים מי יושב בו. מי שכבר משובץ במקום אחר עובר לכאן.</p>
+      <div id="obCrewList"></div>
+      <div class="row2"><button class="primary" type="button" id="obCrewAdd">+ הוספת טנק</button><button class="ghost" type="button" id="obCrewWa">שליחה בוואטסאפ</button></div>
+    </div>
 
     <div id="obIron" hidden>
       <p class="mini">לכל אחד מספר ברזל ייחודי, ופק"ל. לוחצים על המספר או על הפק"ל כדי לשנות.</p>
@@ -2731,6 +2756,6 @@ body:not(.hc) #homeTiles>.tile{grid-template-columns:40px minmax(0,1fr)!importan
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=e3480c143b"></script>
+<script src="app.js?v=6b12eaa56a"></script>
 </body>
 </html>
