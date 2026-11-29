@@ -1341,7 +1341,9 @@ a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
 .vfacts{margin-bottom:6px}
 .asuser{position:fixed;z-index:47;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
   background:var(--info);color:#fff;border:0;border-radius:999px;padding:7px 8px 7px 14px;font:inherit;font-size:13px;font-weight:600;box-shadow:var(--elev-2);white-space:nowrap;cursor:pointer}
-.asuser b{background:rgba(255,255,255,.22);border-radius:999px;padding:2px 10px}
+.asuser b,.asuser button{background:rgba(255,255,255,.22);border:0;color:inherit;font:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}
+.asuser{gap:6px!important;cursor:default!important}.asuser>span{margin-inline-end:4px;display:flex;align-items:center;gap:5px}
+.asuser .assw{background:#fff;color:var(--info)}
 body.asuser-on .bar{padding-top:46px}
 body.asuser-on .hero{padding-top:40px}
 /* the name always comes first in full; the פק"ל goes after it, or to the next line when there's no room */
@@ -1708,8 +1710,20 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 .trl.tn .trk{color:var(--plum);font-weight:700}.trl.tn .trn{font-weight:700}
 .trl.tp .trn{color:var(--muted)}
 .zrun{padding:10px 12px 10px;margin:0 0 10px;border-radius:14px;background:color-mix(in srgb,var(--plum) 8%,transparent);border:1px solid color-mix(in srgb,var(--plum) 30%,var(--line));cursor:default}
-.drnext.dim{border-top:0;color:var(--muted)}
-.drnext.dim .drt{color:var(--muted);font-weight:500}
+.drnext.dim{border-top:0;color:var(--muted);font-size:12.5px;padding-top:3px}
+.drnext.dim .drt{color:var(--muted);font-weight:400}
+.drnext.dim .drn{color:var(--muted);font-weight:400}
+.trl.tx .trk,.trl.tx .trn{color:var(--muted)}
+/* Google Calendar sync (לו"ז) */
+.gcal{margin:8px 0 12px}
+.gcalbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.gcalbtn .ico{width:19px;height:19px;color:var(--info)}
+.gcalbtn.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
+.gcalbtn.on .ico{color:var(--ok)}
+.gcalbtn:disabled{opacity:.6}
+.gcalst{font-size:12px;color:var(--muted);margin:5px 4px 0;line-height:1.45}
+.gcalst:empty{display:none}
+.gcalst.err{color:var(--danger)}
 /* כושר: overview */
 .fdk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
 .fdk>div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px 10px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0}
@@ -1991,6 +2005,7 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
       <button class="ghost" type="button" id="scSetDone">סגירת ההגדרות</button>
     </form>
     <div class="row2"><button class="primary" type="button" id="openSE">+ הוספת אירוע</button><button class="ghost" type="button" id="openSP">📋 הדבקת לו"ז</button></div>
+    <div class="gcal" id="gcalBox"><button class="gcalbtn" type="button" id="gcalBtn">סנכרון ליומן Google</button><div class="gcalst" id="gcalSt"></div></div>
     <form class="add" id="formSP" hidden>
       <label class="f">מדביקים את הלו"ז (שורה לכל אירוע, שעה בהתחלה)<textarea id="spText" rows="8" placeholder="לו&quot;ז למחר:&#10;4:35 - השכמה&#10;6:25 - הזנקה&#10;12:00 - ארוחת צהריים"></textarea></label>
       <label class="f">לאיזה יום<input type="date" id="spDate" required></label>
@@ -2815,6 +2830,6 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=a6f94f5076"></script>
+<script src="app.js?v=d03e5cfa32"></script>
 </body>
 </html>

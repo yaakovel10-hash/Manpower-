@@ -29,7 +29,13 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   const pvMe=m=>asUser&&m&&pvUnitId()?Object.assign({},m,{unitId:pvUnitId(),realUnitId:m.unitId}):m;
-  function setAsUser(v){try{if(v){let cv="";try{cv=curView();}catch(_){}localStorage.setItem("mp-asuser-unit",cv&&cv!=="*"?cv:(me&&me.unitId)||"");}}catch(_){}
+  // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
+  const PV_UP="pv-up:";
+  const pvBase=()=>{try{return localStorage.getItem("mp-asuser-base")||pvUnitId();}catch(_){return "";}};
+  function setAsUser(v,lvl){try{if(v){let base="";try{base=previewing()?pvBase():curView();}catch(_){}
+      if(!base||base==="*")base=(me&&(me.realUnitId||me.unitId))||"";let id=base;
+      if(lvl==="up"){const b=unitById(base);if(b&&b.depth>1){const r=units.find(x=>x.depth===b.depth-1&&sameUpTo(x.path,b.path,x.depth));id=r?r.id:PV_UP+base;}}
+      localStorage.setItem("mp-asuser-unit",id);localStorage.setItem("mp-asuser-base",base);}}catch(_){}
     try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
   let soldiers=[],weapons=[],events=[],requests=[],units=[],tokens={},allMembers=[];
   let me=null,unsubs=[],mgmtUnsubs=[],scopeKey=null,pendingJoin=null;
@@ -83,7 +89,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const memo=f=>{let m=new Map();return v=>{const k=v==null?"":String(v);let r=m.get(k);if(r===undefined){if(m.size>8000)m=new Map();r=f(k);m.set(k,r);}return r;};};
   const normU=memo(v=>String(v||"").replace(/["'׳״`]/g,"").replace(/\s+/g," ").trim());
   const mgr=()=>isAdmin||isMaster;
-  const unitById=id=>units.find(u=>u.id===id);
+  // a company with no unit of its own, made up for the company-commander preview
+  function pvVirtual(id){const b=units.find(u=>u.id===id.slice(PV_UP.length));if(!b||b.depth<2)return null;const d=b.depth-1,p={};LV.slice(0,d).forEach(k=>{if(b.path[k])p[k]=b.path[k];});
+    return {id,path:p,depth:d,open:true,virtual:true};}
+  const unitById=id=>units.find(u=>u.id===id)||(typeof id==="string"&&id.startsWith(PV_UP)?pvVirtual(id):undefined);
   const myUnit=()=>me&&me.unitId?unitById(me.unitId):null;
   const memberOk=()=>{const u=myUnit();return !!u&&u.open===true;};
   const myLen=()=>mgr()?0:(memberOk()?myUnit().depth:-1);
@@ -2923,6 +2932,7 @@ const top=el("div","top");
   $("spText").oninput=()=>{if(spAuto){const d=spDayFrom($("spText").value);if(d)$("spDate").value=d;}spPreview();};
   $("spDate").oninput=()=>{spAuto=false;spPreview();};
   const resetSP=()=>{$("formSP").reset();$("spPre").textContent="";$("spHint").textContent="";$("spRepWrap").hidden=true;showErr("spErr","");$("formSP").hidden=true;$("openSP").hidden=false;$("openSE").hidden=false;};
+  $("gcalBtn").onclick=()=>gcSync(true);
   $("openSP").onclick=()=>{resetSE();spAuto=true;$("formSP").hidden=false;$("openSP").hidden=true;$("openSE").hidden=true;$("spDate").value=scSel;spPreview();$("spText").focus();};
   $("cancelSP").onclick=resetSP;
   $("formSP").onsubmit=async e=>{
@@ -3097,8 +3107,88 @@ const top=el("div","top");
   $("scLoc").onchange=e=>{const v=e.target.value;$("scAddRow").hidden=true;
     if(v!=="gps"){calCfg.loc=v.startsWith("c")?v:Number(v);saveCal();syncCalSet();renderSched();return;}
     getPos(g=>{calCfg.loc="gps";calCfg.gps=g;saveCal();syncCalSet();renderSched();toast("המיקום נשמר");});};
+  /* ---------- Google Calendar: the unit's לו"ז copied into a calendar of its own in the commander's Google account ----------
+     A second Firebase app signs in to Google only to get a Calendar token, so the app's own sign-in is never touched.
+     The token lasts about an hour: while it's valid every change is copied on its own; after that one tap renews it. */
+  const GC_SCOPE="https://www.googleapis.com/auth/calendar.app.created",GC_API="https://www.googleapis.com/calendar/v3";
+  const gcLS={get:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}};
+  let gcBusy=false,gcTimer=0,gcLastSig="";
+  function gcAuth(){if(!window.firebase)return null;let a;try{a=firebase.app("gcal");}catch(_){a=firebase.initializeApp(FIREBASE_CONFIG,"gcal");}return a.auth();}
+  function gcTok(){try{const t=JSON.parse(gcLS.get("mp-gcal-tok")||"null");return t&&t.exp>Date.now()+60000?t.t:null;}catch(_){return null;}}
+  function gcKeep(cred){if(cred&&cred.accessToken){gcLS.set("mp-gcal-tok",JSON.stringify({t:cred.accessToken,exp:Date.now()+55*60000}));gcLS.set("mp-gcal-on","1");return true;}return false;}
+  async function gcLogin(){const a=gcAuth();if(!a)throw new Error("offline");const p=new firebase.auth.GoogleAuthProvider();p.addScope(GC_SCOPE);
+    const em=auth&&auth.currentUser&&auth.currentUser.email;p.setCustomParameters(em?{login_hint:em,prompt:"consent"}:{prompt:"consent"});
+    try{const r=await a.signInWithPopup(p);if(!gcKeep(r.credential))throw new Error("no-token");}
+    catch(e){if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")){gcLS.set("mp-gcal-redir","1");await a.signInWithRedirect(p);return false;}throw e;}
+    return true;}
+  // back from the Google page (when the popup couldn't open)
+  function gcRedirectBack(){if(gcLS.get("mp-gcal-redir")!=="1")return;gcLS.set("mp-gcal-redir",null);const a=gcAuth();if(!a)return;
+    a.getRedirectResult().then(r=>{if(r&&gcKeep(r.credential)){location.hash="sched";setTimeout(()=>gcSync(true),800);}}).catch(e=>{console.warn("gcal redirect",e);gcStatus("err",gcErrText(e));});}
+  async function gcFetch(path,opt={}){const t=gcTok();if(!t)throw Object.assign(new Error("token"),{code:"token"});
+    const r=await fetch(GC_API+path,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+t,"Content-Type":"application/json"},opt.headers||{})}));
+    if(r.status===204)return null;const j=await r.json().catch(()=>({}));
+    if(!r.ok){if(r.status===401)gcLS.set("mp-gcal-tok",null);const e=new Error((j.error&&j.error.message)||("http "+r.status));e.status=r.status;e.reason=j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;throw e;}
+    return j;}
+  function gcErrText(e){const m=String((e&&(e.message||e.code))||e);
+    if(e&&(e.reason==="accessNotConfigured"||/has not been used|is disabled/i.test(m)))return "שירות היומן של Google עוד לא מופעל בפרויקט. מנהל המערכת צריך להפעיל אותו פעם אחת (בהגדרות ← מפתח יש קישור).";
+    if(e&&(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"))return "החיבור ל-Google בוטל.";
+    if(e&&e.code==="token")return "החיבור ל-Google פג. לחצו לסנכרון כדי להתחבר שוב.";
+    if(e&&e.status===403)return "Google לא נתן הרשאה ליומן. נסו שוב, ואשרו את הגישה ליומן.";
+    return "הסנכרון לא הצליח: "+m.slice(0,120);}
+  const gcView=()=>{try{return curView();}catch(_){return "*";}};
+  const gcName=()=>{const v=gcView(),u=v!=="*"&&unitById(v)?unitById(v):myUnit();return 'לו"ז · '+(u?lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path):"המסגרת");};
+  // what goes to Google: the unit's events from a month back to half a year ahead
+  function gcEvents(){const a=key(new Date(Date.now()-30*864e5)),b=key(new Date(Date.now()+183*864e5));
+    return unitEv().filter(x=>x.date&&(x.to||x.date)>=a&&x.date<=b&&x.title).slice(0,600);}
+  const gcHex=s=>[...new TextEncoder().encode(String(s))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const gcNext=k=>{const d=parseKey(k);d.setDate(d.getDate()+1);return key(d);};
+  function gcBody(x){const TZ="Asia/Jerusalem",tm=v=>/^\d{1,2}:\d{2}$/.test(v||"")?v.padStart(5,"0"):"";
+    const s=tm(x.start),e=tm(x.end),to=x.to||x.date,b={summary:String(x.title).slice(0,200),location:x.loc||"",
+      description:[x.note||"",'נוסף מאפליקציית כוח האדם'+(x.addedByName?" · "+x.addedByName:"")].filter(Boolean).join("\n\n"),
+      extendedProperties:{private:{mp:"1"}},reminders:{useDefault:false,overrides:[]}};
+    if(!s||x.allDay){b.start={date:x.date};b.end={date:gcNext(to)};}
+    else{let ed=to,et=e;if(!et){const [h,m]=s.split(":").map(Number);const t=h*60+m+60;et=t>=1440?"23:59":String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
+      if(ed===x.date&&et<=s)ed=gcNext(x.date);b.start={dateTime:x.date+"T"+s+":00",timeZone:TZ};b.end={dateTime:ed+"T"+et+":00",timeZone:TZ};}
+    b.extendedProperties.private.sig=gcHex(JSON.stringify([b.summary,b.location,b.description,b.start,b.end])).slice(0,200);return b;}
+  async function gcCalendar(){const v=gcView(),k="mp-gcal-cal-"+v,name=gcName();let id=gcLS.get(k);
+    if(id){try{await gcFetch("/calendars/"+encodeURIComponent(id));return id;}catch(e){if(e.status!==404&&e.status!==403&&e.status!==410)throw e;id=null;}}
+    // look for one made before (another phone, cleared storage)
+    try{let page="";do{const L=await gcFetch("/users/me/calendarList?maxResults=250"+(page?"&pageToken="+page:""));const f=(L.items||[]).find(c=>c.summary===name&&c.accessRole==="owner");if(f){id=f.id;break;}page=L.nextPageToken||"";}while(page);}catch(e){if(e.status!==403)throw e;}
+    if(!id){const c=await gcFetch("/calendars",{method:"POST",body:JSON.stringify({summary:name,description:'הלו"ז מאפליקציית כוח האדם. מתעדכן מהאפליקציה; שינויים כאן לא חוזרים לאפליקציה.',timeZone:"Asia/Jerusalem"})});id=c.id;
+      try{await gcFetch("/users/me/calendarList/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({colorId:"10"})});}catch(_){}}
+    gcLS.set(k,id);return id;}
+  async function gcSync(manual){
+    if(gcBusy)return;if(!gcTok()){if(manual){try{if(!await gcLogin())return;}catch(e){gcStatus("err",gcErrText(e));return;}}else{gcStatus();return;}}
+    gcBusy=true;gcStatus("busy");
+    try{const cal=await gcCalendar(),E=gcEvents(),want=new Map();E.forEach(x=>want.set("mp"+gcHex(x.id),gcBody(x)));
+      const have=new Map();let page="";
+      do{const L=await gcFetch("/calendars/"+encodeURIComponent(cal)+"/events?maxResults=2500&showDeleted=false&privateExtendedProperty=mp%3D1"+(page?"&pageToken="+page:""));(L.items||[]).forEach(e=>have.set(e.id,e));page=L.nextPageToken||"";}while(page);
+      const jobs=[];let add=0,upd=0,del=0;
+      want.forEach((b,id)=>{const h=have.get(id);if(!h){add++;jobs.push(()=>gcFetch("/calendars/"+encodeURIComponent(cal)+"/events",{method:"POST",body:JSON.stringify(Object.assign({id},b))}).catch(e=>{if(e.status===409)return gcFetch("/calendars/"+encodeURIComponent(cal)+"/events/"+id,{method:"PUT",body:JSON.stringify(b)});throw e;}));}
+        else if(((h.extendedProperties||{}).private||{}).sig!==b.extendedProperties.private.sig){upd++;jobs.push(()=>gcFetch("/calendars/"+encodeURIComponent(cal)+"/events/"+id,{method:"PUT",body:JSON.stringify(b)}));}});
+      const lo=key(new Date(Date.now()-30*864e5));
+      have.forEach((h,id)=>{if(want.has(id))return;const d=(h.start&&(h.start.date||String(h.start.dateTime||"").slice(0,10)))||"";if(d&&d<lo)return;del++;jobs.push(()=>gcFetch("/calendars/"+encodeURIComponent(cal)+"/events/"+id,{method:"DELETE"}).catch(e=>{if(e.status!==404&&e.status!==410)throw e;}));});
+      // a few at a time (Google limits bursts)
+      let i=0;const run=async()=>{while(i<jobs.length){const j=jobs[i++];await j();}};await Promise.all([run(),run(),run(),run()]);
+      gcLS.set("mp-gcal-at",String(Date.now()));gcLS.set("mp-gcal-on","1");gcLastSig=gcSigNow();
+      gcStatus("ok",add+upd+del?"עודכנו "+(add+upd+del)+" אירועים ביומן":"");
+      if(manual)toast(add+upd+del?'הלו"ז סונכרן ליומן Google':"היומן כבר מעודכן");
+    }catch(e){console.warn("gcal",e);gcStatus("err",gcErrText(e));}
+    finally{gcBusy=false;}}
+  const gcSigNow=()=>gcView()+"|"+gcEvents().map(x=>[x.id,x.title,x.date,x.to,x.start,x.end,x.allDay?1:0,x.loc,x.note].join("\u0001")).join("\u0002");
+  // a change in the לו"ז: copy it on its own while the Google sign-in is still valid
+  function gcAuto(){if(gcLS.get("mp-gcal-on")!=="1"||previewing())return;clearTimeout(gcTimer);
+    gcTimer=setTimeout(()=>{if(!gcTok()){gcStatus();return;}const s=gcSigNow();if(s===gcLastSig&&gcLS.get("mp-gcal-at"))return;gcSync(false);},4000);}
+  function gcStatus(st,msg){const b=$("gcalBtn"),t=$("gcalSt");if(!b||!t)return;const on=gcLS.get("mp-gcal-on")==="1",at=+gcLS.get("mp-gcal-at")||0,tok=!!gcTok();
+    b.disabled=st==="busy";b.classList.toggle("on",on&&tok&&st!=="err");
+    b.textContent="";b.append(icon("cal"),st==="busy"?"מסנכרן…":on?(tok?"סנכרון עכשיו ליומן Google":"חיבור מחדש וסנכרון ליומן Google"):"סנכרון ליומן Google");
+    const ago=at?(()=>{const m=Math.round((Date.now()-at)/60000);return m<1?"עכשיו":m<60?"לפני "+m+" ד׳":m<1440?"לפני "+Math.round(m/60)+" ש׳":"ב-"+fmtG(key(new Date(at))).slice(0,-5);})():"";
+    t.className="gcalst"+(st==="err"?" err":"");
+    t.textContent=st==="err"?msg:st==="busy"?"":on?(at?"סונכרן "+ago+". ":"")+(tok?"שינויים בלו\"ז מועתקים ליומן אוטומטית.":"החיבור ל-Google פג (כל שעה). לחיצה אחת מחדשת ומעדכנת את היומן.")+(msg?" "+msg+".":""):
+      'יוצר ביומן Google שלך יומן בשם "'+gcName()+'" ומעתיק אליו את כל האירועים. היומן מתעדכן מהאפליקציה.';}
   function renderSched(){
     if($("v-sched").hidden)return;
+    try{gcStatus();if(gcLS.get("mp-gcal-on")==="1"&&gcTok()&&gcSigNow()!==gcLastSig)gcAuto();}catch(_){}
     const first=new Date(scY,scM,1),last=new Date(scY,scM+1,0);
     $("scG").textContent=GM[scM]+" "+scY;
     const h1=heb(first),h2=heb(last);
@@ -5776,7 +5866,9 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל"),B=g.body;shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));}
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));
+        shAct(B,'👁 תצוגה כמ"פ',()=>setAsUser(true,"up"));
+        shAct(B,"📅 הפעלת שירות היומן של Google (פעם אחת)",()=>{open("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project="+encodeURIComponent(FIREBASE_CONFIG.projectId),"_blank");});}
       stSearchIndex(b,srch);
       return;}
     if(r==="absent"){loadCfg();renderCfg();showErr("abCfgErr","");shSec(b,"סוגי היעדרות ותורנות");moveIn(b,$("abCfg"));}
@@ -5861,8 +5953,12 @@ const top=el("div","top");
   function asUserBanner(){let b=$("asUserBar");
     document.body.classList.toggle("asuser-on",previewing());
     if(!previewing()){if(b)b.remove();return;}
-    if(!b){b=el("button","asuser");b.id="asUserBar";b.type="button";b.onclick=()=>setAsUser(false);document.body.append(b);}
-    b.textContent="";{const sp=el("span"),pu=unitById(pvUnitId());sp.append(icon("eye"),"כך רואה מפקד ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp,el("b",null,"יציאה"));}}
+    if(!b){b=el("div","asuser");b.id="asUserBar";document.body.append(b);}
+    const ROLE={1:'מח"ט',2:'מג"ד',3:'מ"פ',4:'מ"מ',5:'מ"כ'};
+    b.textContent="";{const sp=el("span"),pu=unitById(pvUnitId()),base=unitById(pvBase()),isUp=!!(pu&&base&&pu.depth<base.depth);
+      sp.append(icon("eye"),"כך רואה "+(pu?ROLE[pu.depth]||"מפקד":"מפקד")+" ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp);
+      if(base&&base.depth>1){const sw=el("button","assw",isUp?"כ"+(ROLE[base.depth]||"מפקד"):"כ"+(ROLE[base.depth-1]||"מפקד"));sw.type="button";sw.onclick=()=>setAsUser(true,isUp?"m":"up");b.append(sw);}
+      const x=el("button",null,"יציאה");x.type="button";x.onclick=()=>setAsUser(false);b.append(x);}}
 
   /* ---------- usage: each commander's phone counts its own opens, screens and hours (one small record per user per day) ---------- */
   const US={opens:0,views:{},hours:{},t:null,hid:0};
@@ -6210,7 +6306,7 @@ const top=el("div","top");
             const r1=el("div","drnow");r1.append(el("span","drtag","עכשיו"),el("b",null,P[ci].title));box.append(r1);
             const bar=el("div","drbar"),fill=el("i");fill.style.width=pct.toFixed(1)+"%";bar.append(fill);box.append(bar);
             box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
-          (ni>=0?P.slice(ni,ni+(ci>=0?1:2)):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
+          (ni>=0?P.slice(ni,ni+(ci>=0?1:2)):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":"")+(ci>=0?" dim":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
           c.append(box);}}catch(e){console.warn("run",e);}
       // today's movement: who leaves and who comes back today (requests and absences); otherwise whether attendance was checked
       {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),ids=new Set(S.map(s=>s.id)),d10=v=>String(v||"").slice(0,10);
@@ -6929,7 +7025,7 @@ const top=el("div","top");
       if(++got===4)$("status").textContent=navigator.onLine?"מסונכרן בזמן אמת":"אופליין · מוצגים נתונים שמורים";},e=>{console.warn(col,e);$("status").textContent="שגיאה בטעינת "+label+(e.code==="permission-denied"?" (אין הרשאה)":"")+".";}));
     sub("soldiers",v=>{soldiers=v.sort((a,b)=>(b.at||0)-(a.at||0));soldiersLoaded=true;verS++;},"החיילים");
     sub("weapons",v=>{weapons=v.sort((a,b)=>(b.at||0)-(a.at||0));verW++;},'האמל"ח');
-    sub("events",v=>{events=v;verE++;},"האירועים");
+    sub("events",v=>{events=v;verE++;try{gcalAuto();}catch(_){}},"האירועים");
     sub("requests",v=>{requests=v;verR++;},'הבקש"צים');
   }
   function startMgmt(){
@@ -7055,6 +7151,7 @@ const top=el("div","top");
   fs.enablePersistence({synchronizeTabs:true}).catch(e=>console.warn("offline cache",e&&e.code));
   netUI();
   auth.getRedirectResult().catch(e=>showErr("lErr",authErr(e)));
+  try{gcRedirectBack();}catch(e){console.warn(e);}
   let meUnsub=null,unitsUnsub=null;
   auth.onAuthStateChanged(async u=>{
     fastDone=true;const keep=!!u&&fastUid===u.uid;fastUid=null;fastKeep=keep;
