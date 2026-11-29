@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <script>
 /* the font the user picked in settings; loaded before anything paints */
-(function(){var F={mil:"family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700",clean:"family=Heebo:wght@400;500;600;700;800",plex:"family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700"};
+(function(){var F={mil:"family=Karantina:wght@300;400;700&family=Rubik:wght@300..900",clean:"family=Heebo:wght@100..900",plex:"family=IBM+Plex+Sans+Hebrew:wght@100;200;300;400;500;600;700"};
 var f="mil";try{var v=localStorage.getItem("mp-font");if(F[v])f=v;}catch(e){}
 document.documentElement.classList.add("f-"+f);window.__FONTS=F;
 document.write('<link rel="stylesheet" id="fontcss" href="https://fonts.googleapis.com/css2?'+F[f]+'&display=swap">');})();
@@ -1132,7 +1132,7 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
   --sand:#E0A27E; --steel:#8DBAE0; --plum:#C9A3DC; --teal:#7ACFC8; --olive:#B4CA86; --navy:#A9B6EE;
   --shadow:rgba(0,0,0,.5); --elev:0 0 0 1px rgba(255,255,255,.02); --elev-2:0 16px 40px -12px rgba(0,0,0,.7)}
 
-body{font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+body{font-weight:400;font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
 .wrap{padding-bottom:calc(var(--tabh) + 28px + env(safe-area-inset-bottom,0px))}
 body.notabs .wrap{padding-bottom:40px}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
@@ -1475,6 +1475,10 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 .rssub{font-size:13px;font-weight:600;color:var(--muted);margin:10px 2px 2px}
 .rsgbody>.rssub:first-child{margin-top:2px}
 .rsgbody .rssec{margin-top:10px}
+.fwrow{display:flex;align-items:center;gap:12px;padding:6px 4px}
+.fwrow input[type=range]{flex:1;accent-color:var(--accent);height:28px}
+.fwa{font-size:15px;font-weight:300!important;color:var(--muted)}.fwa.big{font-size:22px;font-weight:900!important;color:var(--fg)}
+.fwout{font-size:13px;color:var(--muted);text-align:center}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2565,6 +2569,18 @@ const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
   {const lc=String.prototype.localeCompare,C={};
    String.prototype.localeCompare=function(b,loc,opt){if(opt||Array.isArray(loc))return lc.call(this,b,loc,opt);const k=loc||"";return (C[k]||(C[k]=new Intl.Collator(loc||undefined))).compare(this,b);};}
   const $=id=>document.getElementById(id);
+  /* font thickness: every font-weight in the app's own styles moves by the same step, so the hierarchy stays */
+  const fwOrig=new WeakMap();
+  function fwApply(step){
+    const kw={normal:400,bold:700};
+    const walk=L=>{for(const r of L){if(r.cssRules&&!(r instanceof CSSStyleRule))walk(r.cssRules);
+      if(!(r instanceof CSSStyleRule))continue;const st=r.style;let o=fwOrig.get(r);
+      if(o===undefined){const v=st.getPropertyValue("font-weight").trim();o=v?(kw[v]||(/^\d+$/.test(v)?+v:null)):null;fwOrig.set(r,o);}
+      if(o==null)continue;st.setProperty("font-weight",String(Math.max(100,Math.min(900,o+step))),st.getPropertyPriority("font-weight"));}};
+    for(const sh of document.styleSheets){let L;try{L=sh.cssRules;}catch(_){continue;}if(L)walk(L);}
+  }
+  let fwStep=0;try{fwStep=+localStorage.getItem("mp-fw")||0;}catch(_){}
+  if(fwStep)fwApply(fwStep);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   let fs=null,auth=null,authUser=null,uid=null,isAdmin=false,isMaster=false,ready=false,editingMe=false;
   // developer only: see the app exactly as a regular commander sees it (this phone only, until switched off)
@@ -7981,6 +7997,12 @@ const top=el("div","top");
             w.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===q));renderTileData();g.sub(fsum());};
           w.append(q);});
         B.append(w);}
+      {B.append(el("div","rssub","עובי הגופן"));const wr=el("div","fwrow"),r=document.createElement("input");r.type="range";r.min="-200";r.max="300";r.step="50";r.value=String(fwStep);r.setAttribute("aria-label","עובי הגופן");
+        const out=el("span","fwout"),lab=v=>v===0?"רגיל":v<0?"דק יותר":"עבה יותר";const sm=el("span","fwa","א"),bg=el("span","fwa big","א");
+        const set=()=>{const v=+r.value;out.textContent=lab(v)+(v?" ("+(v>0?"+":"")+v/50+")":"");};
+        r.oninput=()=>{fwStep=+r.value;fwApply(fwStep);set();try{localStorage.setItem("mp-fw",String(fwStep));}catch(_){}};set();
+        wr.append(sm,r,bg);B.append(wr,out);
+        const rs=el("button","linkbtn","איפוס לרגיל");rs.type="button";rs.onclick=()=>{r.value="0";r.oninput();};out.append(" ",rs);}
       shTog(B,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
         shTog(B,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});}
       {const g=shGroup(b,"🧰 כלים ועזרה","מדריך · שחזור נתונים"),B=g.body;
