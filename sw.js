@@ -1,6 +1,6 @@
 // מעקב כוח אדם – שמירת האפליקציה בטלפון כדי שתיפתח מיד, גם בלי אינטרנט.
 // הנתונים עצמם (חיילים, אמל"ח וכו') נשמרים על ידי Firebase, לא כאן.
-const CACHE = "manpower-v5";
+const CACHE = "manpower-v6";
 const SHELL = [
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const SHELL = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js",
-  "https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700&display=swap"
+  "https://fonts.googleapis.com/css2?family=Karantina:wght@300;400;700&family=Rubik:wght@300..900&display=swap"
 ];
 // קבצים חיצוניים שמותר לשמור: ספריות Firebase, גופנים וקורא ה-PDF
 const CACHEABLE = [
@@ -20,8 +20,23 @@ const CACHEABLE = [
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"
 ];
 
+// the app's code lives in app.js?v=<version>; saving it here at install lets the phone keep it ready-compiled
+async function cacheAppJs(html, c) {
+  for (const name of ["app", "config"]) {
+    const m = new RegExp(name + "\\.js\\?v=[0-9a-z]+").exec(html || "");
+    if (!m) continue;
+    const url = "./" + m[0];
+    if (!(await c.match(url))) { try { await c.add(url); } catch (_) {} }
+    // drop older versions
+    for (const r of await c.keys()) { if (new RegExp("/" + name + "\\.js\\?v=").test(r.url) && !r.url.endsWith(m[0])) await c.delete(r); }
+  }
+}
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await Promise.all(SHELL.map(u => c.add(u).catch(() => null)));
+    const idx = await c.match("./index.html");
+    if (idx) await cacheAppJs(await idx.text(), c);
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -41,6 +56,7 @@ function checkForUpdate() {
       const old = await c.match("./index.html");
       const oldText = old ? await old.text() : null;
       if (oldText === fresh) return;
+      await cacheAppJs(fresh, c); // the new code first, so the new page never opens without it
       await c.put("./index.html", res);
       if (oldText !== null) {
         const list = await self.clients.matchAll({ type: "window" });
@@ -83,6 +99,15 @@ self.addEventListener("fetch", e => {
         return res;
       } catch (_) { return (await caches.match("./")) || Response.error(); }
     })());
+    return;
+  }
+
+  // the app's code: a versioned file never changes, so the saved copy is always right
+  if (sameOrigin && /\/(app|config)\.js$/.test(url.pathname) && url.searchParams.get("v")) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    })));
     return;
   }
 
