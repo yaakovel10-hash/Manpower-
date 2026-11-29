@@ -5732,7 +5732,10 @@ const top=el("div","top");
   {// home: the bell next to the gear, the gear opens the same sheet
     const hb=el("button","pencil bell homebell");hb.type="button";hb.id="homeBell";hb.setAttribute("aria-label","כל ההתראות");hb.innerHTML=BELL_SVG;
     const n=el("span","belln");n.id="homeBellN";n.hidden=true;hb.append(n);hb.onclick=()=>openBell("home");
-    const w=el("div","hometools");$("setBtn").before(w);w.append(hb,$("setBtn"));$("setBtn").onclick=()=>openGear("home");
+    // "?": the getting-started steps, tucked away; a small dot while there's still a step to do
+    const qb=el("button","obhelp");qb.type="button";qb.id="obHelp";qb.hidden=true;qb.setAttribute("aria-label","איך מתחילים");qb.textContent="?";qb.append(el("i","obdot"));
+    qb.onclick=()=>{const b=sheet("איך מתחילים");moveIn(b,$("onboard"));};
+    const w=el("div","hometools");$("setBtn").before(w);w.append(qb,hb,$("setBtn"));$("setBtn").onclick=()=>openGear("home");
     $("heroTools").append(w);
     {const hd=document.querySelector("#v-home header.top");if(hd){hd.classList.add("acct");$("v-home").append(hd);}}
   }
@@ -6745,7 +6748,9 @@ const top=el("div","top");
     const o=$("onboard");if(!o)return;
     let off=false;try{off=localStorage.getItem("mp-ob-off")==="1";}catch(_){}
     const S=vis(soldiers).length,W=vis(weapons).length;
-    o.hidden=off||!soldiersLoaded||(S>0&&W>0)||!(mgr()||(me&&me.unitId));
+    const want=!off&&soldiersLoaded&&!(S>0&&W>0)&&!!(mgr()||(me&&me.unitId));
+    // the steps live behind the "?" at the top; the card itself only shows inside that sheet
+    {const q=$("obHelp");if(q)q.hidden=!want;const inSheet=!!o.closest(".rsheet");if(!inSheet)o.hidden=true;else if(!want)o.hidden=true;}
     {const noU=mgr()&&!units.some(u=>u.open),b1=$("obS1").querySelector("button"),x1=$("obS1").querySelector(".obx");
      x1.firstChild.textContent=noU?"פותחים מסגרת ומוסיפים חיילים":"מוסיפים חיילים";
      b1.textContent=noU?"פתיחת מסגרת":"הוספת חיילים";b1.dataset.ob=noU?"units|openU":"soldiers|openS";}

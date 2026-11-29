@@ -1676,6 +1676,11 @@ html.f-mil .crewhd input{font-family:var(--hero);font-size:26px}
 .crewpick button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;text-align:start;cursor:pointer}
 .crewpick button span{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .crewpick button.cur{border-color:var(--accent)}
+.obhelp{position:relative;align-self:flex-start;margin-top:6px;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line-2);background:none;color:var(--muted);font:inherit;font-weight:700;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.obhelp:active{transform:scale(.94)}
+.obhelp .obdot{position:absolute;top:-2px;left:-2px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.rsbody .onboard{margin:0;border:0;padding:0;background:none;box-shadow:none}
+.rsbody .onboard .obt{display:none}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -1795,7 +1800,7 @@ html.f-mil .crewhd input{font-family:var(--hero);font-size:26px}
       <div class="obs" id="obS1"><span class="obn">1</span><span class="obx"><b>מוסיפים חיילים</b><span class="mini">אחד אחד, או ייבוא מקובץ אקסל / תמונה</span></span><button class="primary" type="button" data-ob="soldiers|openS">הוספת חיילים</button></div>
       <div class="obs" id="obS2"><span class="obn">2</span><span class="obx"><b>מוסיפים אמל"ח</b><span class="mini">נשקים וציוד, ומי חתום על מה</span></span><button class="primary" type="button" data-ob="weapons|openW">הוספת אמל"ח</button></div>
       <div class="obs" id="obS3"><span class="obn">3</span><span class="obx"><b>מזמינים מפקדים</b><span class="mini">שולחים להם את קישור ההצטרפות של המסגרת</span></span><button class="ghost" type="button" data-ob="units|">לקישור ההצטרפות</button></div>
-      <span class="mini">הכרטיס ייעלם לבד אחרי שיהיו חיילים ואמל"ח. <a href="guide.html" target="_blank">📖 מדריך מלא למשתמש</a></span>
+      <span class="mini">סימן השאלה ייעלם לבד אחרי שיהיו חיילים ואמל"ח. <a href="guide.html" target="_blank">📖 מדריך מלא למשתמש</a></span>
     </div>
     <a class="board" id="board" href="#attend" hidden></a>
     <div class="todo" id="todo" hidden></div>
@@ -2756,6 +2761,6 @@ html.f-mil .crewhd input{font-family:var(--hero);font-size:26px}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=6b12eaa56a"></script>
+<script src="app.js?v=0434fcc594"></script>
 </body>
 </html>
