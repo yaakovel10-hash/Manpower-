@@ -28,7 +28,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const prefSrc=()=>previewing()?PV:me;
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
-  const pvMe=m=>asUser&&m&&pvUnitId()?Object.assign({},m,{unitId:pvUnitId()}):m;
+  const pvMe=m=>asUser&&m&&pvUnitId()?Object.assign({},m,{unitId:pvUnitId(),realUnitId:m.unitId}):m;
   function setAsUser(v){try{if(v){let cv="";try{cv=curView();}catch(_){}localStorage.setItem("mp-asuser-unit",cv&&cv!=="*"?cv:(me&&me.unitId)||"");}}catch(_){}
     try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
   let soldiers=[],weapons=[],events=[],requests=[],units=[],tokens={},allMembers=[];
@@ -236,7 +236,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       $("mailForm").hidden=!!pendingJoin;$("iosNote").hidden=!!pendingJoin||!isIOSApp;if(pendingJoin)$("loginSub").textContent="הוזמנת להצטרף. התחברו עם חשבון Google כדי להמשיך.";
       return show(["v-login"]);
     }
-    if(pendingJoin&&!(me&&me.unitId===pendingJoin.id))return openSetup("join");
+    if(pendingJoin&&me&&(me.realUnitId||me.unitId)===pendingJoin.id)clearJoin(); // already in that unit
+    if(pendingJoin&&!(me&&(me.realUnitId||me.unitId)===pendingJoin.id)&&!asUser)return openSetup("join");
     if(editingMe)return show(["v-setup"]);
     if(mgr()&&!me)return openSetup("profile");
     if(!mgr()){
