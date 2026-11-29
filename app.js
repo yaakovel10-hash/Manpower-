@@ -1970,7 +1970,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:$("deSquad").value,phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
     if(dePhotoData)data.photo=dePhotoData;
     const b=$("deSave");b.disabled=true;const ok=await patch("soldiers/"+s.id,data,"deErr");b.disabled=false;
-    if(ok){$("dEditForm").hidden=true;toast("הפרטים נשמרו");}
+    if(ok){if((s.pakal||"")!==data.pakal)try{crewFromPakal(s.id,data.pakal);}catch(_){}$("dEditForm").hidden=true;toast("הפרטים נשמרו");}
   };
   /* status today on the soldier page: in base / on duty / absent, with quick changes */
   function renderStatus(s){
@@ -4566,13 +4566,24 @@ const top=el("div","top");
   }
   // a destructive tap needs a second tap within 3 seconds
   function confirmTap(b,txt){if(b.dataset.armed){delete b.dataset.armed;return true;}b.dataset.armed="1";const o=b.textContent;b.textContent=txt;setTimeout(()=>{delete b.dataset.armed;b.textContent=o;},3000);return false;}
+  // typing a tank role as someone's פק"ל seats him (armor only): his old seat is freed, the first free seat of that role is taken
+  function crewFromPakal(sid,v){if(!obArmor())return;const seat=CREW_SEATS.find(([,n])=>n===v),d=obData(),cur=crewWhere(d,sid);
+    if(cur&&(!seat||cur.k!==seat[0]))delete cur.c.s[cur.k];
+    if(seat&&!(cur&&cur.k===seat[0])){const c=d.crews.find(x=>!x.s[seat[0]]);if(c)c.s[seat[0]]=sid;}
+    obSave();}
   function crewPick(cid,k,n){
     const d=obData(),c=d.crews.find(x=>x.id===cid);if(!c)return;
     const P=obPeople(),b=sheet((c.name||"טנק")+" · "+n),w=el("div","crewpick");
-    const put=sid=>{const d=obData(),c=d.crews.find(x=>x.id===cid);if(!c)return;d.crews.forEach(x=>CREW_SEATS.forEach(([kk])=>{if(x.s[kk]===sid)delete x.s[kk];}));if(sid)c.s[k]=sid;else delete c.s[k];
+    const put=sid=>{const d=obData(),c=d.crews.find(x=>x.id===cid);if(!c)return;
+      // the seat is the soldier's פק"ל: whoever leaves a seat loses that role, whoever sits gets it
+      const prev=c.s[k];
+      if(prev&&prev!==sid){const ps=soldierById(prev);if(ps&&ps.pakal===n){ps.pakal="";patch("soldiers/"+prev,{pakal:""},"obErr");}}
+      d.crews.forEach(x=>CREW_SEATS.forEach(([kk])=>{if(x.s[kk]===sid)delete x.s[kk];}));if(sid)c.s[k]=sid;else delete c.s[k];
+      if(sid){const ns=soldierById(sid);if(ns&&ns.pakal!==n){ns.pakal=n;patch("soldiers/"+sid,{pakal:n},"obErr");}}
       haptic(true);obSave();closeSheet();renderCrews();};
     if(c.s[k]){const e0=el("button",null,"ריקון המקום");e0.type="button";e0.onclick=()=>put(null);w.append(e0);}
-    const free=P.filter(s=>!crewWhere(d,s.id)),busy=P.filter(s=>crewWhere(d,s.id));
+    const fit=s=>(s.pakal||"").trim()===n?0:1;
+    const free=P.filter(s=>!crewWhere(d,s.id)).sort((a,b)=>fit(a)-fit(b)),busy=P.filter(s=>crewWhere(d,s.id));
     free.concat(busy).forEach(s=>{const wh=crewWhere(d,s.id),x=el("button",s.id===c.s[k]?"cur":"");x.type="button";
       x.append(cleanName(s.name),el("span",null,wh?(wh.c.name+" · "+wh.n):(s.pakal||"")));x.onclick=()=>put(s.id);w.append(x);});
     if(!P.length)w.append(el("div","mini","אין חיילים במסגרת המוצגת."));
@@ -4606,7 +4617,7 @@ const top=el("div","top");
         n.onkeydown=e=>{if(e.key==="Enter")n.blur();};
         const info=el("div","info");info.append(el("div","n1",s.name||""),el("div","n3",[s.squad?"כיתה "+s.squad:"",s.role&&s.role!=="חייל"?s.role:""].filter(Boolean).join(" · ")||" "));
         const k=el("input","pakin");k.type="text";k.setAttribute("list","pakalList");k.maxLength=20;k.value=s.pakal||"";k.placeholder='פק"ל';k.setAttribute("aria-label",'פק"ל של '+s.name);
-        k.onchange=()=>patch("soldiers/"+s.id,{pakal:k.value.trim()},"obErr");
+        k.onchange=()=>{const v=k.value.trim();patch("soldiers/"+s.id,{pakal:v},"obErr");crewFromPakal(s.id,v);};
         li.append(n,info,k);ul.append(li);});
       if(!P.length)ul.append(el("li","mini","אין חיילים במסגרת המוצגת."));
       return;
