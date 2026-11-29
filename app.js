@@ -5968,7 +5968,7 @@ const top=el("div","top");
     if(k==="attend"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return {empty:"אין חיילים עדיין",lab:"בבסיס עכשיו"};
       const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const g=a.tag||"בחוץ";by.set(g,(by.get(g)||0)+1);});
       const inB=S.length-out,m=getMarks(rollKey("att")),ck=S.filter(s=>!awayInfo(s.id)&&m.has(s.id)).length;
-      return {n:inB,of:S.length,lab:"בבסיס עכשיו",segs:[[inB,"ok","בבסיס"]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
+      return {n:inB,of:S.length,lab:"בבסיס",segs:[[inB,"ok","בבסיס"]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
         note:m.size?"✓ "+ck+" סומנו בנוכחות":"הנוכחות היום עוד לא נבדקה"};}
     if(k==="verify"){const W=vis(weapons);if(!W.length)return {empty:'אין אמל"ח עדיין',lab:"פריטים"};
       const f=W.filter(w=>openFaults(w).length).length,un=W.filter(w=>!openFaults(w).length&&!w.owner&&!w.ownerMember).length;
@@ -6023,6 +6023,50 @@ const top=el("div","top");
         note:cur>=0?"עכשיו: "+P[cur].title:nx?"הבא: \u2066"+nx.start+"\u2069 "+nx.title:'הלו"ז של היום הסתיים'};}
     return undefined;
   }
+  /* ---------- a small picture per topic: a ring for "how it splits", 7 bars for "the coming week", a strip for "today's schedule" ---------- */
+  const HEB_D="אבגדהוש";
+  function vzRing(segs,center,sub,empty){
+    const C=2*Math.PI*40,tot=segs.reduce((a,[n])=>a+n,0);let p='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" style="stroke:var(--line)" stroke-width="11"/>';
+    if(tot&&!empty){const gap=segs.length>1?2.6:0;let at=0;
+      segs.forEach(([n,c])=>{const len=Math.max(n/tot*C-gap,0.8);p+='<circle cx="50" cy="50" r="40" fill="none" stroke-width="11" style="stroke:'+(TD_C[c]||c)+'" stroke-dasharray="'+len.toFixed(2)+" "+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-at).toFixed(2)+'" transform="rotate(-90 50 50)"/>';at+=n/tot*C;});}
+    p+="</svg>";
+    const w=el("div","vz vring");w.innerHTML=p;const cn=el("div","vcen");
+    if(empty){cn.append(el("b","vok","✓"));}else{cn.append(el("b",null,center));if(sub)cn.append(el("span",null,sub));}
+    w.append(cn);return w;}
+  function vzWeek(rows,note){ // rows: [{d:Date,a:n,b:n}] today first; drawn right to left
+    const max=Math.max(1,...rows.map(r=>r.a+(r.b||0))),H=46,base=56;let p='<svg viewBox="0 0 116 74" aria-hidden="true">';
+    p+='<line x1="0" x2="116" y1="'+(base+.5)+'" y2="'+(base+.5)+'" style="stroke:var(--line)" stroke-width="1"/>';
+    rows.forEach((r,i)=>{const x=116-(i+1)*16.4+3,ha=r.a/max*H,hb=(r.b||0)/max*H,tot=r.a+(r.b||0);
+      if(ha>0)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-ha).toFixed(1)+'" width="11" height="'+ha.toFixed(1)+'" rx="2.5" style="fill:var(--info)"/>';
+      if(hb>0)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-ha-hb-(ha>0?1.5:0)).toFixed(1)+'" width="11" height="'+hb.toFixed(1)+'" rx="2.5" style="fill:var(--warn)"/>';
+      if(!tot)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-2)+'" width="11" height="2" rx="1" style="fill:var(--line-2)"/>';
+      if(tot)p+='<text x="'+(x+5.5).toFixed(1)+'" y="'+(base-ha-hb-(ha&&hb?1.5:0)-3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--fg)">'+tot+'</text>';
+      p+='<text x="'+(x+5.5).toFixed(1)+'" y="70" text-anchor="middle" font-size="9.5" style="fill:'+(i?"var(--muted)":"var(--fg)")+'" font-weight="'+(i?400:700)+'">'+(i?HEB_D[r.d.getDay()]:"היום")+'</text>';});
+    p+="</svg>";const w=el("div","vz vweek");w.innerHTML=p;return w;}
+  function vzDay(P){ // today's pasted schedule on a 06–23 strip, now marked
+    const m=s=>{const [h,mm]=String(s||"").split(":").map(Number);return (h||0)*60+(mm||0);},A=360,B=1380,X=v=>4+Math.max(0,Math.min(1,(v-A)/(B-A)))*108;
+    const now=new Date(),nm=now.getHours()*60+now.getMinutes(),lanes=[0,0,0];let p='<svg viewBox="0 0 116 74" aria-hidden="true">';
+    [6,12,18].forEach(h=>{const x=X(h*60);p+='<line x1="'+x+'" x2="'+x+'" y1="4" y2="56" style="stroke:var(--line)" stroke-width="1" stroke-dasharray="2 3"/><text x="'+x+'" y="70" text-anchor="middle" font-size="9.5" style="fill:var(--muted)">'+h+'</text>';});
+    const E=P.map((e,i)=>{const s0=m(e.start),nx=P[i+1],e0=e.end?m(e.end):nx&&m(nx.start)>s0?Math.min(m(nx.start),s0+120):s0+30;
+      let L=lanes.findIndex(v=>v<=s0);if(L<0)L=lanes.indexOf(Math.min(...lanes));lanes[L]=e0;return {s0,e0,L};});
+    const used=Math.max(...E.map(x=>x.L))+1,hh=used===1?22:used===2?18:13,top=used===1?18:used===2?10:6,step=hh+3;
+    E.forEach(({s0,e0,L})=>{const x1=X(s0),x2=Math.max(X(e0),x1+3),past=e0<=nm,curE=s0<=nm&&nm<e0;
+      p+='<rect x="'+x1.toFixed(1)+'" y="'+(top+L*step)+'" width="'+(x2-x1-1).toFixed(1)+'" height="'+hh+'" rx="3" style="fill:'+(curE?"var(--plum)":past?"var(--line-2)":"var(--info)")+'"/>';});
+    if(nm>=A&&nm<=B){const x=X(nm);p+='<line x1="'+x+'" x2="'+x+'" y1="2" y2="58" style="stroke:var(--fg)" stroke-width="1.6"/><circle cx="'+x+'" cy="2.5" r="2.5" style="fill:var(--fg)"/>';}
+    p+="</svg>";const w=el("div","vz vday");w.innerHTML=p;return w;}
+  function tdViz(k,d){
+    const t=todayKey(),T0=new Date();
+    if(k==="absent"||k==="reqs"){const rows=[];
+      for(let i=0;i<7;i++){const dt=addD(T0,i),dk=key(dt),cov=r=>r.from&&r.from.slice(0,10)<=dk&&String(r.to||r.from).slice(0,10)>=dk;
+        if(k==="absent")rows.push({d:dt,a:absEv().filter(x=>onDay(x,dk)).length+vis(requests).filter(r=>r.status==="approved"&&cov(r)).length});
+        else{const R=vis(requests);rows.push({d:dt,a:R.filter(r=>r.status==="approved"&&cov(r)).length,b:R.filter(r=>r.status==="pending"&&cov(r)).length});}}
+      return vzWeek(rows);}
+    if(k==="sched"){const P=unitEv().filter(x=>onDay(x,t)&&x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));if(P.length)return vzDay(P);}
+    const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0),tot=segs.reduce((a,[n])=>a+n,0);
+    if(d.empty||!tot)return vzRing([],"","",true);
+    const f=(d.segs||[])[0]||segs[0];
+    return vzRing(segs,/%$/.test(String(d.n))?f[0]+"/"+tot:Math.round(f[0]/tot*100)+"%",f[2]);
+  }
   function tdDraw(t,k){
     let d;try{d=tdData(k);}catch(e){console.warn("td",k,e);d=undefined;}
     let b=t.querySelector(":scope > .td");
@@ -6030,15 +6074,19 @@ const top=el("div","top");
     if(!b){b=el("div","td");t.append(b);}
     b.textContent="";t.classList.add("hasd");
     if(!d)d={empty:(t.querySelector(".c")||{}).textContent||"",lab:""};
-    // every card has the same rows: number + label, split bar, legend, one note line
-    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""),el("span","tdgo","לפתיחה ‹"));b.append(r);
+    // text on one side (number, legend, note), the picture on the other
+    const tx=el("div","tdtxt");
+    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));tx.append(r);
     const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0);
-    const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});b.append(st);
+    const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});tx.append(st);
     const lg=el("div","tdg");
     if(d.empty){const x=el("span","tdok");const i=el("i");x.append(i,d.empty);lg.append(x);}
+    else if(k==="reqs"){[["var(--info)","מאושר"],["var(--warn)","ממתין"]].forEach(([c,l])=>{const x=el("span");const i=el("i");i.style.background=c;x.append(i,l);lg.append(x);});
+      segs.forEach(([n,c,l])=>{const x=el("span");x.append(l+" ",el("b",null,String(n)));lg.append(x);});}
     else segs.forEach(([n,c,l])=>{const x=el("span");const i=el("i");i.style.background=TD_C[c]||c;x.append(i,l+" ",el("b",null,String(n)));lg.append(x);});
-    b.append(lg);
-    b.append(el("div","tdn",d.note||"\u00a0"));
+    tx.append(lg,el("div","tdn",d.note||(k==="absent"?"7 הימים הקרובים":k==="reqs"?"מי בחוץ ב־7 הימים הקרובים":" ")));
+    b.append(tx);
+    try{b.append(tdViz(k,d));}catch(e){console.warn("viz",k,e);}
   }
   var tdQ=false,tdSig="";
   var homeClassic=(()=>{try{return localStorage.getItem("mp-home")==="classic";}catch(_){return false;}})();

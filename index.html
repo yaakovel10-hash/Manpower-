@@ -1595,6 +1595,23 @@ label.f.off{opacity:.5}
 .dtx1 span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .dline .dic{font-size:15px;width:20px}
 .dcard{padding-bottom:6px!important}
+/* home cards: text + a small picture per topic */
+body:not(.hc) #homeTiles>.tile .td{display:grid!important;grid-template-columns:minmax(0,1fr) 116px;column-gap:14px;align-items:center}
+body:not(.hc) #homeTiles>.tile .tdtxt{display:flex;flex-direction:column;gap:8px;min-width:0}
+body:not(.hc) #homeTiles>.tile .tds{display:none}
+body:not(.hc) #homeTiles>.tile .tdb{font-size:52px}
+html.f-mil body:not(.hc) #homeTiles>.tile .tdb{font-size:56px}
+.vz{position:relative;width:116px;height:100px;display:flex;align-items:center;justify-content:center}
+.vz svg{display:block}
+.vring svg{width:100px;height:100px}
+.vweek svg,.vday svg{width:116px;height:74px}
+.vcen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:none}
+.vcen b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--fg)}
+.vcen span{font-size:10.5px;color:var(--muted);max-width:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcen .vok{color:var(--ok);font-size:24px}
+body:not(.hc) #homeTiles>.tile .vz svg{padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;margin:0!important;color:inherit}
+body:not(.hc) #homeTiles>.tile .vring svg{width:100px!important;height:100px!important}
+body:not(.hc) #homeTiles>.tile .vweek svg,body:not(.hc) #homeTiles>.tile .vday svg{width:116px!important;height:74px!important}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2669,6 +2686,6 @@ label.f.off{opacity:.5}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=6499fc3e97"></script>
+<script src="app.js?v=ccb0ee180c"></script>
 </body>
 </html>
