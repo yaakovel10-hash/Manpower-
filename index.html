@@ -1488,6 +1488,15 @@ html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
 .stnone{font-size:14px;color:var(--muted);padding:6px 4px}
 @keyframes stfl{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .stflash{animation:stfl 1.6s ease-out;border-radius:14px}
+.allist{display:grid;gap:2px;max-height:none}
+.alday{font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 2px 4px}
+.alrow{display:flex;align-items:flex-start;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.alrow .alic{flex:none;width:22px;text-align:center;font-size:14px;line-height:1.4}
+.alrow .altx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14px;line-height:1.35}
+.alrow .altx b{font-size:13px;color:var(--muted);font-weight:600}
+.alrow .alt{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr}
+.alrow.del .altx span{color:var(--danger)}
+.stu{cursor:pointer}.stu .stchev{flex:none;color:var(--muted);font-size:18px;align-self:center}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -8218,7 +8227,7 @@ const top=el("div","top");
   const ST_RUB={abs:"היעדרויות",unit:'לו"ז',fit:"כושר",train:"כושר",list:"רשימות",wear:"בלאי",med:"רפואה",pun:"מענים",task:"משימות",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const ST_SCR={home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
   $("stRange").querySelectorAll("button").forEach(b=>b.onclick=()=>{stDays=+b.dataset.d;$("stRange").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderStats();});
-  $("stRefresh").onclick=()=>{stUsage=null;renderStats(true);};
+  $("stRefresh").onclick=()=>{stUsage=null;stLog=null;renderStats(true);};
   async function stLoad(){
     if(stUsage||stLoading)return;stLoading=true;
     try{if(!fs)await fsReady;const from=key(addD(new Date(),-95));
@@ -8277,12 +8286,17 @@ const top=el("div","top");
   function renderStats(force){
     if($("v-stats").hidden)return;
     if(!stUsage){stLoad();}
+    if(!stLog)stLoadLog();
     const D=stDays,days=[];for(let i=D-1;i>=0;i--)days.push(key(addD(new Date(),-i)));const from=days[0];
     const M=new Map(allMembers.map(m=>[m.id,m]));
     const tsOf=x=>{const t=x.lastSeen;return t&&t.toMillis?t.toMillis():typeof t==="number"?t:t&&t.seconds?t.seconds*1000:0;};
     // actions: everything people added (with who and when)
-    const acts=[];const pushA=(arr,rub)=>arr.forEach(x=>{if(!x.at||!x.addedBy||x.addedBy==="link")return;const k=key(new Date(x.at));if(k<from)return;acts.push({uid:x.addedBy,day:k,at:x.at,rub:rub(x)});});
-    pushA(events,x=>ST_RUB[x.kind]||"אחר");pushA(requests,()=>'בקש"צים');pushA(soldiers,()=>"חיילים");pushA(weapons,()=>'אמל"ח');
+    const acts=[],oldAdds=[];const pushA=(arr,rub,col)=>arr.forEach(x=>{if(!x.at||!x.addedBy||x.addedBy==="link")return;const k=key(new Date(x.at));if(k<from)return;acts.push({uid:x.addedBy,day:k,at:x.at,rub:rub(x)});
+      oldAdds.push({uid:x.addedBy,name:(M.get(x.addedBy)||{}).name||"",at:x.at,op:"add",col,kind:x.kind||"",label:alLabel(col,x.id,x),f:[],n:1,v:{}});});
+    pushA(events,x=>ST_RUB[x.kind]||"אחר","events");pushA(requests,()=>'בקש"צים',"requests");pushA(soldiers,()=>"חיילים","soldiers");pushA(weapons,()=>'אמל"ח',"weapons");
+    // the full log (adds, edits, deletes) since it started; before that, what we can tell from the data itself
+    const LG=(stLog||[]).filter(e=>e.uid!==uid&&e.at>=parseKey(from).getTime()),logStart=LG.length?Math.min(...LG.map(e=>e.at)):Date.now();
+    const ALL=LG.concat(oldAdds.filter(e=>e.at<logStart&&e.uid!==uid)).sort((a,b)=>b.at-a.at);
     const U=(stUsage||[]).filter(u=>u.day>=from);
     const actByDay=new Map(days.map(d=>[d,0])),activeByDay=new Map(days.map(d=>[d,new Set()]));
     acts.forEach(a=>{actByDay.set(a.day,(actByDay.get(a.day)||0)+1);activeByDay.get(a.day)&&activeByDay.get(a.day).add(a.uid);});
@@ -8317,14 +8331,122 @@ const top=el("div","top");
       const c=stCard("לפי מסגרת");const tb=el("table","sttab");const hd=el("tr");["מסגרת","משתמשים","פעילים 7 ימים","פעולות"].forEach(x=>hd.append(el("th",null,x)));tb.append(hd);
       [...byU.values()].sort((a,b)=>b.act-a.act||b.users-a.users).forEach(o=>{const r=el("tr");[o.n,o.users,o.a7,o.act].forEach((x,i)=>r.append(el("td",i?"num":"",String(x))));tb.append(r);});c.append(tb);}
     {// users
-      const c=stCard("משתמשים","מי נכנס לאחרונה");const q=el("input");q.type="search";q.placeholder="חיפוש משתמש…";c.append(q);const tb=el("div","stusers");c.append(tb);
-      const cnt={},op={};acts.forEach(a=>cnt[a.uid]=(cnt[a.uid]||0)+1);U.forEach(u=>op[u.uid]=(op[u.uid]||0)+(u.opens||0));
+      {const c=stCard("יומן פעולות","מה כל משתמש הוסיף, עדכן ומחק");
+        if(stLogErr==="permission-denied")c.append(el("div","stnote",'כדי לראות עדכונים ומחיקות צריך להוסיף ל-Firebase את כלל "actlog" (נשלח בצ׳אט). בינתיים מוצגות רק הוספות.'));
+        else if(!LG.length)c.append(el("div","mini","היומן המלא (עדכונים ומחיקות) נאסף מעכשיו. מה שלפני כן: רק הוספות."));
+        const q=el("input");q.type="search";q.placeholder="סינון לפי שם או פעולה…";c.append(q);const box=el("div","allist");c.append(box);
+        const draw=()=>{box.textContent="";const f=q.value.trim();const L=ALL.filter(e=>!f||(e.name||"").includes(f)||alText(e).includes(f)).slice(0,60);
+          if(!L.length)box.append(el("div","mini","אין פעולות."));else alRows(box,L,true);};
+        q.oninput=draw;draw();
+        c.append(el("div","mini","לחיצה על משתמש ברשימה למטה מראה את כל הפעולות שלו."));}
+      const c=stCard("משתמשים","מי נכנס לאחרונה · לחיצה לפעולות");const q=el("input");q.type="search";q.placeholder="חיפוש משתמש…";c.append(q);const tb=el("div","stusers");c.append(tb);
+      const cnt={},op={};ALL.forEach(a=>cnt[a.uid]=(cnt[a.uid]||0)+1);U.forEach(u=>op[u.uid]=(op[u.uid]||0)+(u.opens||0));
       const L=users.map(m=>({m,last:Math.max(tsOf(m),...U.filter(u=>u.uid===m.id).map(u=>u.last||0)),n:cnt[m.id]||0,o:op[m.id]||0})).sort((a,b)=>b.last-a.last);
       const draw=()=>{tb.textContent="";const f=q.value.trim();L.filter(x=>!f||(x.m.name||"").includes(f)).forEach(x=>{const r=el("div","stu");const u=unitById(x.m.unitId);
         const i=el("div","info");i.append(el("div","n1",x.m.name||"(ללא שם)"),el("div","n3",[u?unitLabel(u):"",x.m.title||"",x.m.lastMode==="app"?"📱 אפליקציה":x.m.lastMode==="site"?"🌐 דפדפן":""].filter(Boolean).join(" · ")));
         const s=el("div","stus");s.append(el("b",null,ago(x.last)),el("span",null,x.n+" פעולות"+(x.o?" · "+x.o+" כניסות":"")));
-        r.classList.toggle("fresh",x.last&&Date.now()-x.last<864e5);r.append(i,s);tb.append(r);});};
+        r.classList.toggle("fresh",x.last&&Date.now()-x.last<864e5);r.append(i,s,el("span","stchev","‹"));r.onclick=()=>openUserLog(x.m,ALL.filter(e=>e.uid===x.m.id));tb.append(r);});};
       q.oninput=draw;draw();}
+  }
+
+  /* ---------- action log: every change a commander makes (add / edit / delete), for the developer's usage screen ---------- */
+  const AL_SKIP=/^(actlog|usage|feedback|members|masters|config|unitTokens)\//;
+  const alPend=new Map();let alT=null,alOn=true;
+  function alLabel(col,id,data){
+    const d=Object.assign({},(col==="soldiers"?soldiers:col==="weapons"?weapons:col==="events"?events:col==="requests"?requests:col==="units"?units:[]).find(x=>x.id===id)||{},data||{});
+    const sn=sid=>{const s=soldiers.find(x=>x.id===sid);return s?cleanName(s.name):"";};
+    if(col==="soldiers")return cleanName(d.name||"");
+    if(col==="weapons")return (wType(d.type)||"")+" "+(d.num||"");
+    if(col==="requests")return [sn(d.soldierId)||d.sname||"",d.reason||""].filter(Boolean).join(" · ");
+    if(col==="units")return d.path?unitLabel({path:d.path,depth:d.depth}):"";
+    if(col==="events")return [d.title||d.item||d.reason||d.act||d.num||"",sn(d.soldierId)].filter(Boolean).join(" · ");
+    return "";}
+  const alKind=(col,id,data)=>{if(col!=="events")return "";const d=events.find(x=>x.id===id)||{};return (data&&data.kind)||d.kind||"";};
+  function alNote(op,path,data){
+    if(!alOn||!uid||!me||realAdmin||typeof path!=="string"||AL_SKIP.test(path))return;
+    const [col,id]=path.split("/");if(!id)return;
+    let e=alPend.get(path);
+    const f=op==="edit"?Object.keys(data||{}):[];
+    if(!e){e={op,col,id,kind:alKind(col,id,data),label:alLabel(col,id,data),f:new Set(f),n:1,at:Date.now(),v:{}};alPend.set(path,e);}
+    else{e.n++;f.forEach(k=>e.f.add(k));if(op==="del")e.op="del";e.label=e.label||alLabel(col,id,data);}
+    if(data){if("status" in data)e.v.status=data.status;if("done" in data)e.v.done=data.done;if("fixed" in data)e.v.fixed=data.fixed;if("stored" in data)e.v.stored=data.stored;}
+    if(op==="del")e.label=e.label||alLabel(col,id);
+    clearTimeout(alT);alT=setTimeout(alFlush,12000);
+  }
+  function alBatch(ops){
+    if(!alOn||!uid||!me||realAdmin)return;const C={};let lab="";
+    ops.forEach(([op,path,data])=>{if(AL_SKIP.test(path))return;const [col,id]=path.split("/");const c=C[col]||(C[col]={add:0,edit:0,del:0});c[op]++;if(!lab)lab=alLabel(col,id,data);});
+    if(!Object.keys(C).length)return;
+    alPend.set("batch:"+Date.now()+Math.random(),{op:"batch",col:"",id:"",label:lab,c:C,f:new Set(),n:ops.length,at:Date.now(),v:{}});
+    clearTimeout(alT);alT=setTimeout(alFlush,4000);
+  }
+  function alFlush(){
+    if(!fs||!alPend.size)return;const L=[...alPend.values()];alPend.clear();
+    L.forEach(e=>{const d={uid,name:(me&&me.name)||"",unitId:(me&&me.unitId)||"",at:e.at,day:key(new Date(e.at)),op:e.op,col:e.col,doc:e.id,kind:e.kind||"",label:String(e.label||"").slice(0,120),f:[...e.f].slice(0,20),n:e.n,v:e.v};
+      if(e.c)d.c=e.c;
+      try{fs.collection("actlog").doc().set(d).catch(err=>{if(err&&err.code==="permission-denied")alOn=false;});}catch(_){}});
+  }
+  addEventListener("pagehide",()=>{try{alFlush();}catch(_){}});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")try{alFlush();}catch(_){}});
+  function alInstall(){
+    const F=firebase.firestore,DR=F.DocumentReference&&F.DocumentReference.prototype,WB=F.WriteBatch&&F.WriteBatch.prototype;
+    if(DR&&!DR.__al){DR.__al=1;const s0=DR.set,u0=DR.update,d0=DR.delete;
+      DR.set=function(d,o){const p=this.path,r=s0.apply(this,arguments);try{const ex=[soldiers,weapons,events,requests,units].some(A=>A.some(x=>x.id===this.id));alNote(ex||(o&&o.merge)?"edit":"add",p,d);}catch(_){}return r;};
+      DR.update=function(d){const p=this.path,r=u0.apply(this,arguments);try{if(d&&typeof d==="object")alNote("edit",p,d);}catch(_){}return r;};
+      DR.delete=function(){const p=this.path;try{alNote("del",p);}catch(_){}return d0.apply(this,arguments);};}
+    if(WB&&!WB.__al){WB.__al=1;const s0=WB.set,u0=WB.update,d0=WB.delete,c0=WB.commit;
+      const rec=(b,op,ref,d)=>{try{(b.__ops||(b.__ops=[])).push([op,ref.path,d]);}catch(_){}};
+      WB.set=function(ref,d){const ex=[soldiers,weapons,events,requests].some(A=>A.some(x=>x.id===ref.id));rec(this,ex?"edit":"add",ref,d);return s0.apply(this,arguments);};
+      WB.update=function(ref,d){rec(this,"edit",ref,d);return u0.apply(this,arguments);};
+      WB.delete=function(ref){rec(this,"del",ref);return d0.apply(this,arguments);};
+      WB.commit=function(){const ops=this.__ops||[];const r=c0.apply(this,arguments);try{if(ops.length===1)alNote(...ops[0]);else if(ops.length)alBatch(ops);}catch(_){}return r;};}
+  }
+  /* how a log line reads */
+  const AL_COL={soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
+  const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
+  const AL_EVK={abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_F={status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"רובריקות",start:"שעה",end:"שעה",absType:"סוג"};
+  function alText(e){
+    const what=e.col==="events"?(AL_EVK[e.kind]||"רשומה"):(AL_COL[e.col]||e.col||"");
+    const lab=e.label?": "+e.label:"";
+    if(e.op==="batch"){const P=[];Object.entries(e.c||{}).forEach(([c,o])=>{const n=AL_COLS[c]||c;if(o.add)P.push("הוסיף "+o.add+" "+n);if(o.edit)P.push("עדכן "+o.edit+" "+n);if(o.del)P.push("מחק "+o.del+" "+n);});return P.join(" · ")||"פעולה מרובה";}
+    if(e.op==="add")return "הוסיף "+what+lab;
+    if(e.op==="del")return "מחק "+what+lab;
+    const v=e.v||{};
+    if(v.status==="approved")return "אישר "+what+lab;
+    if(v.status==="rejected")return "דחה "+what+lab;
+    if(v.status==="done"||v.done===true)return "סימן כבוצע "+what+lab;
+    if(v.stored===true)return "סימן כמאופסן "+what+lab;
+    if(v.stored===false)return "הוציא מאיפסון "+what+lab;
+    const F=[...new Set((e.f||[]).map(k=>AL_F[k]).filter(Boolean))];
+    return "עדכן "+what+lab+(F.length?" ("+F.slice(0,4).join(", ")+")":"")+(e.n>1?" · "+e.n+" שינויים":"");
+  }
+  const AL_ICON={add:"➕",edit:"✏️",del:"🗑",batch:"📦"};
+  let stLog=null,stLogErr="",stLogLoading=false;
+  async function stLoadLog(){
+    if(stLog||stLogLoading)return;stLogLoading=true;
+    try{if(!fs)await fsReady;const q=await fs.collection("actlog").where("at",">=",Date.now()-95*864e5).orderBy("at","desc").limit(4000).get();stLog=q.docs.map(d=>d.data());stLogErr="";}
+    catch(e){console.warn("actlog read",e);stLog=[];stLogErr=e&&e.code||"err";}
+    stLogLoading=false;if(!$("v-stats").hidden)renderStats();
+  }
+  function alRows(box,L,showName){
+    let lastDay="";
+    L.forEach(e=>{const d=new Date(e.at),k=key(d);if(k!==lastDay){lastDay=k;box.append(el("div","alday",k===todayKey()?"היום":fmtG(k)));}
+      const r=el("div","alrow "+e.op);r.append(el("span","alic",AL_ICON[e.op]||"•"));
+      const t=el("div","altx");if(showName)t.append(el("b",null,e.name||"?"));t.append(el("span",null,alText(e)));
+      r.append(t,el("span","alt",pad2(d.getHours())+":"+pad2(d.getMinutes())));box.append(r);});
+  }
+  function openUserLog(m,L){
+    const b=sheet("פעולות · "+(m.name||""));
+    if(!L.length){b.append(el("div","mini","אין פעולות רשומות בתקופה הזו."));return;}
+    const C={add:0,edit:0,del:0};L.forEach(e=>{if(C[e.op]!=null)C[e.op]++;});
+    b.append(el("div","mini",L.length+" פעולות · ➕ "+C.add+" הוספות · ✏️ "+C.edit+" עדכונים · 🗑 "+C.del+" מחיקות"));
+    const box=el("div","allist");b.append(box);
+    let shown=0;const more=el("button","ghost","עוד");more.type="button";
+    const step=()=>{alRows(box,L.slice(shown,shown+80),false);shown+=80;more.hidden=shown>=L.length;};
+    // keep day headers right across pages: draw everything up to `shown` again
+    more.onclick=()=>{box.textContent="";shown+=80;alRows(box,L.slice(0,shown),false);more.hidden=shown>=L.length;};
+    step();b.append(more);
   }
   /* ---------- v2 shell: greeting, platoon status board, to-do strip, bottom tabs ---------- */
   function hello(){const h=new Date().getHours(),fn=String((me&&me.name)||"").trim().split(/\s+/)[0]||"";
@@ -8987,6 +9109,7 @@ const top=el("div","top");
   if(!window.firebase){$("bootStatus").textContent="לא ניתן לטעון את Firebase. בדקו חיבור לאינטרנט.";return;}
   firebase.initializeApp(FIREBASE_CONFIG);
   auth=firebase.auth();fs=firebase.firestore();fsReadyR();
+  try{alInstall();}catch(e){console.warn("actlog",e);}
   fs.enablePersistence({synchronizeTabs:true}).catch(e=>console.warn("offline cache",e&&e.code));
   netUI();
   auth.getRedirectResult().catch(e=>showErr("lErr",authErr(e)));
