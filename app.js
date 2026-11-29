@@ -481,18 +481,24 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     T.forEach(t=>nav.append(t));
   }
   applyTileOrder();
+  // the commander arranged the cards himself (drag): keep his order instead of sorting by importance
+  const tileManual=()=>{const P=prefSrc();return !!(P&&P.tileManual);};
   {
     const nav=$("homeTiles");let lp=null,drag=null,sx=0,sy=0;
     const enter=()=>{nav.classList.add("editing");haptic(true);};
     const exit=()=>{if(!nav.classList.contains("editing"))return;nav.classList.remove("editing");
       const ord=[...nav.querySelectorAll(":scope > .tile")].map(tileKey);
-      if(previewing()){PV.tileOrder=ord;}else if(me){me.tileOrder=ord;qc(fs.doc("members/"+uid).update({tileOrder:ord})).catch(e=>toast(errMsg(e)));}};
+      if(previewing()){PV.tileOrder=ord;PV.tileManual=true;}else if(me){me.tileOrder=ord;me.tileManual=true;qc(fs.doc("members/"+uid).update({tileOrder:ord,tileManual:true})).catch(e=>toast(errMsg(e)));}};
     nav.addEventListener("contextmenu",e=>e.preventDefault());
     nav.addEventListener("click",e=>{if(nav.classList.contains("editing")||nav.dataset.justLp){e.preventDefault();e.stopPropagation();}},true);
     // drag: a floating copy follows the finger; the real tile stays in the grid as a placeholder
     let gx=0,gy=0,lx=0,ly=0,pid=null,ghost=null,lastSwap=0;
     const place=()=>{if(ghost)ghost.style.transform="translate("+(lx-gx)+"px,"+(ly-gy)+"px) scale(1.05)";};
-    const start=(t,x,y)=>{drag=t;const r=t.getBoundingClientRect();gx=x-r.left;gy=y-r.top;lx=x;ly=y;
+    const start=(t,x,y)=>{
+      // the cards may be sorted by importance (CSS order); put the page in that order for real first, so dragging moves what you see
+      {const T=[...nav.querySelectorAll(":scope > .tile")];if(T.some(z=>z.style.order)){T.map((z,i)=>[z,+(getComputedStyle(z).order||0),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(([z])=>nav.append(z));T.forEach(z=>{z.style.order="";});}
+        [...nav.children].filter(z=>!z.classList.contains("tile")).forEach(z=>nav.append(z));}
+      drag=t;const r=t.getBoundingClientRect();gx=x-r.left;gy=y-r.top;lx=x;ly=y;
       nav.classList.add("dragon");
       ghost=t.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
       ghost.classList.add("tghost");ghost.style.width=r.width+"px";ghost.style.height=r.height+"px";
@@ -500,6 +506,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       try{nav.setPointerCapture(pid);}catch(_){}};
     nav.addEventListener("pointerdown",e=>{
       const t=e.target.closest(".tile");if(!t)return;sx=e.clientX;sy=e.clientY;pid=e.pointerId;lx=sx;ly=sy;
+      // חיילים stays first in the data view
+      if(!document.body.classList.contains("hc")&&tileKey(t)==="#attend")return;
       if(nav.classList.contains("editing")){start(t,sx,sy);return;}
       clearTimeout(lp);lp=setTimeout(()=>{lp=null;nav.dataset.justLp="1";setTimeout(()=>{delete nav.dataset.justLp;},600);enter();start(t,lx,ly);},480);
     });
@@ -509,7 +517,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(!drag)return;e.preventDefault();place();
       const now=Date.now();if(now-lastSwap<150)return;
       // swap only when the finger is well inside another tile (avoids flicker on the edges)
-      const T=[...nav.querySelectorAll(":scope > .tile")].filter(t=>!t.hidden);
+      const T=[...nav.querySelectorAll(":scope > .tile")].filter(t=>!t.hidden&&(document.body.classList.contains("hc")||tileKey(t)!=="#attend"));
       // layout position (ignores the sliding/wiggle animation, so tiles don't flicker back and forth)
       const nr=nav.getBoundingClientRect(),box=t=>({l:nr.left+t.offsetLeft,t:nr.top+t.offsetTop,w:t.offsetWidth,h:t.offsetHeight});
       const o=T.find(t=>{if(t===drag)return false;const r=box(t),mx=r.w*.2,my=r.h*.2;
@@ -5898,6 +5906,9 @@ const top=el("div","top");
         B.append(w);}
         B.append(el("div","rssub","רובריקות שמופיעות"));
         HIDEABLE.forEach(([k,n,,c])=>shTog(B,n,"",tileShown(k),v=>{$(c).checked=v;$(c).onchange();alertsRefresh();g.sub(hsum());}));
+        shTog(B,"סידור אוטומטי לפי חשיבות","מה שדורש טיפול עולה למעלה. גרירה של רובריקה מכבה את זה ושומרת את הסדר שלך",!tileManual(),v=>{
+          if(previewing())PV.tileManual=!v;else if(me){me.tileManual=!v;qc(fs.doc("members/"+uid).update({tileManual:!v})).catch(e=>toast(errMsg(e)));}
+          if(v){applyTileOrder();}tdSig="";renderTileData();});
         B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על רובריקה וגרירה למקום החדש."));}
       navSettings(b);
       wgSettings(b);
@@ -6577,7 +6588,7 @@ const top=el("div","top");
         {const bt=homeBrigade(),core=k==="attend"||(k==="tank"&&bt==="armor")||(k==="nmr"&&bt==="inf");
           t.classList.toggle("tdempty",!core&&(!!t.querySelector(".tdok")||!t.querySelector(":scope > .td")));}
         // most relevant first: topics with something open, by importance; then the rest by importance
-        if(k!=="attend"){const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;t.style.order=String((n?0:100)+topicPri(k));}});
+        if(tileManual())t.style.order="";else if(k!=="attend"){const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;t.style.order=String((n?0:100)+topicPri(k));}});
       {const E=[...document.querySelectorAll("#homeTiles > .tile.tdempty")].filter(t=>!t.hidden).map(t=>(t.querySelector(".t")||{}).textContent).filter(Boolean),x=$("tdEmptyNote");
         if(x){x.hidden=!E.length;x.textContent=E.length?"בלי נתונים כרגע: "+E.join(" · "):"";}}
       // the opening animation plays on the first real draw only; later updates redraw without it
@@ -6941,7 +6952,7 @@ const top=el("div","top");
     if(prefsResetDone||!me||!fs||previewing())return;
     try{if(localStorage.getItem("mp-prefv-acct")!=="1"){prefsResetDone=true;return;}}catch(_){return;}
     prefsResetDone=true;const D=firebase.firestore.FieldValue.delete();
-    ["tileOrder","navTabs","tiles","hide"].forEach(k=>{delete me[k];});
+    ["tileOrder","navTabs","tiles","hide","tileManual"].forEach(k=>{delete me[k];});
     qc(fs.doc("members/"+uid).update({tileOrder:D,navTabs:D,tiles:D,hide:D})).then(()=>{try{localStorage.removeItem("mp-prefv-acct");}catch(_){}}).catch(e=>{console.warn("prefs reset",e);prefsResetDone=false;});
     try{renderMe();}catch(_){}tabsSig="";try{tabsUpdate();}catch(_){}tdSig="";renderTileData();
   }

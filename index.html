@@ -1817,7 +1817,9 @@ html.glass body.scrolled .bar{border-bottom-color:transparent;box-shadow:0 1px 0
 html.glass .tabbar{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:0;max-width:536px;margin:0 auto;border-radius:30px;
   background:var(--g-chrome);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);
   box-shadow:var(--g-lit),0 0 0 .5px var(--g-rim),0 18px 40px -12px rgba(0,0,0,.45)}
-html.glass .tabbar .tin{padding:0 6px}
+/* items sized by their names, with the same space between every two (also before "עוד") */
+html.glass .tabbar .tin{display:flex;justify-content:space-between;padding:0 12px}
+html.glass .tabbar .tin>a,html.glass .tabbar .tin>button{flex:0 0 auto;padding:0 6px;min-width:52px}
 .tind{display:none}
 html.glass .tabbar .on::before{display:none}
 html.glass .tind{display:block;position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:16px;pointer-events:none;transform-origin:center;will-change:transform;
@@ -2967,6 +2969,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=8e41ccc790"></script>
+<script src="app.js?v=87040cb805"></script>
 </body>
 </html>
