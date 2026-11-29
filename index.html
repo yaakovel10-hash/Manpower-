@@ -32,7 +32,7 @@
 }catch(e){}})();
 (function(){var F={mil:"family=Karantina:wght@300;400;700&family=Rubik:wght@300..900",clean:"family=Heebo:wght@100..900",plex:"family=IBM+Plex+Sans+Hebrew:wght@100;200;300;400;500;600;700"};
 var f="mil";try{var v=localStorage.getItem("mp-font");if(F[v])f=v;}catch(e){}
-document.documentElement.classList.add("f-"+f);window.__FONTS=F;
+document.documentElement.classList.add("f-"+f);window.__FONTS=F;try{if(localStorage.getItem("mp-glass")!=="0")document.documentElement.classList.add("glass");}catch(e){document.documentElement.classList.add("glass");}
 document.write('<link rel="stylesheet" id="fontcss" href="https://fonts.googleapis.com/css2?'+F[f]+'&display=swap">');})();
 </script>
 <style>
@@ -1775,7 +1775,68 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<style>html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
+<style>html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* ================= Liquid glass (default; settings → תצוגה can turn it off) =================
+   A soft colour field sits behind everything; the floating chrome (top bar, tab bar, sheets, toast) is real frosted glass,
+   the cards are clear glass panes (tinted, lit edge, no blur, so scrolling stays smooth). */
+html.glass{
+  --g-pane:rgba(255,255,255,.52); --g-pane-2:rgba(255,255,255,.30); --g-edge:rgba(255,255,255,.75); --g-rim:rgba(60,70,40,.10);
+  --g-lit:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.25);
+  --g-drop:0 10px 30px -14px rgba(40,50,25,.30),0 2px 6px -2px rgba(40,50,25,.10);
+  --g-chrome:rgba(250,251,246,.58); --g-blur:saturate(1.9) blur(22px);
+  --g-f1:#bcd98a; --g-f2:#8fd0c6; --g-f3:#f2bf8f; --g-f4:#c6b8f0; --g-base:#eceee3;
+  --surface-2:rgba(255,255,255,.45); --tile:transparent}
+@media (prefers-color-scheme:dark){html.glass:not([data-theme="light"]){
+  --g-pane:rgba(255,255,255,.075); --g-pane-2:rgba(255,255,255,.03); --g-edge:rgba(255,255,255,.16); --g-rim:rgba(0,0,0,.35);
+  --g-lit:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.05);
+  --g-drop:0 14px 34px -14px rgba(0,0,0,.75),0 2px 6px -2px rgba(0,0,0,.4);
+  --g-chrome:rgba(26,32,22,.55);
+  --g-f1:#34501c; --g-f2:#0f4440; --g-f3:#4a3018; --g-f4:#2d2752; --g-base:#0b0f09;
+  --surface-2:rgba(255,255,255,.07)}}
+html.glass[data-theme="dark"]{
+  --g-pane:rgba(255,255,255,.075); --g-pane-2:rgba(255,255,255,.03); --g-edge:rgba(255,255,255,.16); --g-rim:rgba(0,0,0,.35);
+  --g-lit:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.05);
+  --g-drop:0 14px 34px -14px rgba(0,0,0,.75),0 2px 6px -2px rgba(0,0,0,.4);
+  --g-chrome:rgba(26,32,22,.55);
+  --g-f1:#34501c; --g-f2:#0f4440; --g-f3:#4a3018; --g-f4:#2d2752; --g-base:#0b0f09;
+  --surface-2:rgba(255,255,255,.07)}
+html.glass body{background:var(--g-base)}
+html.glass body::before{background:color-mix(in srgb,var(--g-base) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html.glass body::after{content:"";position:fixed;inset:-10vmax;height:auto;width:auto;z-index:-1;pointer-events:none;
+  background:radial-gradient(46vmax 40vmax at 88% 6%,var(--g-f1),color-mix(in srgb,var(--g-f1) 0%,transparent) 72%),radial-gradient(44vmax 44vmax at 4% 36%,var(--g-f2),color-mix(in srgb,var(--g-f2) 0%,transparent) 72%),
+    radial-gradient(42vmax 38vmax at 84% 70%,var(--g-f3),color-mix(in srgb,var(--g-f3) 0%,transparent) 72%),radial-gradient(40vmax 40vmax at 12% 100%,var(--g-f4),color-mix(in srgb,var(--g-f4) 0%,transparent) 72%),var(--g-base)}
+/* panes */
+html.glass .tile,html.glass .dcard,html.glass header.top,html.glass .card,html.glass .crewcard,html.glass .frmcard,html.glass .frmlost,html.glass .gcalbtn,html.glass .sinew,html.glass .fdcard{
+  background:linear-gradient(160deg,var(--g-pane),var(--g-pane-2))!important;border:1px solid var(--g-edge)!important;
+  box-shadow:var(--g-lit),0 0 0 .5px var(--g-rim),var(--g-drop)!important}
+html.glass .tile,html.glass .dcard{border-radius:24px!important}
+html.glass header.top{border-radius:26px!important}
+/* the floating chrome: real frosted glass */
+html.glass .bar{background:var(--g-chrome);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+html.glass body.scrolled .bar{border-bottom-color:transparent;box-shadow:0 1px 0 var(--g-edge),0 8px 20px -16px rgba(0,0,0,.4)}
+html.glass .tabbar{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:0;max-width:536px;margin:0 auto;border-radius:30px;
+  background:var(--g-chrome);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);
+  box-shadow:var(--g-lit),0 0 0 .5px var(--g-rim),0 18px 40px -12px rgba(0,0,0,.45)}
+html.glass .tabbar .tin{padding:0 6px}
+html.glass .tabbar .on::before{top:7px;bottom:7px;width:auto;left:4px;right:4px;height:auto;border-radius:22px;z-index:-1;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent) 12%,transparent));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
+html.glass .tabbar a,html.glass .tabbar button{isolation:isolate}
+html.glass .wrap{padding-bottom:calc(var(--tabh) + 44px + env(safe-area-inset-bottom,0px))}
+html.glass .toast{bottom:calc(var(--tabh) + 30px + env(safe-area-inset-bottom,0px))}
+html.glass .rsheet{background:rgba(10,14,8,.28)}
+html.glass .rscard{background:var(--g-chrome);-webkit-backdrop-filter:saturate(1.8) blur(30px);backdrop-filter:saturate(1.8) blur(30px);
+  border:1px solid var(--g-edge);border-bottom:0;box-shadow:var(--g-lit),0 -20px 50px -10px rgba(0,0,0,.4);border-radius:30px 30px 0 0}
+html.glass .toast{background:color-mix(in srgb,var(--fg) 78%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 30px -10px rgba(0,0,0,.5);border-radius:22px}
+/* controls */
+html.glass .primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.08),0 8px 18px -10px color-mix(in srgb,var(--accent) 70%,#000)!important;border-radius:16px}
+html.glass .ghost{background:linear-gradient(180deg,var(--g-pane),var(--g-pane-2))!important;border:1px solid var(--g-edge)!important;box-shadow:var(--g-lit)!important;border-radius:14px}
+html.glass input:not([type=checkbox]):not([type=radio]):not([type=range]),html.glass select,html.glass textarea{background:var(--g-pane-2);border-color:var(--g-edge)}
+html.glass .bar .count{background:var(--g-pane);border-color:var(--g-edge)}
+@media (prefers-reduced-transparency:reduce){html.glass .bar,html.glass .tabbar,html.glass .rscard{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
 <script>(function(){var o={passive:false,capture:true},p=function(e){e.preventDefault();};
 ["gesturestart","gesturechange","gestureend"].forEach(function(t){addEventListener(t,p,o);});
 // two fingers on the screen: the browser never gets to zoom
@@ -2863,6 +2924,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=6a3f8debe9"></script>
+<script src="app.js?v=b5bb956342"></script>
 </body>
 </html>

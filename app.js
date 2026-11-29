@@ -5911,6 +5911,7 @@ const top=el("div","top");
         r.oninput=()=>{fwStep=+r.value;fwApply(fwStep);set();try{localStorage.setItem("mp-fw",String(fwStep));}catch(_){}};set();
         wr.append(sm,r,bg);B.append(wr,out);
         const rs=el("button","linkbtn","איפוס לרגיל");rs.type="button";rs.onclick=()=>{r.value="0";r.oninput();};out.append(" ",rs);}
+      shTog(B,"עיצוב זכוכית","משטחים שקופים ומוארים בסגנון Liquid Glass של אפל. כיבוי מחזיר את העיצוב הקודם",document.documentElement.classList.contains("glass"),v=>{document.documentElement.classList.toggle("glass",v);try{localStorage.setItem("mp-glass",v?"1":"0");}catch(_){}});
       shTog(B,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
         shTog(B,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});}
       {const g=shGroup(b,"🧰 כלים ועזרה","מדריך · שחזור נתונים"),B=g.body;
