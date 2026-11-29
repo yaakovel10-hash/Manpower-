@@ -5931,7 +5931,7 @@ const top=el("div","top");
     w.hidden=false;
   }
   /* ---------- home summary: what needs attention, and today at a glance ---------- */
-  const TOPIC_PRI=["verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
+  const TOPIC_PRI=["attend","verify","nmr","tank","veh","med","reqs","tasks","absent","sched","goals","wear","pun","fit","orbat","gaps","tash"];
   const topicPri=k=>{const i=TOPIC_PRI.indexOf(k);return i<0?50:i;};
   function renderDash(){
     const D=$("homeDash");if(!D)return;
