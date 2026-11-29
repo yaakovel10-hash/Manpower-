@@ -16,7 +16,13 @@
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap">
+<script>
+/* the font the user picked in settings; loaded before anything paints */
+(function(){var F={mil:"family=Karantina:wght@400;700&family=Rubik:wght@400;500;600;700",clean:"family=Heebo:wght@400;500;600;700;800",plex:"family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700"};
+var f="mil";try{var v=localStorage.getItem("mp-font");if(F[v])f=v;}catch(e){}
+document.documentElement.classList.add("f-"+f);window.__FONTS=F;
+document.write('<link rel="stylesheet" id="fontcss" href="https://fonts.googleapis.com/css2?'+F[f]+'&display=swap">');})();
+</script>
 <style>
 /* Layout: one-column phone app, header band with name/ID, large tile entries, sub-screens routed by hash */
 :root{
@@ -1453,6 +1459,19 @@ body:not(.hc) #homeTiles>.tile .tdgo{margin-inline-start:auto;color:var(--muted)
 .hsseg button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 .hsseg button svg{width:64px;height:48px}
 .hsseg button .mini{font-weight:400}
+
+/* fonts: "mil" = Rubik for text, Karantina (condensed, poster-like) for titles and big numbers; "clean" = Heebo; "plex" = the previous IBM Plex */
+html.f-mil{--display:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;--body:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;--hero:"Karantina","Rubik",system-ui,sans-serif}
+html.f-clean{--display:"Heebo",system-ui,-apple-system,"Segoe UI",sans-serif;--body:"Heebo",system-ui,-apple-system,"Segoe UI",sans-serif}
+html.f-mil .hero h1{font-family:var(--hero);font-size:42px;letter-spacing:0;line-height:1;font-weight:700}
+html.f-mil .bar h1{font-family:var(--hero);font-size:31px!important;letter-spacing:0;line-height:1!important;font-weight:700}
+html.f-mil .sh .n1{font-family:var(--hero);font-size:34px;letter-spacing:0;line-height:1}
+html.f-mil .board .big,html.f-mil body:not(.hc) #homeTiles>.tile .tdb{font-family:var(--hero);font-size:60px;letter-spacing:0;font-weight:700;line-height:.85}
+html.f-mil .board .big small,html.f-mil body:not(.hc) #homeTiles>.tile .tdb small{font-family:var(--hero);font-size:30px}
+html.f-mil .tile .tdb{font-family:var(--hero);font-size:38px;letter-spacing:0}
+html.f-mil h2.sec{font-family:var(--hero);font-size:26px;letter-spacing:0;font-weight:700}
+html.f-mil .tile .t,html.f-mil .who .name{letter-spacing:0}
+.fontpick button .fs{font-size:22px;line-height:1.1}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -7944,6 +7963,19 @@ const top=el("div","top");
         b.append(el("div","rsnote","איך נראה המסך הראשי:"));
         opt("כרטיסי נתונים","כל רובריקה לרוחב המסך, עם מספרים ופס",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="56" height="19" rx="4"/><rect x="4" y="26" width="56" height="19" rx="4"/><path d="M10 15h44" stroke="var(--ok)" stroke-width="3"/><path d="M10 38h30" stroke="var(--warn)" stroke-width="3"/><path d="M40 38h14" stroke="var(--ok)" stroke-width="3"/></svg>',false);
         opt("ריבועים","שני ריבועים בשורה, כמו קודם",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="26" height="19" rx="4"/><rect x="34" y="3" width="26" height="19" rx="4"/><rect x="4" y="26" width="26" height="19" rx="4"/><rect x="34" y="26" width="26" height="19" rx="4"/></svg>',true);
+        b.append(w);}
+      {const F=window.__FONTS||{},cur=["mil","clean","plex"].find(k=>document.documentElement.classList.contains("f-"+k))||"mil";
+        // load all three once so each button shows its own font
+        Object.keys(F).forEach(k=>{if(document.getElementById("fontpv-"+k)||document.documentElement.classList.contains("f-"+k))return;const l=document.createElement("link");l.rel="stylesheet";l.id="fontpv-"+k;l.href="https://fonts.googleapis.com/css2?"+F[k]+"&display=swap";document.head.append(l);});
+        const w=el("div","hsseg fontpick");w.style.gridTemplateColumns="1fr 1fr 1fr";
+        b.append(el("div","rsnote","גופן:"));
+        [["mil","צבאי","Karantina","Rubik"],["clean","נקי","Heebo","Heebo"],["plex","קודם","IBM Plex Sans Hebrew","IBM Plex Sans Hebrew"]].forEach(([k,n,f1,f2])=>{
+          const q=el("button",k===cur?"on":"");q.type="button";const a=el("span","fs","חוד 14");a.style.fontFamily='"'+f1+'"';a.style.fontWeight="700";if(k==="mil")a.style.fontSize="30px";
+          const t=el("span",null,n);t.style.fontFamily='"'+f2+'"';q.append(a,t);
+          q.onclick=()=>{try{localStorage.setItem("mp-font",k);}catch(_){}const h=document.documentElement;["mil","clean","plex"].forEach(z=>h.classList.toggle("f-"+z,z===k));
+            const l=document.getElementById("fontcss");if(l)l.href="https://fonts.googleapis.com/css2?"+F[k]+"&display=swap";
+            w.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===q));renderTileData();};
+          w.append(q);});
         b.append(w);}
       shTog(b,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
       try{pnSettings(b);}catch(e){console.warn(e);}
