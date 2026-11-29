@@ -23,6 +23,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // developer only: see the app exactly as a regular commander sees it (this phone only, until switched off)
   let realAdmin=false,asUser=false;try{asUser=localStorage.getItem("mp-asuser")==="1";}catch(_){}
   const previewing=()=>realAdmin&&asUser;
+  // while previewing as a regular commander, personal layout settings start from the defaults and are not saved
+  const PV={};
+  const prefSrc=()=>previewing()?PV:me;
   function setAsUser(v){try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
   let soldiers=[],weapons=[],events=[],requests=[],units=[],tokens={},allMembers=[];
   let me=null,unsubs=[],mgmtUnsubs=[],scopeKey=null,pendingJoin=null;
@@ -451,7 +454,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const DEF_TILES=["#attend","#verify","#tasks","#goals","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank"];
   function applyTileOrder(){
     const nav=$("homeTiles");if(nav.classList.contains("editing"))return;
-    const ord=(me&&me.tileOrder&&me.tileOrder.length)?me.tileOrder:DEF_TILES;
+    const P=prefSrc(),ord=(P&&P.tileOrder&&P.tileOrder.length)?P.tileOrder:DEF_TILES;
     const T=[...nav.querySelectorAll(":scope > .tile")];
     // a tile missing from a saved order goes after it, in the default order
     const pos=k=>{const i=ord.indexOf(k);return i>=0?i:100+DEF_TILES.indexOf(k);};
@@ -464,7 +467,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const enter=()=>{nav.classList.add("editing");haptic(true);};
     const exit=()=>{if(!nav.classList.contains("editing"))return;nav.classList.remove("editing");
       const ord=[...nav.querySelectorAll(":scope > .tile")].map(tileKey);
-      if(me){me.tileOrder=ord;qc(fs.doc("members/"+uid).update({tileOrder:ord})).catch(e=>toast(errMsg(e)));}};
+      if(previewing()){PV.tileOrder=ord;}else if(me){me.tileOrder=ord;qc(fs.doc("members/"+uid).update({tileOrder:ord})).catch(e=>toast(errMsg(e)));}};
     nav.addEventListener("contextmenu",e=>e.preventDefault());
     nav.addEventListener("click",e=>{if(nav.classList.contains("editing")||nav.dataset.justLp){e.preventDefault();e.stopPropagation();}},true);
     // drag: a floating copy follows the finger; the real tile stays in the grid as a placeholder
@@ -524,8 +527,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     return true;
   }
   function tileShown(k){
-    if(me&&me.tiles&&typeof me.tiles[k]==="boolean")return me.tiles[k];
-    if(me&&(me.hide||[]).includes(k))return false;
+    const P=prefSrc();
+    if(P&&P.tiles&&typeof P.tiles[k]==="boolean")return P.tiles[k];
+    if(P&&(P.hide||[]).includes(k))return false;
     return unitTileDefault(k);
   }
   $("openU").onclick=()=>{newUnitFields();
@@ -2535,8 +2539,8 @@ const top=el("div","top");
   $("setHaptic").checked=hapOn();
   $("setHaptic").onchange=()=>{try{localStorage.setItem("haptic",$("setHaptic").checked?"on":"off");}catch(_){}if($("setHaptic").checked)haptic(true);};
   HIDEABLE.forEach(([k,,t,c])=>{$(c).onchange=()=>{if(!me)return;const show=$(c).checked;
-    const hid=(me.hide||[]).filter(x=>x!==k);
-    me.hide=hid;me.tiles=Object.assign({},me.tiles,{[k]:show});$(t).hidden=!show;
+    const P=prefSrc(),hid=(P.hide||[]).filter(x=>x!==k);
+    P.hide=hid;P.tiles=Object.assign({},P.tiles,{[k]:show});$(t).hidden=!show;if(previewing())return;
     qc(fs.doc("members/"+uid).update({hide:hid,["tiles."+k]:show})).catch(e=>toast(errMsg(e)));};});
   $("setBtn").onclick=()=>{const p=$("setPanel");p.hidden=!p.hidden;$("setBtn").setAttribute("aria-expanded",String(!p.hidden));};
   function haptic(on){
@@ -6052,12 +6056,12 @@ const top=el("div","top");
   const navTiles=()=>[...document.querySelectorAll("#homeTiles > .tile")].filter(t=>!t.hidden);
   function navList(){
     const vis1=navTiles().map(t=>t.getAttribute("href").slice(1));
-    let v=null;if(me&&Array.isArray(me.navTabs))v=me.navTabs;else{try{const x=JSON.parse(localStorage.getItem("navTabs")||"null");if(Array.isArray(x))v=x;}catch(_){}}
+    let v=null;const P=prefSrc();if(P&&Array.isArray(P.navTabs))v=P.navTabs;else{try{const x=JSON.parse(localStorage.getItem("navTabs")||"null");if(Array.isArray(x))v=x;}catch(_){}}
     if(!v)return vis1.slice(0,NAV_MAX);
     return v.filter(k=>vis1.includes(k)).slice(0,NAV_MAX);
   }
   function navSave(v){try{localStorage.setItem("navTabs",JSON.stringify(v));}catch(_){}
-    if(me){me.navTabs=v;try{qc(fs.doc("members/"+uid).update({navTabs:v})).catch(e=>console.warn(e));}catch(_){}}tabsUpdate();}
+    if(previewing()){PV.navTabs=v;}else if(me){me.navTabs=v;try{qc(fs.doc("members/"+uid).update({navTabs:v})).catch(e=>console.warn(e));}catch(_){}}tabsUpdate();}
   function navSettings(b){
     const sum=()=>{const n=navList().length;return n?n+" מתוך "+NAV_MAX:"רק מסך ראשי";};
     const g=shGroup(b,"🧭 סרגל ניווט תחתון",sum());
