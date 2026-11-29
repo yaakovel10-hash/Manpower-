@@ -281,7 +281,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
      if(am){$("vfMenu").hidden=true;show(["v-weapons"]);renderW();return;}}
     if(h==="verify"){show(["v-verify"]);renderVerify();return;}
     show([h==="soldiers"?"v-soldiers":h==="weapons"?"v-weapons":"v-home"]);
-    if(h==="soldiers")renderS();else if(h==="weapons")renderW();
+    if(h==="soldiers"){renderS();siCheck();}else if(h==="weapons")renderW();
   }
   addEventListener("hashchange",()=>{readJoin();route();window.scrollTo(0,0);});
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.go;});
@@ -1702,10 +1702,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         else{nNew++;const wid=newId();known.push({id:wid,type,num,owner:sid});ops.push(b=>b.set(fs.doc("weapons/"+wid),{type,num,owner:sid,unit:sUnit,addedBy:uid,importId,at:Date.now()}));}
       });
     });
+    const siDel=list.flatMap(r=>r.siId?[r.siId,...(r.siOld||[])]:[]);siDel.forEach(id=>ops.push(b=>b.delete(fs.doc("selfInfo/"+id))));
     if(!ops.length){$("impStatus").textContent="אין מה לעדכן, הכול כבר קיים.";return;}
     const btn=$("impSave");btn.disabled=true;$("impStatus").textContent="שומר…";
     try{
       for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(f=>f(b));await qc(b.commit());}
+      if(siDel.length){siList=siList.filter(x=>!siDel.includes(x.id));siDraw();}
       $("impStatus").textContent="נשמר: "+nS+" חיילים חדשים"+(nUpd?", "+nUpd+" עודכנו":"")+", "+nNew+' פריטי אמל"ח חדשים'+(nMoved?", "+nMoved+" פריטים הוחתמו מחדש":"")+".";
       impRows=[];typeMap={};$("impFile").value="";renderImp();showErr("impErr","");
     }catch(err){console.warn(err);showErr("impErr",errMsg(err));$("impStatus").textContent="";btn.disabled=false;}
@@ -6645,7 +6647,7 @@ const top=el("div","top");
   }
   async function openSoldierLink(kind){
     const b=sheet("קישור לחיילים");
-    b.append(el("div","mini",'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). הם פותחים אותו בדפדפן, בלי להתקין ובלי להתחבר, ושולחים בקש"צ או דיווח בלאי. הבקשות מגיעות לכאן ומחכות לאישור.'));
+    b.append(el("div","mini",kind==="info"?'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). כל חייל פותח אותו בדפדפן, בלי להתקין ובלי להתחבר, וממלא את הפרטים שלו: טלפון, כתובת, הורים ואיש קשר לחירום. הפרטים מגיעים למסך ניהול החיילים, ואתה בודק ושומר את כולם בלחיצה אחת.':'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). הם פותחים אותו בדפדפן, בלי להתקין ובלי להתחבר, ושולחים בקש"צ או דיווח בלאי. הבקשות מגיעות לכאן ומחכות לאישור.'));
     const sel=el("select");const lab=el("label","f","מסגרת");lab.append(sel);
     const n=unitOptions(sel,curView()!=="*"&&unitById(curView())?curView():(memberOk()?me.unitId:undefined));
     if(!n){b.append(el("p","err","אין מסגרת פתוחה. קודם פותחים מסגרת במסך ניהול מסגרות."));return;}
@@ -6664,12 +6666,12 @@ const top=el("div","top");
         if(!ok){box.append(el("p","err","לא הצלחתי ליצור קישור. אם זה חוזר – מנהל המערכת צריך לעדכן את כללי האבטחה ב-Firebase."));return null;}
         return t;};
       if(!cur){const c=el("button","primary","יצירת קישור לחיילים");c.type="button";c.onclick=async()=>{c.disabled=true;c.textContent="יוצר…";if(await make())draw();else{c.disabled=false;c.textContent="יצירת קישור לחיילים";}};box.append(c);return;}
-      const url=SL_BASE+"#"+cur.id+(kind==="wear"?"&wear":"");
+      const url=(kind==="info"?SL_BASE.replace(/req\.html$/,"info.html"):SL_BASE)+"#"+cur.id+(kind==="wear"?"&wear":"");
       box.append(el("div","rssec","הקישור של "+unitLabel(u)),el("div","slbox",url));
       const row=el("div","slrow");
       const cp=el("button","primary","העתקת הקישור");cp.type="button";cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);cp.textContent="הועתק ✓";toast("הקישור הועתק ✓");}catch(_){toast("לחצו לחיצה ארוכה על הקישור כדי להעתיק");}};
       const wa=el("button","ghost","שליחה בוואטסאפ");wa.type="button";
-      wa.onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent((kind==="wear"?'לדיווח בלאי (וגם להגשת בקש"צ)':'להגשת בקש"צ (וגם לדיווח בלאי)')+" – פותחים את הקישור וממלאים:\n"+url),"_blank");
+      wa.onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent((kind==="info"?"מילוי פרטים אישיים (טלפון, כתובת, הורים)":kind==="wear"?'לדיווח בלאי (וגם להגשת בקש"צ)':'להגשת בקש"צ (וגם לדיווח בלאי)')+" – פותחים את הקישור וממלאים:\n"+url),"_blank");
       row.append(cp,wa);box.append(row);
       const op=el("a","linkbtn","פתיחת הדף כמו שהחיילים רואים");op.href=url;op.target="_blank";box.append(op);
       const rp=el("button","linkbtn","החלפת הקישור (הקישור הישן יפסיק לעבוד)");rp.type="button";
@@ -6680,6 +6682,32 @@ const top=el("div","top");
     sel.onchange=draw;draw();
   }
   document.querySelectorAll("[data-slink]").forEach(b=>b.onclick=()=>openSoldierLink(b.dataset.slink));
+  /* ---------- personal details soldiers filled in through the link (info.html): reviewed in the import list, then saved ---------- */
+  let siList=[],siAt=0;
+  async function siCheck(force){
+    if(!fs||!uid||previewing()&&!force)return;if(!force&&Date.now()-siAt<20000)return siDraw();siAt=Date.now();
+    try{const q=await scoped("selfInfo").get();siList=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.unit&&inScope(x.unit)).sort((a,b)=>(a.at||0)-(b.at||0));}
+    catch(e){if(!(e&&e.code==="permission-denied"))console.warn("selfInfo",e);siList=[];}
+    siDraw();}
+  function siDraw(){const b=$("siNew");if(!b)return;
+    // one per soldier: the latest he sent
+    const n=new Set(siList.map(x=>x.pid||x.name)).size;b.hidden=!n;if(!n)return;
+    b.textContent="";b.append(icon("doc"),el("span",null,n===1?"חייל אחד מילא פרטים בקישור":n+" חיילים מילאו פרטים בקישור"),el("b",null,"בדיקה ושמירה"));}
+  function siOpen(){
+    if(!siList.length)return;
+    if(!unitOptions($("impUnit"))){toast("קודם צריך לפתוח מסגרת (פלוגה/מחלקה) במסך ניהול מסגרות.");return;}
+    const last=new Map();siList.forEach(x=>last.set(x.pid||x.name,x));
+    const L=[...last.values()],old=siList.filter(x=>!L.includes(x));
+    // older copies from the same soldier are dropped together with the one that is saved
+    const recs=L.map(x=>({name:String(x.name||"").trim(),pid:String(x.pid||"").replace(/\D/g,""),phone:String(x.phone||"").trim(),address:String(x.address||"").trim(),
+      parents:[0,1].map(i=>{const p=(x.parents||[])[i]||{};return {who:p.who||(i?"אמא":"אבא"),name:String(p.name||"").trim(),phone:String(p.phone||"").trim()};}),
+      emerg:{name:String((x.emerg||{}).name||"").trim(),phone:String((x.emerg||{}).phone||"").trim()},squad:""}));
+    $("impPanel").hidden=false;$("openImp").hidden=true;
+    importDetails(recs,"נשלחו בקישור");
+    impRows.forEach((r,i)=>{r.siId=L[i].id;});
+    old.forEach(x=>{const r=impRows.find(r=>r.siId===(last.get(x.pid||x.name)||{}).id);if(r){r.siOld=(r.siOld||[]).concat(x.id);}});
+    renderImp();$("impPanel").scrollIntoView({block:"start",behavior:"smooth"});}
+  $("siNew").onclick=siOpen;
 
   /* ---------- phone notifications: chosen alerts pop up as regular phone notifications while the app is open or in the background ---------- */
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],

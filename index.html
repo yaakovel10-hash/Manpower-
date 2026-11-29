@@ -1714,6 +1714,12 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 .drnext.dim .drt{color:var(--muted);font-weight:400}
 .drnext.dim .drn{color:var(--muted);font-weight:400}
 .trl.tx .trk,.trl.tx .trn{color:var(--muted)}
+/* personal details that came in through the soldiers' link */
+.sinew{width:100%;margin-top:8px;display:flex;align-items:center;gap:8px;min-height:48px;border-radius:12px;padding:8px 12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--info) 45%,var(--line));background:color-mix(in srgb,var(--info) 9%,var(--surface));color:var(--fg);text-align:start}
+.sinew span{flex:1;min-width:0}
+.sinew b{flex:none;font-size:13px;background:var(--info);color:#fff;border-radius:999px;padding:3px 11px}
+.sinew .ico{width:19px;height:19px;color:var(--info);flex:none}
 /* Google Calendar sync (לו"ז) */
 .gcal{margin:8px 0 12px}
 .gcalbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
@@ -2572,6 +2578,8 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
       <button class="primary" id="openS" type="button">+ הוספת חייל</button>
       <button class="ghost" id="openImp" type="button">ייבוא מקובץ</button>
     </div>
+    <button class="sinew" type="button" id="siNew" hidden></button>
+    <button class="ghost slinkbtn" type="button" data-slink="info">🔗 קישור לחיילים: מילוי פרטים אישיים</button>
     <div class="panel" id="impPanel" hidden>
       <strong>ייבוא חיילים ואמל"ח מקובץ</strong>
       <span class="mini">נתמכים שני סוגי טבלאות: טבלה עם שם ומספר אישי לכל חייל ועמודות אמל"ח, וטבלה לפי שמות בלבד שבה כל עמודה היא סוג אמל"ח והתא הוא מספר האמל"ח. לפני השמירה אפשר לבדוק ולתקן הכול. קבצים סרוקים (תמונה) לא נתמכים.</span>
@@ -2830,6 +2838,6 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=d03e5cfa32"></script>
+<script src="app.js?v=0436f41750"></script>
 </body>
 </html>
