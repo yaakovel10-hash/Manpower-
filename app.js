@@ -85,7 +85,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const myLen=()=>mgr()?0:(memberOk()?myUnit().depth:-1);
   function sameUpTo(u,base,n){for(let i=0;i<n;i++){const k=LV[i];if(!u||!base||(u[k]||"")!==(base[k]||""))return false;}return true;}
   const inScope=u=>{const n=myLen();return n===0||(n>0&&sameUpTo(u,myUnit().path,n));};
-  function unitText(u,upTo){if(!u)return "ללא מסגרת";const n=upTo==null?5:upTo;return LV.slice(0,n).filter(k=>u[k]).map(k=>LVC[k]+" "+u[k]).join(" · ");}
+  // "מחלקת ה7" only in פלוגה מסייעת; elsewhere a numbered platoon is "מחלקה 2"; a named one stays "מחלקת חוד"
+  function lvText(k,v,path){v=String(v==null?"":v).trim();
+    if(k==="m"&&/^\d+$/.test(v))return /מסייעת/.test(String((path&&path.p)||""))?"מחלקת ה"+v:"מחלקה "+v;
+    return LVC[k]+" "+v;}
+  function unitText(u,upTo){if(!u)return "ללא מסגרת";const n=upTo==null?5:upTo;return LV.slice(0,n).filter(k=>u[k]).map(k=>lvText(k,u[k],u)).join(" · ");}
   const unitLabel=u=>u?unitText(u.path,u.depth):"";
   const canDecideReq=u=>mgr()||(memberOk()&&myUnit().depth<=4&&inScope(u));
   const pathKey=p=>LV.map(k=>p[k]||"").join("\u0001");
@@ -630,7 +634,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     list.forEach(u=>{
       const c=el("div","unit"+(u.open?"":" closed"));c.style.marginInlineStart=Math.min(u.depth-1,4)*12+"px";
       const top=el("div","utop");
-      const nm=el("div","info");nm.append(el("div","n1",LVC[LV[u.depth-1]]+" "+u.path[LV[u.depth-1]]));
+      const nm=el("div","info");nm.append(el("div","n1",lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path)));
       if(u.depth>1)nm.append(el("div","n3",unitText(u.path,u.depth-1)));
       top.append(nm,el("span","pill "+(u.open?"st-approved":"st-rejected"),u.open?"פתוחה":"סגורה"));
       c.append(top);
@@ -942,7 +946,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       bulk.vis.push(s.id);
       const info=el("div","info");info.append(nameWithNote(s),el("div","n2",s.num));
       const W=vis(weapons).filter(w=>w.owner===s.id).length,P=vis(requests).filter(r=>r.soldierId===s.id&&r.status==="pending").length;
-      const meta=[];if(len<5&&s.unit){const t=LV.slice(Math.max(len,0)).filter(k=>s.unit[k]).map(k=>LVC[k]+" "+s.unit[k]).join(" · ");if(t)meta.push(t);}
+      const meta=[];if(len<5&&s.unit){const t=LV.slice(Math.max(len,0)).filter(k=>s.unit[k]).map(k=>lvText(k,s.unit[k],s.unit)).join(" · ");if(t)meta.push(t);}
       if(s.squad)meta.unshift("כיתה "+s.squad);
       if(s.role&&s.role!=="חייל")meta.unshift(s.role);
       if(W)meta.push(W+' אמל"ח');if(P)meta.push(P+" בקשות ממתינות");
@@ -3564,7 +3568,7 @@ const top=el("div","top");
   /* ---------- פערים: all notes on soldiers and weapons ---------- */
   // send a list as a WhatsApp message (opens WhatsApp with the text ready; you pick the chat)
   function viewName(){const cv=curView();let u=cv&&cv!=="*"?unitById(cv):null;if(!u)u=me&&me.unitId&&unitById(me.unitId);
-    if(!u)return "";const k=LV[u.depth-1];return LVC[k]+" "+u.path[k];}
+    if(!u)return "";const k=LV[u.depth-1];return lvText(k,u.path[k],u.path);}
   function sendWA(text){location.href="https://wa.me/?text="+encodeURIComponent(text);}
   const waDate=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();};
   $("wrWa").onclick=()=>{
@@ -5598,14 +5602,14 @@ const top=el("div","top");
       shAct(b,'📋 דו"ח צל"מ',goHash("zreport"));
       {// דוח צ in WhatsApp: words or ✅ / ❌, for the unit on screen
         const cv=curView();let u=cv&&cv!=="*"?unitById(cv):null;if(!u)u=me&&me.unitId&&unitById(me.unitId);
-        shSec(b,'דוח צ בוואטסאפ'+(u?" · "+LVC[LV[u.depth-1]]+" "+u.path[LV[u.depth-1]]:""));
+        shSec(b,'דוח צ בוואטסאפ'+(u?" · "+lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path):""));
         const cur=zStyleFor(u&&u.path),row=el("div","zstyle");
         [["text","עליו / מאופסן","משה - 4518922. עליו"],["emoji","✅ / ❌","משה - 4518922 ✅"]].forEach(([k,t,ex])=>{
           const o=el("button","zopt"+(cur===k?" on":""));o.type="button";o.setAttribute("aria-pressed",String(cur===k));o.append(el("b",null,t),el("span","mini ltrx",ex));
           o.onclick=async()=>{row.querySelectorAll(".zopt").forEach(x=>{x.classList.toggle("on",x===o);x.setAttribute("aria-pressed",String(x===o));});
             let ok=false;if(u&&mgr()){try{await fs.doc("units/"+u.id).update({zStyle:k});u.zStyle=k;ok=true;}catch(e){console.warn(e);}}
             if(!ok){try{localStorage.setItem("zStyle",k);}catch(_){}}
-            toast(ok?"נשמר לכל "+LVC[LV[u.depth-1]]+" "+u.path[LV[u.depth-1]]:"נשמר בטלפון הזה");};
+            toast(ok?"נשמר לכל "+lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path):"נשמר בטלפון הזה");};
           row.append(o);});
         b.append(row);
       }}
