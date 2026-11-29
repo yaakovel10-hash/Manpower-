@@ -20,7 +20,7 @@
 /* the font the user picked in settings; loaded before anything paints */
 /* the developer's "view as a regular commander": personal display settings read as defaults, and changes stay in memory */
 (function(){try{if(localStorage.getItem("mp-asuser")!=="1")return;
-  var RX=/^(widgets|navTabs|mp-showpk|mp-pn|mp-home|mp-fw|mp-font|haptic|calCfg|zStyle|amute:|showCmds|mp-ob-off|obTab|atListId|viewUnit|homeSnap)/,M={},P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem;
+  var RX=/^(widgets$|navTabs$|mp-showpk$|mp-pn$|mp-home$|mp-fw$|mp-font$|haptic$|calCfg$|zStyle$|amute:|showCmds$|mp-ob-off$|obTab$|atListId$|viewUnit$|homeSnap$)/,M={},P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem;
   P.getItem=function(k){return this===localStorage&&RX.test(k)?(k in M?M[k]:null):g.call(this,k);};
   P.setItem=function(k,v){if(this===localStorage&&RX.test(k)){M[k]=String(v);return;}return s.call(this,k,v);};
   P.removeItem=function(k){if(this===localStorage&&RX.test(k)){delete M[k];return;}return r.call(this,k);};
@@ -2726,6 +2726,6 @@ body:not(.hc) #homeTiles>.tile{grid-template-columns:40px minmax(0,1fr)!importan
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=089dc7b8b0"></script>
+<script src="app.js?v=93dd1293e9"></script>
 </body>
 </html>

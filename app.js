@@ -6405,6 +6405,7 @@ const top=el("div","top");
   let pnAskQ=false;
   function pnAskSoon(){if(pnAskQ)return;pnAskQ=true;setTimeout(pnAsk,2200);}
   function pnAsk(){
+    if(previewing())return; // the "regular commander" preview keeps no personal settings, so it would ask on every refresh
     try{if(localStorage.getItem("mp-pnask"))return;}catch(_){return;}
     if(!pnSupported()||Notification.permission==="denied")return;
     const c=pnCfg();if(c.on&&Notification.permission==="granted")return;
