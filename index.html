@@ -1841,6 +1841,43 @@ html.glass .primary{background:linear-gradient(180deg,color-mix(in srgb,var(--ac
 html.glass .ghost{background:linear-gradient(180deg,var(--g-pane),var(--g-pane-2))!important;border:1px solid var(--g-edge)!important;box-shadow:var(--g-lit)!important;border-radius:14px}
 html.glass input:not([type=checkbox]):not([type=radio]):not([type=range]),html.glass select,html.glass textarea{background:var(--g-pane-2);border-color:var(--g-edge)}
 html.glass .bar .count{background:var(--g-pane);border-color:var(--g-edge)}
+/* ---- everything else in glass: list rows, buttons, chips, switches, progress tubes, calendar ---- */
+html.glass{--g-btn:linear-gradient(180deg,var(--g-pane),var(--g-pane-2));--g-gloss:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 52%,rgba(255,255,255,0) 53%);
+  --g-sm-drop:0 6px 16px -10px rgba(0,0,0,.35)}
+/* list rows become separate panes */
+html.glass section ul.list:not(.roll){display:grid;gap:8px}
+html.glass section ul.list:not(.roll)>li{background:var(--g-btn);border:1px solid var(--g-edge)!important;border-radius:18px;padding:12px 14px;
+  box-shadow:var(--g-lit),0 0 0 .5px var(--g-rim),var(--g-sm-drop)}
+/* secondary buttons, chips, small actions: clear glass */
+html.glass :is(.ghost,.chipbtn,.rsact,.rsmore,.rsal,.histbtn,.nav,.freebtn,.fbnew,.storebtn,.faultbtn,.retbtn,.morebtn,.dlhead,.hsseg button,.seg,.rsgroup,.rstog,.stsw,.slinkbtn,.fpentry){
+  background:var(--g-btn)!important;border:1px solid var(--g-edge)!important;box-shadow:var(--g-lit),0 0 0 .5px var(--g-rim),var(--g-sm-drop)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+html.glass :is(.ghost,.chipbtn,.histbtn,.freebtn,.fbnew,.storebtn,.faultbtn,.retbtn,.slinkbtn){border-radius:14px}
+html.glass .rsgbody .rstog,html.glass .rsgbody .rsact{box-shadow:var(--g-lit)!important}
+html.glass .chip{background:var(--g-pane)!important;border:1px solid var(--g-edge);border-radius:999px}
+/* solid buttons get the glossy top half */
+html.glass :is(.primary,.approve,.reject.armed,.seg button.on,.day.sel){background-image:var(--g-gloss)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 18px -10px rgba(0,0,0,.45)!important}
+html.glass .primary{background-color:var(--accent)!important}
+html.glass .approve{border-radius:14px}
+html.glass .reject:not(.armed){background:var(--g-btn);box-shadow:var(--g-lit)}
+html.glass .hsseg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,var(--g-pane)),color-mix(in srgb,var(--accent) 10%,var(--g-pane-2)))!important;border-color:color-mix(in srgb,var(--accent) 45%,var(--g-edge))!important}
+html.glass :is(button,.tile,.ghost,.primary):active{transition:transform .08s}
+html.glass :is(.primary,.ghost,.chipbtn,.approve,.reject,.rsact,.hsseg button):active{transform:scale(.97)}
+/* switches: a glass knob on a tinted track */
+html.glass :is(.rstog input,.rsbody label.allday input[type=checkbox]){background:color-mix(in srgb,var(--fg) 14%,transparent);box-shadow:inset 0 1px 3px rgba(0,0,0,.25),inset 0 0 0 .5px rgba(0,0,0,.1)}
+html.glass :is(.rstog input,.rsbody label.allday input[type=checkbox]):checked{background:var(--ok)}
+html.glass :is(.rstog input,.rsbody label.allday input[type=checkbox])::after{background:linear-gradient(180deg,#fff,#eef0ea);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.08)}
+html.glass .stsw .k{background-image:var(--g-gloss);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px -2px rgba(0,0,0,.35)}
+/* progress bars: a glass tube with a glossy liquid inside */
+html.glass :is(.progress,.minibar,.drbar,.tsbar .tt){height:9px!important;border-radius:99px!important;background:color-mix(in srgb,var(--fg) 8%,transparent)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.22),inset 0 0 0 .5px rgba(0,0,0,.08),0 1px 0 var(--g-edge)!important;overflow:hidden}
+html.glass :is(.progress span,.minibar span,.drbar i,.tsbar .tf){border-radius:99px;background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 50%,rgba(0,0,0,.06))!important;
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.12),0 0 10px -3px var(--ok)!important}
+/* calendar days */
+html.glass .day{background:var(--g-btn);border-color:var(--g-edge);border-radius:12px;box-shadow:var(--g-lit)}
+html.glass .day.today{border-color:var(--accent)}
+html.glass .day.sel{background-color:var(--accent)}
 @media (prefers-reduced-transparency:reduce){html.glass .bar,html.glass .tabbar,html.glass .rscard{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 <script>(function(){var o={passive:false,capture:true},p=function(e){e.preventDefault();};
@@ -2930,6 +2967,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=81fa871cfb"></script>
+<script src="app.js?v=8e41ccc790"></script>
 </body>
 </html>
