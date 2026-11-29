@@ -1578,6 +1578,9 @@ body.nzdragging .rsbody{overflow:hidden!important}
 .nzx{position:absolute;top:-7px;left:-5px;width:20px;height:20px;border-radius:50%;border:0;background:var(--surface-2);color:var(--muted);font-size:10px;line-height:20px;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
 .rsgbody .navzone{margin-top:4px}
 .rsgbody .moregrid{gap:6px}
+.nonum{margin:-4px 2px 6px;font-size:14px}
+label.f.off{opacity:.5}
+.n2.nonumtag{color:var(--muted);font-style:normal;font-size:13px;direction:rtl!important;unicode-bidi:plaintext;letter-spacing:0!important;font-family:var(--body)!important;text-align:start}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
 </style>
@@ -2375,6 +2378,7 @@ body.nzdragging .rsbody{overflow:hidden!important}
     <form class="add" id="formMW" hidden>
       <label class="f">סוג נשק<input type="text" id="mwType" list="wTypes" maxlength="40" required placeholder="לדוגמה: M4, אולר, כוונת"></label>
       <label class="f">מספר נשק<input type="text" id="mwNum" class="ltr" maxlength="20" required placeholder="לדוגמה: 1234567"></label>
+      <label class="allday nonum"><input type="checkbox" id="mwNoNum"> אין מספר צ' לפריט הזה</label>
       <label class="f" id="mwUnitWrap">מסגרת<select id="mwUnit"></select></label>
       <p class="err" id="mwFormErr" hidden></p>
       <div class="found" id="mwFound" hidden></div>
@@ -2516,6 +2520,7 @@ body.nzdragging .rsbody{overflow:hidden!important}
       <form class="add" id="formTW" hidden>
         <label class="f">סוג נשק<input type="text" id="twType" list="wTypes" maxlength="40" required placeholder="לדוגמה: M4, אולר, כוונת"></label>
         <label class="f">מספר נשק<input type="text" id="twNum" class="ltr" maxlength="20" required placeholder="לדוגמה: 1234567"></label>
+      <label class="allday nonum"><input type="checkbox" id="twNoNum"> אין מספר צ' לפריט הזה</label>
         <div class="row2"><button class="primary" type="submit">הוספה והחתמה</button><button class="ghost" type="button" id="cancelTW">ביטול</button></div>
       </form>
       <p class="err" id="tErr" hidden></p>
@@ -2588,6 +2593,7 @@ body.nzdragging .rsbody{overflow:hidden!important}
       <label class="f">סוג נשק<input type="text" id="wType" list="wTypes" maxlength="40" required placeholder="לדוגמה: M4, מאג, אולר"></label>
       <datalist id="wTypes"><option value="M4"><option value="M16"><option value="תבור"><option value="מיקרו תבור"><option value="נגב"><option value="מאג"><option value="אקדח"><option value="רימון"><option value="משקפת לילה"></datalist>
       <label class="f">מספר נשק<input type="text" id="wNum" class="ltr" maxlength="20" required placeholder="לדוגמה: 1234567"></label>
+      <label class="allday nonum"><input type="checkbox" id="wNoNum"> אין מספר צ' לפריט הזה</label>
       <label class="f">שייך ל<select id="wOwner"></select></label>
       <label class="f" id="wUnitWrap">מסגרת<select id="wUnit"></select></label>
       <p class="err" id="wErr" hidden></p>
@@ -2649,6 +2655,6 @@ body.nzdragging .rsbody{overflow:hidden!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=46a69acd11"></script>
+<script src="app.js?v=0929b183f1"></script>
 </body>
 </html>

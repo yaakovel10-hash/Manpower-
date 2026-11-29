@@ -1802,7 +1802,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     mine.forEach(w=>{
       const li=el("li","tap");li.onclick=()=>{location.hash="weapons";setTimeout(()=>openCard(w),80);};
       const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
-      const info=el("div","info");info.append(el("div","n1",wType(w.type)),el("div","n2",w.num));
+      const info=el("div","info");info.append(el("div","n1",wType(w.type)),numCell(w));
       const fl=faultLine(w);if(fl)info.append(fl);
       li.append(ic,info,delBtn(()=>patch("weapons/"+w.id,{owner:"",prevOwnerName:ownerNameOf(w)||""},"tErr"),"זיכוי"));ul.append(li);
     });
@@ -1824,8 +1824,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("formTW").onsubmit=async e=>{
     e.preventDefault();
     const s=soldierById(curSoldier);if(!s)return;
-    const type=wType($("twType").value),num=$("twNum").value.trim();
-    if(weapons.some(w=>String(w.num||"").trim()===String(num).trim()&&wType(w.type)===wType(type)))return showErr("tErr","הנשק הזה כבר רשום. אפשר להחתים אותו מהרשימה למעלה.");
+    const type=wType($("twType").value),num=$("twNoNum").checked?"":$("twNum").value.trim();
+    if(!num&&!$("twNoNum").checked)return showErr("tErr","כתבו מספר, או סמנו \"אין מספר צ'\".");
+    if(num&&weapons.some(w=>String(w.num||"").trim()===String(num).trim()&&wType(w.type)===wType(type)))return showErr("tErr","הנשק הזה כבר רשום. אפשר להחתים אותו מהרשימה למעלה.");
     const btn=e.submitter;if(btn)btn.disabled=true;
     const ok=await write("weapons/"+newId(),{type,num,owner:curSoldier,unit:s.unit,addedBy:uid,at:Date.now()},"tErr");
     if(btn)btn.disabled=false;if(ok)resetTW();
@@ -2323,7 +2324,7 @@ const top=el("div","top");
       if(bulk.k==="w"){const cb=el("span","pick");cb.textContent=bulk.sel.has(w.id)?"✓":"";li.append(cb);}
       bulk.vis.push(w.id);
       const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
-      const info=el("div","info");info.append(el("div","n1",wType(w.type)),el("div","n2",w.num));
+      const info=el("div","info");info.append(el("div","n1",wType(w.type)),numCell(w));
       const s=soldierById(w.owner);const on3=el("div","n3");
       if(w.ownerMember)on3.append("שייך ל: "+(w.ownerMember===uid?"אני":(w.ownerName||"מפקד"))+" (מפקד)");
       else if(s)on3.append("שייך ל: ",sLink(s.name,s.id));
@@ -2345,7 +2346,7 @@ const top=el("div","top");
   function unitIdForPath(p){const u=units.find(x=>p&&sameUpTo(x.path,p,5));return u?u.id:null;}
   function openW(w){
     editingW=w?w.id:null;$("formW").hidden=false;$("openW").hidden=true;
-    $("wType").value=w?w.type:"";$("wNum").value=w?w.num:"";fillOwnerSelect(w?w.owner:"",w);
+    $("wType").value=w?w.type:"";$("wNum").value=w?w.num:"";$("wNoNum").checked=!!w&&!String(w.num||"").trim();$("wNoNum").__sync&&$("wNoNum").__sync();fillOwnerSelect(w?w.owner:"",w);
     unitOptions($("wUnit"),w?unitIdForPath(w.unit):undefined);
     $("wSave").textContent=w?"עדכון הנשק":"שמירת הנשק";showErr("wErr","");
     const dw=$("wDelWrap");dw.textContent="";dw.hidden=!w;
@@ -2356,13 +2357,14 @@ const top=el("div","top");
   $("openW").onclick=()=>{closeCard();openW(null);};$("cancelW").onclick=resetW;
   $("formW").onsubmit=async e=>{
     e.preventDefault();
-    const type=wType($("wType").value),num=$("wNum").value.trim(),sel=$("wOwner").value;
+    const type=wType($("wType").value),num=$("wNoNum").checked?"":$("wNum").value.trim(),sel=$("wOwner").value;
+    if(!num&&!$("wNoNum").checked)return showErr("wErr","כתבו מספר, או סמנו \"אין מספר צ'\".");
     const prevW0=editingW&&weapons.find(w=>w.id===editingW);
     let owner="",ownerMember="",ownerName="";
     if(sel==="me"){ownerMember=uid;ownerName=(me&&me.name)||"";}
     else if(sel.startsWith("m:")){ownerMember=sel.slice(2);ownerName=(prevW0&&prevW0.ownerName)||"";}
     else owner=sel;
-    if(weapons.some(w=>w.id!==editingW&&String(w.num||"").trim()===String(num).trim()&&wType(w.type)===wType(type)))return showErr("wErr","הנשק הזה כבר רשום.");
+    if(num&&weapons.some(w=>w.id!==editingW&&String(w.num||"").trim()===String(num).trim()&&wType(w.type)===wType(type)))return showErr("wErr","הנשק הזה כבר רשום.");
     const s=owner?soldierById(owner):null;
     const prevW=editingW&&weapons.find(w=>w.id===editingW);
     const unit=s?s.unit:(pathOf($("wUnit").value)||(prevW&&prevW.unit));
@@ -2419,7 +2421,7 @@ const top=el("div","top");
     if($("v-mine").hidden)return;
     const ul=$("listMine");ul.textContent="";
     M.forEach(w=>{const li=el("li");const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
-      const info=el("div","info");info.append(el("div","n1",wType(w.type)),el("div","n2",w.num));
+      const info=el("div","info");info.append(el("div","n1",wType(w.type)),numCell(w));
       li.append(ic,info,delBtn(()=>patch("weapons/"+w.id,{owner:"",ownerMember:"",ownerName:"",prevOwnerName:ownerNameOf(w)||""},"mwErr"),"זיכוי"));ul.append(li);});
     $("emptyMine").hidden=M.length>0;
     const sel=$("mwAssignSel");if(!sel)return;const prev=sel.value;sel.textContent="";
@@ -2428,6 +2430,11 @@ const top=el("div","top");
     free.forEach(w=>{const o=el("option",null,wType(w.type)+" · "+w.num);o.value=w.id;sel.append(o);});
     sel.value=free.some(w=>w.id===prev)?prev:"";$("mwAssignBtn").disabled=!free.length;
   }
+  // "אין מספר צ'": items without a serial (e.g. batteries, pouches) can be added too
+  [["wNum","wNoNum"],["mwNum","mwNoNum"],["twNum","twNoNum"]].forEach(([n,c])=>{const i=$(n),b=$(c);if(!i||!b)return;
+    const sync=()=>{i.disabled=b.checked;i.required=!b.checked;if(b.checked)i.value="";i.closest("label").classList.toggle("off",b.checked);};
+    b.__sync=sync;b.onchange=()=>{sync();if(!b.checked)i.focus();};i.form.addEventListener("reset",()=>setTimeout(sync,0));sync();});
+  const numCell=w=>String(w.num||"").trim()?el("div","n2",w.num):el("div","n2 nonumtag","ללא מספר צ'");
   function resetMW(){showErr("mwFormErr","");$("mwFound").hidden=true;$("formMW").reset();$("formMW").hidden=true;$("openMW").hidden=false;}
   $("openMW").onclick=()=>{
     const n=unitOptions($("mwUnit"));$("mwUnitWrap").hidden=memberOk()||n<2;
@@ -2437,11 +2444,11 @@ const top=el("div","top");
   $("cancelMW").onclick=()=>{resetMW();showErr("mwErr","");};
   $("formMW").onsubmit=async e=>{
     e.preventDefault();
-    const type=wType($("mwType").value),num=$("mwNum").value.trim();
+    const type=wType($("mwType").value),num=$("mwNoNum").checked?"":$("mwNum").value.trim();
     showErr("mwFormErr","");$("mwFound").hidden=true;
-    if(!num)return showErr("mwFormErr","כתבו את מספר הנשק.");
+    if(!num&&!$("mwNoNum").checked)return showErr("mwFormErr","כתבו את מספר הנשק, או סמנו \"אין מספר צ'\".");
     const nn=v=>String(v||"").replace(/\s+/g,"");
-    const ex=weapons.find(w=>nn(w.num)===nn(num)&&wType(w.type).toLowerCase()===type.toLowerCase())||weapons.find(w=>nn(w.num)===nn(num));
+    const ex=!num?null:weapons.find(w=>nn(w.num)===nn(num)&&wType(w.type).toLowerCase()===type.toLowerCase())||weapons.find(w=>nn(w.num)===nn(num));
     if(ex){
       const ms0=mySoldier();
       if(ex.ownerMember===uid||(ms0&&ex.owner===ms0.id))return showErr("mwFormErr","הנשק הזה כבר חתום עליך.");
