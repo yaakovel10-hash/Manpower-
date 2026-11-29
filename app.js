@@ -5745,7 +5745,7 @@ const top=el("div","top");
     const n=el("span","belln");n.id="homeBellN";n.hidden=true;hb.append(n);hb.onclick=()=>openBell("home");
     // "?": the getting-started steps, tucked away; a small dot while there's still a step to do
     const qb=el("button","pencil obhelp");qb.type="button";qb.id="obHelp";qb.hidden=true;qb.setAttribute("aria-label","איך מתחילים");
-    qb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>';qb.append(el("i","obdot"));
+    qb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.3"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.5-2.8 4.2"/><path d="M12 17.8h.01" stroke-width="2.6"/></svg>';qb.append(el("i","obdot"));
     qb.onclick=()=>{const b=sheet("איך מתחילים");moveIn(b,$("onboard"));};
     const w=el("div","hometools");$("setBtn").before(w);w.append(qb,hb,$("setBtn"));$("setBtn").onclick=()=>openGear("home");
     $("heroTools").append(w);
