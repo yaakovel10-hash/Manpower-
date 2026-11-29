@@ -6090,18 +6090,29 @@ const top=el("div","top");
       else{ks.slice(0,3).forEach(k=>mrow(c,el("i","ddot "+["bad","warn","info"][rank(k)]),RUB[k].n,String(ALR[k].length),()=>openBell(k),rank(k)===0?"bad":""));
         if(ks.length>3){const m=el("button","dmore","+ עוד "+(ks.length-3)+" נושאים");m.type="button";m.onclick=()=>openBell("home");c.append(m);}}
       D.append(c);}
-    // 2. today: the 3 most useful facts (half width)
-    {const c=card("היום"),L=[];
+    // 2. today: a running schedule when there is one (what's on now, how long left, what's next), then the most useful facts
+    {const c=card("היום"),L=[];let sched=false;
       try{const P=unitEv().filter(x=>onDay(x,t)&&x.src==="paste"&&x.start).sort((a,b)=>a.start.localeCompare(b.start));
-        if(P.length){const pos=nowPos(P,t),cur=pos.label==="עכשיו"?P[pos.cur]:null,nx=cur?P[pos.cur+1]:pos.label==="בקרוב"?P[0]:null;
-          if(cur)L.push(["cal",cur.title,"עכשיו","#sched"]);else if(nx)L.push(["cal",nx.title,nx.start,"#sched"]);}}catch(_){}
+        if(P.length){const m=s=>{const [h,mm]=String(s||"").split(":").map(Number);return (h||0)*60+(mm||0);},now=new Date(),nm=now.getHours()*60+now.getMinutes();
+          const endOf=i=>P[i].end?m(P[i].end):P[i+1]?m(P[i+1].start):m(P[i].start)+60;
+          let ci=-1;for(let i=0;i<P.length;i++){if(m(P[i].start)<=nm&&nm<endOf(i))ci=i;}
+          const ni=P.findIndex(x=>m(x.start)>nm);
+          if(ci>=0||ni>=0){sched=true;const box=el("button","drun");box.type="button";box.onclick=()=>{location.hash="sched";};
+            if(ci>=0){const s0=m(P[ci].start),e0=endOf(ci),left=Math.max(0,e0-nm),pct=Math.min(100,Math.max(0,(nm-s0)/Math.max(1,e0-s0)*100));
+              const r1=el("div","drnow");r1.append(el("span","drtag","עכשיו"),el("b",null,P[ci].title));box.append(r1);
+              const bar=el("div","drbar"),fill=el("i");fill.style.width=pct.toFixed(1)+"%";bar.append(fill);box.append(bar);
+              box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
+            const nx=[ci+1,ci+2].filter(i=>ci>=0&&i<P.length&&i>ci).map(i=>P[i]);
+            const next=ci>=0?nx:P.slice(ni,ni+2);
+            next.forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
+            c.append(box);}}}catch(e){console.warn("run",e);}
       {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),out=S.filter(s=>awayInfo(s.id)).length;if(S.length)L.push(["out","בחוץ",out+"/"+S.length,"#attend"]);}
       if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
       if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["alert",'תקלות אמל"ח',String(f),"#weapons"]);}
       try{if(L.length<3&&calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));L.push(["clock","שחרית",P[0][3]+"′","#sched"]);}}catch(_){}
-      L.slice(0,3).forEach(([ic,lab,v,h])=>mrow(c,icon(ic,"dic"),lab,v,()=>{location.hash=h.slice(1);}));
-      if(!L.length)c.append(el("div","dok","יום שקט"));
+      L.slice(0,sched?1:3).forEach(([ic,lab,v,h])=>mrow(c,icon(ic,"dic"),lab,v,()=>{location.hash=h.slice(1);}));
+      if(!L.length&&!sched)c.append(el("div","dok","יום שקט"));
       D.append(c);}
   }
   /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */
