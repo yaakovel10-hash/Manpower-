@@ -7135,12 +7135,26 @@ const top=el("div","top");
       const pg=el("div","minibar");const sp=el("span");sp.style.width=(st.tot?Math.round(st.n/st.tot*100):0)+"%";pg.append(sp);
       li.append(info,el("span","nmst"+(st.tot&&st.n===st.tot?" full":""),st.n+"/"+st.tot),el("span","mini","‹"),pg);return li;};
     const old=G.filter(g=>!act.includes(g));
+    glDoneDraw(G,t);
     const ul=$("glList");ul.textContent="";act.forEach(g=>ul.append(row(g)));
     $("glEmpty").hidden=G.length>0;
     const ob=$("glOldBtn");ob.hidden=!old.length;ob.textContent=(glShowOld?"▾ ":"‹ ")+"הושלמו ("+old.length+")";
     const ol=$("glOld");ol.hidden=!glShowOld||!old.length;ol.textContent="";if(glShowOld)old.slice().reverse().forEach(g=>ol.append(row(g)));
   }
   $("glOldBtn").onclick=()=>{glShowOld=!glShowOld;renderGoals();};
+  // goals everyone met whose date has passed: ask once whether to delete them (or keep them, and don't ask again)
+  const glKeep=()=>{try{return new Set(JSON.parse(localStorage.getItem("mp-glkeep")||"[]"));}catch(_){return new Set();}};
+  function glDoneDraw(G,t){const box=$("glDone");if(!box)return;const K=glKeep();
+    const D=G.filter(g=>{const st=glStat(g);return g.due&&g.due<t&&st.tot&&st.n===st.tot&&!K.has(g.id);});
+    box.hidden=!D.length;box.textContent="";if(!D.length)return;
+    box.append(el("div","gldt",D.length===1?"הישג אחד הושלם ועבר התאריך שלו. למחוק אותו?":D.length+" הישגים הושלמו ועבר התאריך שלהם. למחוק אותם?"));
+    D.forEach(g=>{const r=el("div","gldr");r.append(el("span",null,"✅ "+g.title+" · "+shortD(g.due)));
+      const del=el("button","primary","מחיקה"),keep=el("button","ghost","להשאיר");del.type=keep.type="button";
+      del.onclick=async()=>{del.disabled=true;if(await remove("events/"+g.id))toast("נמחק: "+g.title);else del.disabled=false;};
+      keep.onclick=()=>{const k=glKeep();k.add(g.id);try{localStorage.setItem("mp-glkeep",JSON.stringify([...k].slice(-200)));}catch(_){}renderGoals();};
+      r.append(del,keep);box.append(r);});
+    if(D.length>1){const all=el("button","linkbtn","מחיקת כל "+D.length);all.type="button";let armed=false;
+      all.onclick=async()=>{if(!armed){armed=true;all.textContent="לחצו שוב למחיקת כולם";return;}all.disabled=true;for(const g of D)await remove("events/"+g.id);toast("נמחקו "+D.length+" הישגים");};box.append(all);}}
   $("glBack").onclick=()=>{location.hash=glOpen?"goals":"";};
   $("glSquad").onchange=()=>renderGoals();
   let glSel=null;// null = everyone, else a Set of soldier ids
@@ -7201,7 +7215,20 @@ const top=el("div","top");
     const t=todayKey(),G=glEv().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),one=glOpen&&G.find(g=>g.id===glOpen);
     if(one){sendWA(glWaText([one],true));return;}
     const A=G.filter(g=>!g.due||g.due>=t||glFor(g).some(s=>!(g.ok||{})[s.id]));if(!A.length){toast("אין הישגים לשליחה");return;}
-    sendWA(glWaText(A,false));};
+    if(A.length===1){sendWA(glWaText(A,false));return;}
+    // choose which goals go in the message
+    const b=sheet("שליחה בוואטסאפ");b.append(el("div","mini","מסמנים אילו הישגים לשלוח. אפשר לשלוח אחד אחד, או כמה ביחד בהודעה אחת."));
+    const sel=new Set(A.map(g=>g.id)),list=el("div","glwal");
+    const go=el("button","primary","");go.type="button";
+    const upd=()=>{go.textContent=sel.size?"שליחת "+(sel.size===1?"הישג אחד":sel.size+" הישגים"):"בחרו הישג";go.disabled=!sel.size;};
+    const tg=el("button","linkbtn","");tg.type="button";const tgU=()=>{tg.textContent=sel.size===A.length?"ביטול הסימון":"סימון הכול";};
+    tg.onclick=()=>{const on=sel.size!==A.length;A.forEach(g=>on?sel.add(g.id):sel.delete(g.id));list.querySelectorAll("input").forEach(c=>c.checked=on);upd();tgU();};
+    A.forEach(g=>{const st=glStat(g),l=el("label","gcrow"),c=el("input");c.type="checkbox";c.checked=true;c.onchange=()=>{c.checked?sel.add(g.id):sel.delete(g.id);upd();tgU();};
+      const d=el("div");d.append(el("b",null,g.title),el("span","mini",st.n+"/"+st.tot+" עומדים"+(g.due?" · "+glDaysTxt(g.due):"")));
+      const one=el("button","ghost","רק זה");one.type="button";one.onclick=e=>{e.preventDefault();closeSheet();sendWA(glWaText([g],true));};
+      l.append(c,d,one);list.append(l);});
+    go.onclick=()=>{const L=A.filter(g=>sel.has(g.id));closeSheet();sendWA(L.length===1?glWaText(L,true):glWaText(L,false));};
+    upd();tgU();b.append(tg,list,go);};
   /* ---------- משימות: a shared to-do list, like a shopping list — type, pick urgency, tick when done ---------- */
   const TK_P=[[1,"🔴 דחוף","דחוף"],[2,"🟠 חשוב","חשוב"],[3,"🟢 בינוני","בינוני"]];
   const tkEv=()=>visRO(events).filter(x=>x.kind==="task");

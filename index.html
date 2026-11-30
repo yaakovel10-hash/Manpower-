@@ -1742,6 +1742,13 @@ html.glass body.moreopen .rscard{margin-bottom:calc(var(--tabh) + 18px + env(saf
 .tabbar .tplus{display:grid;place-items:center;width:30px;height:26px;border:1.5px dashed currentColor;border-radius:9px;font-weight:700;font-size:16px;line-height:1}
 .tabbar.dropping [data-i]{outline:1.5px dashed color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-3px;border-radius:16px}
 .tabbar.dropping [data-i].over{outline-style:solid;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:scale(1.08);transition:transform .12s}
+/* goals: done & past, ask to delete; WhatsApp picker */
+.gldone{display:grid;gap:8px;padding:12px;margin:10px 0;border-radius:16px;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 9%,var(--surface))}
+.gldt{font-weight:700;font-size:15px}
+.gldr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gldr span{flex:1;min-width:140px;font-size:14px}
+.gldr button{width:auto;padding:8px 14px;min-height:38px}
+.glwal{display:grid;gap:6px;max-height:52vh;overflow:auto}
+.glwal .gcrow{align-items:center}.glwal .gcrow>div{flex:1}.glwal .gcrow button{width:auto;padding:6px 12px;font-size:13px;min-height:34px;flex:none}
 /* where the platoon is */
 .locbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
   border:1px solid var(--line-2);background:var(--surface);color:var(--fg);text-align:start;margin:6px 0 8px}
@@ -2514,6 +2521,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
         <p class="err" id="glErr" hidden></p>
         <div class="row2"><button class="primary" type="submit" id="glSave">שמירת ההישג</button><button class="ghost" type="button" id="glCancel">ביטול</button></div>
       </form>
+      <div class="gldone" id="glDone" hidden></div>
       <div class="empty" id="glEmpty" hidden>עוד אין הישגים נדרשים. לוחצים "+ הוספת הישג נדרש", כותבים מה צריך ועד מתי.</div>
       <ul class="list gllist" id="glList"></ul>
       <button class="histbtn" type="button" id="glOldBtn" hidden></button>
@@ -2993,6 +3001,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=4ceb91b6a1"></script>
+<script src="app.js?v=3c87c2c9ab"></script>
 </body>
 </html>
