@@ -6809,6 +6809,27 @@ const top=el("div","top");
         {duration:Math.min(620,380+d*.6),easing:"cubic-bezier(.3,.7,.25,1)"});}
     tabsIndX=x;}
   addEventListener("resize",()=>{try{tabsIndX=null;tabsSlide();}catch(_){}});
+  /* swipe sideways on a screen = the next / previous tab in the bar (RTL: finger to the right → the tab on the left) */
+  (function(){let st=null;
+    const NO="input,textarea,select,.rscard,.tabbar,.bdover,.rollrow,.knob,.moregrid,#homeTiles.editing,[data-noswipe],canvas,.hsseg,.ocard,.bdcard,svg";
+    const scrollsX=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==="auto"||o==="scroll")return true;}}return false;};
+    const order=()=>tabsEl&&!tabsEl.hidden?[...tabsEl.querySelectorAll(".tin a[href]")].map(a=>a.getAttribute("href")):[];
+    document.addEventListener("touchstart",e=>{st=null;if(e.touches.length!==1||!tabsEl||tabsEl.hidden)return;
+      const o=$("rsheet");if(o&&!o.hidden)return;if(document.body.classList.contains("nzdragging")||document.querySelector("#homeTiles.editing"))return;
+      const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24)return;// leave the edges to the phone's back gesture
+      if(e.target.closest&&e.target.closest(NO)||scrollsX(e.target))return;
+      st={x:t.clientX,y:t.clientY,t:Date.now()};},{passive:true});
+    document.addEventListener("touchmove",e=>{if(!st)return;const t=e.touches[0];if(Math.abs(t.clientY-st.y)>40&&Math.abs(t.clientY-st.y)>Math.abs(t.clientX-st.x))st=null;},{passive:true});
+    document.addEventListener("touchend",e=>{if(!st)return;const t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,dt=Date.now()-st.t;st=null;
+      if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5||dt>700)return;
+      const L=order(),cur=location.hash||"#",i=L.indexOf(cur===""?"#":cur);if(i<0)return;
+      const j=i+(dx>0?1:-1);if(j<0||j>=L.length)return;
+      swipeDir=dx>0?1:-1;location.hash=L[j];});})();
+  // the new screen slides in from the side the finger came from
+  let swipeDir=0;
+  addEventListener("hashchange",()=>{if(!swipeDir)return;const d=swipeDir;swipeDir=0;
+    requestAnimationFrame(()=>{const v=[...document.querySelectorAll(".wrap > section[id^=v-]")].find(x=>!x.hidden);
+      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*38)+"px)",opacity:.35},{transform:"none",opacity:1}],{duration:240,easing:"cubic-bezier(.2,.8,.3,1)"});});});
   document.addEventListener("click",e=>{if(!document.body.classList.contains("moreopen"))return;const a=e.target.closest&&e.target.closest(".tabbar a[href]");if(a)closeSheet();},true);
   // tap: start gliding right away, before the screen changes
   document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".tabbar .tin a[href]");if(!a||!tabsEl)return;
