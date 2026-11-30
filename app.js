@@ -7111,14 +7111,24 @@ const top=el("div","top");
   function pnAskSoon(){if(pnAskQ)return;pnAskQ=true;setTimeout(pnAsk,2200);}
   function pnAsk(){
     if(previewing())return; // the "regular commander" preview keeps no personal settings, so it would ask on every refresh
-    try{if(localStorage.getItem("mp-pnask"))return;}catch(_){return;}
-    if(!pnSupported()||Notification.permission==="denied")return;
-    const c=pnCfg();if(c.on&&Notification.permission==="granted")return;
+    // asked again for everyone after server push went live; "not now" asks again after 3 days
+    try{const t=+localStorage.getItem("mp-pnask2")||0;if(t&&Date.now()-t<3*864e5)return;}catch(_){return;}
+    const iosWeb=/iP(hone|ad|od)/.test(navigator.userAgent)&&!usPwa();
+    if(!iosWeb&&!pnSupported())return;
+    const c=pnCfg();if(!iosWeb&&c.on&&Notification.permission==="granted")return;
     {const o=$("rsheet");if(o&&!o.hidden)return void setTimeout(pnAsk,4000);} // don't cover something already open
-    try{localStorage.setItem("mp-pnask",String(Date.now()));}catch(_){}
+    try{localStorage.setItem("mp-pnask2",String(Date.now()));}catch(_){}
+    if(iosWeb||Notification.permission==="denied"){
+      const b=sheet("התראות בטלפון");const w=el("div","pnask");w.append(icon("bell","pnaskic"));
+      if(iosWeb){w.append(el("b",null,"כדי לקבל התראות באייפון, צריך להתקין את האפליקציה"),
+        el("div","mini","1. בספארי לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה).\n2. בוחרים \"הוסף למסך הבית\".\n3. פותחים את האפליקציה מהאייקון החדש ומאשרים התראות."));}
+      else{w.append(el("b",null,"ההתראות חסומות בטלפון הזה"),
+        el("div","mini","כדי לקבל בקש\"צים חדשים, תקלות ומשימות דחופות גם כשהאפליקציה סגורה: הגדרות הטלפון ← אפליקציות ← (הדפדפן או האפליקציה) ← התראות ← לאפשר. אחר כך פותחים שוב את האפליקציה."));}
+      w.lastChild.style.whiteSpace="pre-line";
+      const ok=el("button","primary","הבנתי");ok.type="button";ok.onclick=()=>closeSheet();w.append(ok);b.append(w);return;}
     const b=sheet("התראות בטלפון");
     const w=el("div","pnask");w.append(icon("bell","pnaskic"),el("b",null,"לקבל התראות גם כשהאפליקציה ברקע?"),
-      el("div","mini","בקש\"צים חדשים, תקלות, משימות דחופות ודברים שחתמו עליך. אפשר לבחור מה בדיוק ולכבות בכל רגע: ⚙︎ ← התראות."));
+      el("div","mini","בקש\"צים חדשים, תקלות, משימות דחופות ודברים שחתמו עליך. ההתראות מגיעות גם כשהאפליקציה סגורה. אפשר לבחור מה בדיוק ולכבות בכל רגע: ⚙︎ ← התראות."));
     const yes=el("button","primary","אישור התראות");yes.type="button";
     yes.onclick=async()=>{yes.disabled=true;if(await pnTurnOn()){const c2=pnCfg();c2.on=true;pnSave(c2);closeSheet();pnTest();toast("✓ ההתראות פועלות");}else{yes.disabled=false;closeSheet();}};
     const no=el("button","ghost","לא עכשיו");no.type="button";no.onclick=()=>closeSheet();
