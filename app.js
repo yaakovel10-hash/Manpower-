@@ -2147,7 +2147,7 @@ const top=el("div","top");
       if(r.notes)c.append(el("div","notes",r.notes));
       if(r.via==="link"){const m=el("div","mini","📱 הוגש ע\"י החייל בקישור"+(r.at?" · "+fmtG(key(new Date(r.at))):""));c.append(m);
         if(!sol){const w=el("div","mini","⚠️ לא נמצא חייל עם המספר האישי הזה. ");const b=el("button","linkbtn","שיוך לחייל");b.type="button";b.onclick=()=>linkAssign("requests",r);w.append(b);c.append(w);}}
-      else{const who=reqBy(r);c.append(el("div","mini","✍️ הוזן ע\"י "+(who||"לא ידוע")+(r.at?" · "+fmtG(key(new Date(r.at))):"")));}
+      else{const who=reqBy(r);c.append(el("div","mini","✍️ הוזן ע\"י "+(who||"לא ידוע")+(r.at>1e12?" · "+fmtG(key(new Date(r.at))):"")));}
       if(r.returnedAt)c.append(el("div","mini","↩ חזר לנוכחות ב-\u2066"+(r.toTime||"")+"\u2069 · "+fmtG(r.to||"")+(r.returnedByName?' (ע"י '+r.returnedByName+")":"")));
       if(r.status!=="pending"&&r.decidedAt)c.append(el("div","mini",(r.status==="approved"?"אושר":"נדחה")+(r.decidedByName?' ע"י '+r.decidedByName:"")+" · "+fmtG(key(new Date(r.decidedAt)))));
       if(r.editedAt)c.append(el("div","mini","✏️ נערך"+(r.editedByName?' ע"י '+r.editedByName:"")+" · "+fmtG(key(new Date(r.editedAt)))));
@@ -3522,11 +3522,12 @@ const top=el("div","top");
     rows.forEach(({x,s})=>{
       const st=x.ret!=null?"done":absStatus(x,abDay);
       const li=el("li","abrow"+(st?" st-"+st:""));
-      const tag=el("span","abtag",x.absType||"");tag.dataset.t=x.req?"req":(AB_TYPES.indexOf(x.absType)>=0?String(AB_TYPES.indexOf(x.absType)):(allAbTypes().includes(x.absType)?"x":"o"));
+      const tag=el("span","abtag",x.absType||x.type||"היעדרות");tag.dataset.t=x.req?"req":(AB_TYPES.indexOf(x.absType)>=0?String(AB_TYPES.indexOf(x.absType)):(allAbTypes().includes(x.absType)?"x":"o"));
       const info=el("div","info");
       {const n1=el("div","n1");n1.append(s?sLink(s.name,s.id):"חייל שנמחק");info.append(n1);}
-      const when=x.allDay?(x.to&&x.to!==x.date?dr(x.date,x.to):"כל היום"):(tr(x.start,x.end)+(x.to&&x.to!==x.date?" · עד "+ltr(fmtG(x.to)):""));
-      info.append(el("div","n3",when+(durText(x)&&!x.allDay?" · "+durText(x):"")+(x.allDay&&x.to&&x.to!==x.date?" · "+durText(x):"")));
+      const ad=x.allDay||!x.start;// no hours = the whole day
+      const when=ad?(x.to&&x.to!==x.date?dr(x.date,x.to):"כל היום"):(tr(x.start,x.end)+(x.to&&x.to!==x.date?" · עד "+ltr(fmtG(x.to)):""));
+      info.append(el("div","n3",when+(durText(x)&&!ad?" · "+durText(x):"")+(ad&&x.to&&x.to!==x.date?" · "+daysOf(x.date,x.to).length+" ימים":"")));
       if(x.note)info.append(el("div","n3",x.note));
       if(x.ret!=null)info.append(el("div","n3 retd","↩ חזר לנוכחות"+(x.ret?" ב-\u2066"+x.ret+"\u2069":"")));
       if(x.req&&abDay===todayKey()&&reqOutNow(x.r))info.append(retBtn(x.r,"requests"));
@@ -5677,7 +5678,8 @@ const top=el("div","top");
   function alertsCompute(force){
     {const k=[verS,verW,verE,verR,verM,verU,verMe,dataVer,marksVer,curView(),todayKey(),Math.floor(Date.now()/60000)].join("|");if(!force&&k===alrKey)return;alrKey=k;}
     const A={},t=todayKey(),tom=(()=>{const d=new Date();d.setDate(d.getDate()+1);return key(d);})();
-    const add=(k,lvl,tx,sub,go)=>{(A[k]=A[k]||[]).push({lvl,t:tx,s:sub||"",go});};
+    // only what is urgent and worth the eye becomes an alert; plain information (who returns today, what's next in the לו"ז…) stays on its own screen
+    const add=(k,lvl,tx,sub,go)=>{if(lvl==="info")return;(A[k]=A[k]||[]).push({lvl,t:tx,s:sub||"",go});};
     const nm=id=>{const s=soldierById(id);return s?s.name:"חייל";};
     const toS=id=>goHash("soldier-"+encodeURIComponent(id));
     const S=vis(soldiers).filter(s=>!isCmdSoldier(s));
@@ -6826,6 +6828,8 @@ const top=el("div","top");
       const L=order(),i=L.indexOf(location.hash||"#");if(i<0)return;
       st={x:t.clientX,y:t.clientY,t:Date.now(),L,i,on:false,v:null,dx:0,lx:t.clientX,lt:Date.now(),vx:0};},{passive:true});
     document.addEventListener("touchmove",e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+      // a long press started dragging something (a card, a rubric): that drag wins
+      if(document.body.classList.contains("nzdragging")||document.querySelector("#homeTiles.editing,.lifting,.tghost")){if(st.on&&st.v){st.v.style.transform="";st.v.style.opacity="";}st=null;return;}
       if(!st.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st=null;return;}if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.3)return;
         st.on=true;st.v=view();if(!st.v){st=null;return;}st.v.style.transition="none";st.v.style.willChange="transform";st.x=t.clientX;}
       const now=Date.now();st.vx=(t.clientX-st.lx)/Math.max(1,now-st.lt);st.lx=t.clientX;st.lt=now;
