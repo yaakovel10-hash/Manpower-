@@ -2676,14 +2676,14 @@ const top=el("div","top");
     const uc=$("atCmd");uc.textContent="";uc.hidden=!showC;
     if(showC)cHere.forEach(s=>uc.append(rollRow(s.id,marks,mk,onCh,inner=>{
       const info=el("div","info");info.append(nameWithNote(s));
-      info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s)].filter(Boolean).join(" · ")));
+      info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s),showPk&&s.pakal?s.pakal:""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
-    $("atSolH").hidden=!cHere.length||!here.length;
+    $("atSolH").hidden=true;
     const ul=$("atList");ul.textContent="";
     here.forEach(s=>ul.append(rollRow(s.id,marks,mk,onCh,inner=>{
       const info=el("div","info");info.append(nameWithNote(s));
-      info.append(el("div","n3",[sqName(s),multiView()?"":s.num||""].filter(Boolean).join(" · ")));
+      info.append(el("div","n3",[sqName(s),showPk&&s.pakal?s.pakal:"",multiView()?"":s.num||""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
     const n=here.filter(s=>marks.has(s.id)).length;

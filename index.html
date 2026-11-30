@@ -1749,6 +1749,14 @@ html.glass body.moreopen .rscard{margin-bottom:calc(var(--tabh) + 18px + env(saf
 .gldr button{width:auto;padding:8px 14px;min-height:38px}
 .glwal{display:grid;gap:6px;max-height:52vh;overflow:auto}
 .glwal .gcrow{align-items:center}.glwal .gcrow>div{flex:1}.glwal .gcrow button{width:auto;padding:6px 12px;font-size:13px;min-height:34px;flex:none}
+/* attendance: every row the same height — one line for the name (pakal chip beside it), one line under it */
+.roll .nwn.haspk{flex-wrap:nowrap}
+.roll .nwn .nwt,.roll .nwn.haspk .nwt{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.roll .nwn .pk,.roll .nwn>span:not(.nwt){flex:none}
+#v-attend .roll .nwn .pktag{display:none}/* the pakal goes on the second line there, so the name has the whole width */
+.roll .info{min-width:0}
+.roll .info .n3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roll .rolltrack{height:76px;min-height:76px}
 /* where the platoon is */
 .locbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
   border:1px solid var(--line-2);background:var(--surface);color:var(--fg);text-align:start;margin:6px 0 8px}
@@ -2683,11 +2691,11 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
       <div class="row2"><button class="primary sm" type="button" id="lstWa">שליחה בוואטסאפ</button><button class="ghost sm" type="button" id="lstDone">סיום ושמירת הרשימה</button></div>
       <button class="linkbtn muted" type="button" id="lstDel">מחיקת הרשימה</button>
     </div>
-    <div class="cmdhead" id="atCmdH" hidden><h2 class="sec">מפקדים <span class="mini" id="atCmdN"></span></h2><button class="linkbtn" type="button" id="atCmdT"></button></div>
-    <ul class="list roll" id="atCmd"></ul>
     <h2 class="sec" id="atSolH" hidden>חיילים</h2>
     <ul class="list roll" id="atList"></ul>
-    <div class="empty" id="atEmpty" hidden>אין חיילים במסגרת המוצגת. מפקדים מופיעים בנפרד למעלה.</div>
+    <div class="empty" id="atEmpty" hidden>אין חיילים במסגרת המוצגת. מפקדים מופיעים בנפרד למטה.</div>
+    <div class="cmdhead" id="atCmdH" hidden><h2 class="sec">מפקדים <span class="mini" id="atCmdN"></span></h2><button class="linkbtn" type="button" id="atCmdT"></button></div>
+    <ul class="list roll" id="atCmd"></ul>
     <h2 class="sec" id="atAwayH" hidden>לא בנוכחות היום · בקש"צים, תורנויות והיעדרויות</h2>
     <ul class="list roll away" id="atAway"></ul>
   </section>
@@ -3001,6 +3009,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=3c87c2c9ab"></script>
+<script src="app.js?v=f58cb9e4d3"></script>
 </body>
 </html>
