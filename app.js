@@ -6659,7 +6659,7 @@ const top=el("div","top");
       if(me)prefsResetAcct();
       // keep this phone's push registration fresh (once a day, or when the unit changed)
       if(me&&pnCfg().on&&typeof Notification!=="undefined"&&Notification.permission==="granted"){let k="";try{k=localStorage.getItem("mp-push-at")||"";}catch(_){}
-        const want=todayKey()+"|"+(me.unitId||"")+"|"+(typeof FCM_VAPID_KEY!=="undefined"&&FCM_VAPID_KEY?1:0);if(k!==want){try{localStorage.setItem("mp-push-at",want);}catch(_){}setTimeout(()=>pushRegister(),4000);}}
+        const want=todayKey()+"|"+(me.unitId||"")+"|"+(typeof FCM_VAPID_KEY!=="undefined"&&FCM_VAPID_KEY?1:0);if(k!==want||!pushOn)setTimeout(()=>pushRegister().then(ok=>{if(ok)try{localStorage.setItem("mp-push-at",want);}catch(_){}}),4000);}
       // let the opening animation finish before redrawing the cards
       {const left=1400-(performance.now()-vzAnimAt);if(vzAnimAt&&left>0){clearTimeout(vzWaitT);vzWaitT=setTimeout(renderTileData,left);return;}}
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
@@ -7032,19 +7032,22 @@ const top=el("div","top");
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,40);
   async function pushRegister(){
     try{
-      if(typeof FCM_VAPID_KEY==="undefined"||!FCM_VAPID_KEY||!fs||!uid||!me||previewing())return false;
-      if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return false;
+      pushErr="";
+      if(typeof FCM_VAPID_KEY==="undefined"||!FCM_VAPID_KEY||!fs||!uid||!me||previewing()){pushErr="האפליקציה עוד לא מוכנה";return false;}
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){pushErr=/iPhone|iPad/.test(navigator.userAgent)?"באייפון צריך לפתוח את האפליקציה מהאייקון במסך הבית (דרך Safari ← שיתוף ← הוסף למסך הבית)":"הדפדפן הזה לא תומך בהתראות";return false;}
+      if(Notification.permission!=="granted"){pushErr=Notification.permission==="denied"?"ההתראות חסומות בהגדרות הטלפון לאפליקציה הזו":"צריך קודם להפעיל התראות למעלה";return false;}
       if(!firebase.messaging)await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
-      if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))return false;
+      if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported())){pushErr="הדפדפן הזה לא תומך בהתראות מהשרת";return false;}
       const reg=await navigator.serviceWorker.ready;
       const tok=await firebase.messaging().getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:reg});
-      if(!tok)return false;
+      if(!tok){pushErr="לא התקבל מזהה מהשרת";return false;}
       const id=await sha(tok),u=myUnit(),c=pnCfg();
       await fs.doc("pushTokens/"+id).set({token:tok,uid,unit:u?Object.assign({},u.path):null,depth:u?u.depth:0,on:!!c.on,t:c.t,at:Date.now(),dev:usDev()});
       pushOn=true;try{localStorage.setItem("mp-push",id);}catch(_){}
       return true;
-    }catch(e){console.warn("push",e);return false;}
+    }catch(e){console.warn("push",e);pushErr=String(e&&(e.code||e.message)||e);return false;}
   }
+  let pushErr="";
   // settings changed (types on/off, all off): tell the server
   function pushSync(){let id=null;try{id=localStorage.getItem("mp-push");}catch(_){}if(!id||!fs||!uid)return;const c=pnCfg();
     fs.doc("pushTokens/"+id).set({uid,on:!!c.on,t:c.t,at:Date.now()},{merge:true}).catch(e=>console.warn("push sync",e));}
@@ -7152,7 +7155,9 @@ const top=el("div","top");
       const last=Math.max(0,...L.map(t=>t.at||0));
       const sub=!L.length?"הטלפון שלך עוד לא רשום להתראות מהשרת":L.map(t=>DV[t.dev]||"טלפון").join(", ")+" · נראה "+ago(last)+(L.every(t=>!t.on)?" · כיבה התראות":"");
       const sm=el("div","mini",sub);sm.style.fontWeight="400";x.append(sm);
-      if(!L.length)x.disabled=true;
+      if(!L.length){if(id!==uid){x.disabled=true;}else{x.onclick=async()=>{x.disabled=true;sm.textContent="רושם את הטלפון…";
+        if(await pushRegister()){openPushTest();}else{x.disabled=false;sm.textContent="✗ הרישום לא הצליח: "+(pushErr||"שגיאה לא ידועה")+". לחצו לנסות שוב.";}};
+        sm.textContent+=" · לחצו כדי לרשום אותו עכשיו";}b.append(x);return;}
       x.onclick=async()=>{x.disabled=true;sm.textContent="שולח…";
         try{const ref=await fs.collection("pushTests").add({to:id,by:uid,at:Date.now()});
           let un=null;const tm=setTimeout(()=>{if(un)un();sm.textContent="השרת לא ענה תוך 20 שניות. יכול להיות שהפונקציה pushTest עוד לא הועלתה.";x.disabled=false;},20000);
