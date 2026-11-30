@@ -6809,27 +6809,37 @@ const top=el("div","top");
         {duration:Math.min(620,380+d*.6),easing:"cubic-bezier(.3,.7,.25,1)"});}
     tabsIndX=x;}
   addEventListener("resize",()=>{try{tabsIndX=null;tabsSlide();}catch(_){}});
-  /* swipe sideways on a screen = the next / previous tab in the bar (RTL: finger to the right → the tab on the left) */
+  /* swipe sideways on a screen = the next / previous tab in the bar (RTL: finger to the right → the tab on the left).
+     The screen follows the finger; let go past ~a fifth of the width (or flick) and the next one slides in. */
+  let swipeIn=0;
   (function(){let st=null;
     const NO="input,textarea,select,.rscard,.tabbar,.bdover,.rollrow,.knob,.moregrid,#homeTiles.editing,[data-noswipe],canvas,.hsseg,.ocard,.bdcard,svg";
     const scrollsX=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==="auto"||o==="scroll")return true;}}return false;};
     const order=()=>tabsEl&&!tabsEl.hidden?[...tabsEl.querySelectorAll(".tin a[href]")].map(a=>a.getAttribute("href")):[];
+    const view=()=>[...document.querySelectorAll(".wrap > section[id^=v-]")].find(x=>!x.hidden);
     document.addEventListener("touchstart",e=>{st=null;if(e.touches.length!==1||!tabsEl||tabsEl.hidden)return;
       const o=$("rsheet");if(o&&!o.hidden)return;if(document.body.classList.contains("nzdragging")||document.querySelector("#homeTiles.editing"))return;
-      const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24)return;// leave the edges to the phone's back gesture
+      const t=e.touches[0];if(t.clientX<18||t.clientX>innerWidth-18)return;// the edges stay the phone's back gesture
       if(e.target.closest&&e.target.closest(NO)||scrollsX(e.target))return;
-      st={x:t.clientX,y:t.clientY,t:Date.now()};},{passive:true});
-    document.addEventListener("touchmove",e=>{if(!st)return;const t=e.touches[0];if(Math.abs(t.clientY-st.y)>40&&Math.abs(t.clientY-st.y)>Math.abs(t.clientX-st.x))st=null;},{passive:true});
-    document.addEventListener("touchend",e=>{if(!st)return;const t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,dt=Date.now()-st.t;st=null;
-      if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5||dt>700)return;
-      const L=order(),cur=location.hash||"#",i=L.indexOf(cur===""?"#":cur);if(i<0)return;
-      const j=i+(dx>0?1:-1);if(j<0||j>=L.length)return;
-      swipeDir=dx>0?1:-1;location.hash=L[j];});})();
-  // the new screen slides in from the side the finger came from
-  let swipeDir=0;
-  addEventListener("hashchange",()=>{if(!swipeDir)return;const d=swipeDir;swipeDir=0;
+      const L=order(),i=L.indexOf(location.hash||"#");if(i<0)return;
+      st={x:t.clientX,y:t.clientY,t:Date.now(),L,i,on:false,v:null,dx:0,lx:t.clientX,lt:Date.now(),vx:0};},{passive:true});
+    document.addEventListener("touchmove",e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+      if(!st.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st=null;return;}if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.3)return;
+        st.on=true;st.v=view();if(!st.v){st=null;return;}st.v.style.transition="none";st.v.style.willChange="transform";st.x=t.clientX;}
+      const now=Date.now();st.vx=(t.clientX-st.lx)/Math.max(1,now-st.lt);st.lx=t.clientX;st.lt=now;
+      let d=t.clientX-st.x;const j=st.i+(d>0?1:-1);if(j<0||j>=st.L.length)d*=.25;// nothing there: rubber band
+      st.dx=d;st.v.style.transform="translateX("+d+"px)";st.v.style.opacity=String(1-Math.min(.35,Math.abs(d)/innerWidth*.6));},{passive:true});
+    const end=()=>{if(!st)return;const s0=st;st=null;if(!s0.on)return;const v=s0.v,d=s0.dx,dir=d>0?1:-1,j=s0.i+dir;
+      const go=j>=0&&j<s0.L.length&&(Math.abs(d)>innerWidth*.2||(Math.abs(s0.vx)>.45&&Math.abs(d)>30&&Math.sign(s0.vx)===dir));
+      if(!go){v.style.transition="transform .22s cubic-bezier(.2,.9,.3,1),opacity .22s";v.style.transform="";v.style.opacity="";
+        setTimeout(()=>{v.style.transition="";v.style.willChange="";},240);return;}
+      v.style.transition="transform .12s ease-in,opacity .12s";v.style.transform="translateX("+dir*innerWidth*.6+"px)";v.style.opacity="0";
+      setTimeout(()=>{v.style.transition="";v.style.transform="";v.style.opacity="";v.style.willChange="";swipeIn=dir;location.hash=s0.L[j];},110);};
+    document.addEventListener("touchend",end);document.addEventListener("touchcancel",end);})();
+  // the new screen comes in from the side the finger went to
+  addEventListener("hashchange",()=>{if(!swipeIn)return;const d=swipeIn;swipeIn=0;
     requestAnimationFrame(()=>{const v=[...document.querySelectorAll(".wrap > section[id^=v-]")].find(x=>!x.hidden);
-      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*38)+"px)",opacity:.35},{transform:"none",opacity:1}],{duration:240,easing:"cubic-bezier(.2,.8,.3,1)"});});});
+      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*innerWidth*.35)+"px)",opacity:.2},{transform:"none",opacity:1}],{duration:200,easing:"cubic-bezier(.2,.9,.3,1)"});});});
   document.addEventListener("click",e=>{if(!document.body.classList.contains("moreopen"))return;const a=e.target.closest&&e.target.closest(".tabbar a[href]");if(a)closeSheet();},true);
   // tap: start gliding right away, before the screen changes
   document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".tabbar .tin a[href]");if(!a||!tabsEl)return;
