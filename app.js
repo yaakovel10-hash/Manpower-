@@ -2862,31 +2862,44 @@ const top=el("div","top");
   const pathDepth=u=>LV.filter(k=>u&&u[k]).length;
   function unitLoc(path){if(!path)return null;let best=null,bd=-1;
     visRO(events).forEach(x=>{if(x.kind!=="loc"||!x.unit)return;const d=pathDepth(x.unit);if(d>bd&&LV.every(k=>!x.unit[k]||path[k]===x.unit[k])){best=x;bd=d;}});
-    return best&&!isBase(best.place)?best:null;}
+    return best&&!isBase(best.place)&&locActive(best)?best:null;}
+  // the place counts from its start until its end (date + optional time); after that the platoon is back at base by itself
+  const locStamp=(d,t)=>d?d+"T"+(/^\d{1,2}:\d{2}$/.test(t||"")?t.padStart(5,"0"):""):"";
+  function locActive(x){const n=new Date(),now=key(n)+"T"+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+    const a=locStamp(x.since,x.sinceTime||"00:00"),b=x.until?locStamp(x.until,x.untilTime||"23:59"):"";
+    return (!a||now>=a)&&(!b||now<b);}
   const viewUnitId=()=>{const v=curView();if(v!=="*"&&unitById(v))return v;return memberOk()?me.unitId:"";};
   const viewLoc=()=>{const u=unitById(viewUnitId());return u?unitLoc(u.path):null;};
   // "בבסיס" or "באלפורן"
   const hereWord=()=>{const l=viewLoc();return l?"ב"+String(l.place).trim().replace(/^ב(?=ה|[א-ת]{1,2}["״'])/,""):"בבסיס";};
   function locDraw(){const b=$("atLoc");if(!b)return;const l=viewLoc(),u=unitById(viewUnitId());b.hidden=!u;if(!u)return;
-    b.textContent="";b.append(icon("pin"),el("span",null,l?"המחלקה "+hereWord()+(l.since?" מ-"+fmtG(l.since).slice(0,-5):""):"המחלקה בבסיס"),el("b",null,"שינוי מיקום"));
+    b.textContent="";b.append(icon("pin"),el("span",null,l?"המחלקה "+hereWord()+(l.until?" עד "+fmtG(l.until).slice(0,-5)+(l.untilTime?" "+ltr(l.untilTime):""):l.since?" מ-"+fmtG(l.since).slice(0,-5):""):"המחלקה בבסיס"),el("b",null,"שינוי מיקום"));
     b.classList.toggle("away",!!l);}
   function openLoc(){const u=unitById(viewUnitId());if(!u){toast("בחרו מסגרת");return;}const l=viewLoc();
     const b=sheet("איפה המחלקה עכשיו?");
     b.append(el("div","mini","כשהמחלקה לא בבסיס, מי שנמצא מוצג \""+"עם המחלקה"+"\" במקום החדש. מי שנשאר מאחור מסמנים לו היעדרות \"נשאר בבסיס\" (או שמירות/מטבח), והוא יוצג בבסיס."));
     let recent=[];try{recent=JSON.parse(localStorage.getItem("mp-locs")||"[]");}catch(_){}
-    const inp=el("input");inp.placeholder="שם המקום, למשל: אלפורן";inp.maxLength=40;inp.value=l?l.place:"";
+    const inp=el("input");inp.type="text";inp.placeholder="שם המקום, למשל: אלפורן";inp.maxLength=40;inp.value=l?l.place:"";
     const lab=el("label","f","מקום");lab.append(inp);
     const chips=el("div","locchips");[...new Set(["בסיס","שטח",...recent])].slice(0,8).forEach(p=>{const c=el("button","chipbtn",p);c.type="button";c.onclick=()=>{inp.value=p==="בסיס"?"":p;};chips.append(c);});
-    const sd=el("input");sd.type="date";sd.value=(l&&l.since)||todayKey();const ls=el("label","f","מתאריך");ls.append(sd);
+    const mk=(lab,type,val)=>{const i=el("input");i.type=type;i.value=val||"";const L=el("label","f",lab);L.append(i);return [L,i];};
+    const n0=new Date(),hm=String(n0.getHours()).padStart(2,"0")+":"+String(n0.getMinutes()).padStart(2,"0");
+    const [ls,sd]=mk("מתאריך","date",(l&&l.since)||todayKey()),[lst,st]=mk("משעה","time",l?(l.sinceTime||""):hm);
+    const [lu,ud]=mk("עד תאריך","date",l?l.until||"":""),[lut,ut]=mk("שעת סיום","time",l?l.untilTime||"":"");
+    const r1=el("div","row2"),r2=el("div","row2");r1.append(ls,lst);r2.append(lu,lut);
+    ut.addEventListener("change",()=>{if(ut.value&&!ud.value)ud.value=sd.value||todayKey();});
+    const endNote=el("div","rsnote","בשעת הסיום המחלקה חוזרת לבסיס אוטומטית. בלי סיום: עד שמשנים.");
     const go=el("button","primary","שמירה");go.type="button";
     const back=el("button","ghost","המחלקה חזרה לבסיס");back.type="button";back.hidden=!l;
     const save=async place=>{place=String(place||"").trim().replace(/^ב(?=אלפורן)/,"");go.disabled=back.disabled=true;
-      const ok=await write("events/loc-"+u.id,{kind:"loc",unit:Object.assign({},u.path),place:isBase(place)?"":place,since:sd.value||todayKey(),at:Date.now(),by:uid,byName:(me&&me.name)||""});
+      if(!isBase(place)&&ud.value&&locStamp(ud.value,ut.value||"23:59")<=locStamp(sd.value||todayKey(),st.value||"00:00")){toast("שעת הסיום לפני ההתחלה");go.disabled=back.disabled=false;return;}
+      const base=isBase(place);
+      const ok=await write("events/loc-"+u.id,{kind:"loc",unit:Object.assign({},u.path),place:base?"":place,since:base?"":(sd.value||todayKey()),sinceTime:base?"":st.value,until:base?"":ud.value,untilTime:base?"":(ud.value?ut.value:""),at:Date.now(),by:uid,byName:(me&&me.name)||""});
       go.disabled=back.disabled=false;if(!ok)return;
       if(place&&!isBase(place)){recent=[place,...recent.filter(x=>x!==place)].slice(0,6);try{localStorage.setItem("mp-locs",JSON.stringify(recent));}catch(_){}}
       closeSheet();toast(isBase(place)?"המחלקה בבסיס":"המחלקה ב"+place);};
     go.onclick=()=>save(inp.value);back.onclick=()=>save("");
-    b.append(lab,chips,ls,go,back);setTimeout(()=>inp.focus(),250);}
+    b.append(lab,chips,r1,r2,endNote,go,back);setTimeout(()=>inp.focus(),250);}
   const absEv=()=>visRO(events).filter(x=>x.kind==="abs");
   function writeUnit(){const id=curView();if(id!=="*"&&unitById(id))return Object.assign({},unitById(id).path);if(memberOk())return Object.assign({},myUnit().path);const u=units.find(x=>x.open&&inScope(x.path));return u?Object.assign({},u.path):null;}
   const ltr=t=>"\u2066"+t+"\u2069",tr=(a,b)=>ltr(a+(b?"–"+b:"")),dr=(a,b)=>ltr(fmtG(a))+" – "+ltr(fmtG(b));
@@ -6898,7 +6911,7 @@ const top=el("div","top");
     if(!n){b.append(el("p","err","אין מסגרת פתוחה. קודם פותחים מסגרת במסך ניהול מסגרות."));return;}
     if(n>1)b.append(lab);
     const list=el("div","frmlist"),mk=el("div","frmnew");b.append(list,mk);
-    const t=el("input");t.placeholder="למשל: פער בדסקית";t.maxLength=60;const lt=el("label","f","על מה הטופס");lt.append(t);
+    const t=el("input");t.type="text";t.placeholder="למשל: פער בדסקית";t.maxLength=60;const lt=el("label","f","על מה הטופס");lt.append(t);
     const o=el("textarea");o.placeholder="נעליים\nצוואר";o.rows=3;const lo=el("label","f","אפשרויות לבחירה (כל אחת בשורה, אפשר להשאיר ריק)");lo.append(o);
     const cb=(txt,on)=>{const l=el("label","frmck"),c=el("input");c.type="checkbox";c.checked=on;l.append(c,el("span",null,txt));return [l,c];};
     const [lm,m]=cb("אפשר לבחור כמה אפשרויות",true),[lf,f]=cb("שדה הערה חופשית",true);
