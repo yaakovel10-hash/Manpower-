@@ -129,11 +129,13 @@ ul.sent li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font
   let tab="req";
   const setTab=k=>{tab=k;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));$("fReq").hidden=k!=="req";$("fWear").hidden=k!=="wear";};
   document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>setTab(b.dataset.k));
-  if(/[?&#]wear\b/.test(location.href))setTab("wear");
 
   fs.doc("reqLinks/"+token).get().then(d=>{
     if(!d.exists)return bad("הקישור הזה כבר לא פעיל","יכול להיות שהמפקד החליף אותו. בקשו ממנו את הקישור החדש.");
     link=d.data();
+    // each link does one thing: the בקש"צ link (only:"req") or the בלאי link (all the older links)
+    {const k=link.only==="req"?"req":"wear";setTab(k);document.querySelector(".seg").hidden=true;
+      const t=k==="req"?'הגשת בקש"צ':"דיווח בלאי";document.querySelector("h1").textContent=t;document.title=t;}
     $("unitName").textContent=(link.unitName?link.unitName+" · ":"")+"מה ששולחים כאן מגיע ישר למפקדים";
     $("form").hidden=false;
     $("name").value=ls.get("mp-req-name")||"";$("pid").value=ls.get("mp-req-pid")||"";

@@ -5838,7 +5838,8 @@ const top=el("div","top");
     ['לוח שנה בלו"ז',"לוז לוח שנה תאריך עברי שבוע מתחיל זמנים תפילה",()=>openGear("sched")],
     ['דוח צ בוואטסאפ','דוח צ צל"מ וואטסאפ עליו מאופסן אימוג\'י',()=>openGear("verify")],
     ["ניהול מסגרות וקישורים","מסגרות קישור הצטרפות הזמנה מפקדים פלוגה מחלקה",()=>{location.hash="units";},()=>!$("openUnits").hidden],
-    ['קישור לחיילים לבקש"צ ובלאי','קישור חיילים בקשצ בלאי לינק בלי אפליקציה',()=>openSoldierLink("req")],
+    ['קישור לחיילים לבקש"צ','קישור חיילים בקשצ לינק בלי אפליקציה',()=>openSoldierLink("req")],
+    ['קישור לחיילים לדיווח בלאי','קישור חיילים בלאי לינק בלי אפליקציה',()=>openSoldierLink("wear")],
     ["עריכת הפרטים שלי","שם מספר אישי תפקיד פרטים שלי פרופיל",()=>$("editMe").click()],
     ["התנתקות","יציאה לצאת חשבון גוגל logout",()=>$("logout").click()]
   ];
@@ -6872,8 +6873,8 @@ const top=el("div","top");
       patch(col+"/"+r.id,col==="events"?{soldierId:s.id,ownerName:""}:{soldierId:s.id}).then(ok=>{if(ok){toast("שויך ל"+s.name+" ✓");closeSheet();}});});
   }
   async function openSoldierLink(kind){
-    const b=sheet("קישור לחיילים");
-    b.append(el("div","mini",kind==="info"?'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). כל חייל פותח אותו בדפדפן, בלי להתקין ובלי להתחבר, וממלא את הפרטים שלו: טלפון, כתובת, הורים ואיש קשר לחירום. הפרטים מגיעים למסך ניהול החיילים, ואתה בודק ושומר את כולם בלחיצה אחת.':'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). הם פותחים אותו בדפדפן, בלי להתקין ובלי להתחבר, ושולחים בקש"צ או דיווח בלאי. הבקשות מגיעות לכאן ומחכות לאישור.'));
+    const b=sheet(kind==="req"?'קישור לחיילים: בקש"צ':kind==="wear"?"קישור לחיילים: בלאי":"קישור לחיילים");
+    b.append(el("div","mini",kind==="info"?'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). כל חייל פותח אותו בדפדפן, בלי להתקין ובלי להתחבר, וממלא את הפרטים שלו: טלפון, כתובת, הורים ואיש קשר לחירום. הפרטים מגיעים למסך ניהול החיילים, ואתה בודק ושומר את כולם בלחיצה אחת.':(kind==="wear"?'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). הם פותחים אותו בדפדפן, בלי להתקין ובלי להתחבר, ומדווחים על בלאי. הדיווחים מגיעים לרשימת הבלאי.':'שולחים לחיילים את הקישור (למשל בקבוצת הוואטסאפ). הם פותחים אותו בדפדפן, בלי להתקין ובלי להתחבר, ומגישים בקש"צ. הבקשות מגיעות לכאן ומחכות לאישור. זה קישור נפרד מהקישור של הבלאי.')));
     const sel=el("select");const lab=el("label","f","מסגרת");lab.append(sel);
     const n=unitOptions(sel,curView()!=="*"&&unitById(curView())?curView():(memberOk()?me.unitId:undefined));
     if(!n){b.append(el("p","err","אין מסגרת פתוחה. קודם פותחים מסגרת במסך ניהול מסגרות."));return;}
@@ -6883,21 +6884,22 @@ const top=el("div","top");
       box.textContent="";box.append(el("div","mini","טוען…"));
       const u=unitById(sel.value);if(!u){box.textContent="";return;}
       let cur=null;
-      try{const q=await scoped("reqLinks").get();cur=q.docs.map(d=>({id:d.id,...d.data()})).find(x=>x.unit&&!x.form&&pathKey(x.unit)===pathKey(u.path))||null;}
+      try{const q=await scoped("reqLinks").get();// בקש"צ has a link of its own (only:"req"); the older shared link is now the בלאי (and personal details) link
+        cur=q.docs.map(d=>({id:d.id,...d.data()})).find(x=>x.unit&&!x.form&&(kind==="req"?x.only==="req":!x.only)&&pathKey(x.unit)===pathKey(u.path))||null;}
       catch(e){console.warn(e);box.textContent="";box.append(el("p","err",e&&e.code==="permission-denied"?"האפשרות עוד לא הופעלה: מנהל המערכת צריך לעדכן את כללי האבטחה ב-Firebase.":"אין חיבור כרגע. נסו שוב."));return;}
       box.textContent="";
       const make=async()=>{
         const t=Array.from(crypto.getRandomValues(new Uint8Array(15)),x=>"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%57]).join("");
-        const ok=await write("reqLinks/"+t,{unit:Object.assign({},u.path),unitName:unitLabel(u),by:uid,byName:(me&&me.name)||"",at:Date.now()});
+        const ok=await write("reqLinks/"+t,Object.assign({unit:Object.assign({},u.path),unitName:unitLabel(u),by:uid,byName:(me&&me.name)||"",at:Date.now()},kind==="req"?{only:"req"}:{}));
         if(!ok){box.append(el("p","err","לא הצלחתי ליצור קישור. אם זה חוזר – מנהל המערכת צריך לעדכן את כללי האבטחה ב-Firebase."));return null;}
         return t;};
       if(!cur){const c=el("button","primary","יצירת קישור לחיילים");c.type="button";c.onclick=async()=>{c.disabled=true;c.textContent="יוצר…";if(await make())draw();else{c.disabled=false;c.textContent="יצירת קישור לחיילים";}};box.append(c);return;}
-      const url=(kind==="info"?SL_BASE.replace(/req\.html$/,"info.html"):SL_BASE)+"#"+cur.id+(kind==="wear"?"&wear":"");
+      const url=(kind==="info"?SL_BASE.replace(/req\.html$/,"info.html"):SL_BASE)+"#"+cur.id;
       box.append(el("div","rssec","הקישור של "+unitLabel(u)),el("div","slbox",url));
       const row=el("div","slrow");
       const cp=el("button","primary","העתקת הקישור");cp.type="button";cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);cp.textContent="הועתק ✓";toast("הקישור הועתק ✓");}catch(_){toast("לחצו לחיצה ארוכה על הקישור כדי להעתיק");}};
       const wa=el("button","ghost","שליחה בוואטסאפ");wa.type="button";
-      wa.onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent((kind==="info"?"מילוי פרטים אישיים (טלפון, כתובת, הורים)":kind==="wear"?'לדיווח בלאי (וגם להגשת בקש"צ)':'להגשת בקש"צ (וגם לדיווח בלאי)')+" – פותחים את הקישור וממלאים:\n"+url),"_blank");
+      wa.onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent((kind==="info"?"מילוי פרטים אישיים (טלפון, כתובת, הורים)":kind==="wear"?"לדיווח בלאי":'להגשת בקש"צ')+" – פותחים את הקישור וממלאים:\n"+url),"_blank");
       row.append(cp,wa);box.append(row);
       const op=el("a","linkbtn","פתיחת הדף כמו שהחיילים רואים");op.href=url;op.target="_blank";box.append(op);
       const rp=el("button","linkbtn","החלפת הקישור (הקישור הישן יפסיק לעבוד)");rp.type="button";
