@@ -301,7 +301,7 @@ h2.sec{font-family:var(--display);font-weight:400;font-size:20px;margin:18px 0 8
 .rqtabs{display:flex;gap:6px;margin:12px 0 4px}.rqtabs button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 4px;font:inherit;font-weight:700;font-size:14px}.rqtabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .req.out{border-color:var(--ok)}
 .req .notes{color:var(--muted);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-.approve{background:var(--ok);color:#fff;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+.approve{background:#2f7a3c;color:#fff;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
 .reject{background:none;color:var(--danger);border:1px solid var(--danger);border-radius:10px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
 .mini{font-size:13px;color:var(--muted)}
 .inline{display:flex;gap:8px;align-items:center}
@@ -1895,6 +1895,9 @@ html.glass :is(.ghost,.chipbtn,.rsact,.rsmore,.rsal,.histbtn,.nav,.freebtn,.fbne
 html.glass :is(.ghost,.chipbtn,.histbtn,.freebtn,.fbnew,.storebtn,.faultbtn,.retbtn,.slinkbtn){border-radius:14px}
 html.glass .rsgbody .rstog,html.glass .rsgbody .rsact{box-shadow:var(--g-lit)!important}
 html.glass .chip{background:var(--g-pane)!important;border:1px solid var(--g-edge);border-radius:999px}
+/* the chosen chip: solid and readable (the clear-glass rule above used to swallow it) */
+html.glass .chipbtn.on{background-color:var(--accent)!important;background-image:var(--g-gloss)!important;border-color:transparent!important;color:var(--accent-fg)!important;font-weight:700;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.12),0 6px 14px -8px rgba(0,0,0,.5)!important}
 /* solid buttons get the glossy top half */
 html.glass :is(.primary,.approve,.reject.armed,.seg button.on,.day.sel){background-image:var(--g-gloss)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 18px -10px rgba(0,0,0,.45)!important}
