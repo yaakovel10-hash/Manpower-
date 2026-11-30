@@ -971,11 +971,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if($("v-soldiers").hidden){counts();return;}
     const q=$("qS").value.trim().toLowerCase(),ul=$("listS");ul.textContent="";if(bulk.k==="s")bulk.vis=[];
     const S=vis(soldiers),len=myLen();
-    const fsel=$("fS"),fv=fsel.value||"*";fsel.textContent="";
-    const cnt=v=>S.filter(s=>(s.squad||"")===v).length;
-    [["*","כל הכיתות ("+S.length+")"],["א","כיתה א ("+cnt("א")+")"],["ב","כיתה ב ("+cnt("ב")+")"],["ג","כיתה ג ("+cnt("ג")+")"],["","ללא כיתה ("+cnt("")+")"]].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;fsel.append(o);});
-    fsel.value=fv;
-    S.filter(s=>(fv==="*"||(s.squad||"")===fv)&&(!q||(s.name||"").toLowerCase().includes(q)||(s.num||"").includes(q))).forEach(s=>{
+    const fv=squadSelect($("fS"),v=>v==="*"?S.length:S.filter(s=>sqOk(s,v)).length);
+    S.filter(s=>sqOk(s,fv)&&(!q||(s.name||"").toLowerCase().includes(q)||(s.num||"").includes(q))).forEach(s=>{
       const li=el("li","tap"+(bulk.k==="s"&&bulk.sel.has(s.id)?" picked":""));
       li.onclick=()=>{if(bulk.k==="s"){toggleSel(s.id);return;}location.hash="soldier-"+s.id;};
       if(bulk.k==="s"){const cb=el("span","pick");cb.textContent=bulk.sel.has(s.id)?"✓":"";li.append(cb);}
@@ -983,7 +980,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const info=el("div","info");info.append(nameWithNote(s),el("div","n2",s.num));
       const W=vis(weapons).filter(w=>w.owner===s.id).length,P=vis(requests).filter(r=>r.soldierId===s.id&&r.status==="pending").length;
       const meta=[];if(len<5&&s.unit){const t=LV.slice(Math.max(len,0)).filter(k=>s.unit[k]).map(k=>lvText(k,s.unit[k],s.unit)).join(" · ");if(t)meta.push(t);}
-      if(s.squad)meta.unshift("כיתה "+s.squad);
+      {const q=sqName(s);if(q)meta.unshift(q);}
       if(s.role&&s.role!=="חייל")meta.unshift(s.role);
       if(W)meta.push(W+' אמל"ח');if(P)meta.push(P+" בקשות ממתינות");
       if(meta.length)info.append(el("div","n3",meta.join(" · ")));
@@ -2575,10 +2572,32 @@ const top=el("div","top");
   function getMarks(k){try{return new Set(JSON.parse(localStorage.getItem(k)||"[]"));}catch(_){return new Set();}}
   let marksVer=0;
   function setMarks(k,set){marksVer++;try{localStorage.setItem(k,JSON.stringify([...set]));}catch(_){}}
-  function squadSelect(sel){
-    const v=sel.value||"*";sel.textContent="";
-    [["*","כל הכיתות"],["א","כיתה א"],["ב","כיתה ב"],["ג","כיתה ג"],["","ללא כיתה"]].forEach(([a,b])=>{const o=el("option",null,b);o.value=a;sel.append(o);});
-    sel.value=v;return v;
+  /* ---------- company (or wider) view: everything is about the whole unit; the pickers offer each platoon (and its squads) ---------- */
+  const viewUnit=()=>{const v=curView();if(v!=="*"&&unitById(v))return unitById(v);return memberOk()?myUnit():null;};
+  const multiView=()=>{const u=viewUnit();return !u||u.depth<4;};
+  const LV_NOUN={1:"החטיבה",2:"הגדוד",3:"הפלוגה",4:"המחלקה",5:"הכיתה"};
+  // "מחלקת חוד" for a platoon, "הפלוגה" for a company
+  const unitNoun=(u=viewUnit())=>!u?"היחידה":u.depth===4?(lvText(LV[3],u.path[LV[3]],u.path)||"המחלקה"):LV_NOUN[u.depth]||"היחידה";
+  const plCache={k:"",m:new Map()};
+  function platoonOf(s){if(!s||!s.unit)return null;const k=pathKey(s.unit);if(plCache.k!==units.length+"")plCache.k=units.length+"",plCache.m=new Map();
+    if(!plCache.m.has(k))plCache.m.set(k,units.find(u=>u.depth===4&&sameUpTo(u.path,s.unit,4))||null);return plCache.m.get(k);}
+  function viewPlatoons(){const m=new Map();vis(soldiers).forEach(s=>{const u=platoonOf(s);if(u)m.set(u.id,u);});
+    return [...m.values()].sort((a,b)=>String(a.path[LV[3]]||"").localeCompare(String(b.path[LV[3]]||""),"he",{numeric:true}));}
+  // one filter value for every picker: "*", a squad letter, "u:<platoon>" or "u:<platoon>|<squad>"
+  function sqOk(s,sq,cmd){if(!sq||sq==="*")return true;
+    if(sq.startsWith("u:")){const [id,q]=sq.slice(2).split("|"),u=unitById(id);if(!u||!s.unit||!sameUpTo(s.unit,u.path,u.depth))return false;
+      return q===undefined||(cmd&&!s.squad)||(s.squad||"")===q;}
+    return (cmd&&!s.squad)||(s.squad||"")===sq;}
+  // "כיתה א", or in a company view "מחלקת חוד · כיתה א"
+  const sqName=s=>{const q=s&&s.squad?"כיתה "+s.squad:"";if(!multiView())return q;const u=platoonOf(s);return [u?unitNoun(u):"",q].filter(Boolean).join(" · ");};
+  function squadSelect(sel,cnt){
+    const v=sel.value||"*";sel.textContent="";const add=(a,b)=>{const n=cnt?cnt(a):null;const o=el("option",null,b+(n!=null?" ("+n+")":""));o.value=a;sel.append(o);};
+    if(multiView()){const P=viewPlatoons();add("*","כל "+unitNoun().replace(/^ה/,"ה"));
+      P.forEach(u=>{const nm=unitNoun(u);add("u:"+u.id,nm);
+        const Q=[...new Set(vis(soldiers).filter(s=>sqOk(s,"u:"+u.id)).map(s=>s.squad).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he"));
+        Q.forEach(q=>add("u:"+u.id+"|"+q,nm+" · כיתה "+q));});}
+    else [["*","כל הכיתות"],["א","כיתה א"],["ב","כיתה ב"],["ג","כיתה ג"],["","ללא כיתה"]].forEach(([a,b])=>add(a,b));
+    sel.value=v;if(sel.value!==v)sel.value="*";return sel.value;
   }
   function fmtToday(){const d=new Date();return "יום "+DOWL[d.getDay()]+", "+fmtG(todayKey())+(hParts?" · "+hebFull(d):"");}
   // one row = a slide switch: drag the knob to the right to mark, back to the left to unmark
@@ -2646,10 +2665,10 @@ const top=el("div","top");
     function attLight(){const m=getMarks(mk);progress($("atBar"),$("atCount"),here.filter(s=>m.has(s.id)).length,here.length);
       $("atCmdN").textContent=cHere.length?cHere.filter(s=>m.has(s.id)).length+"/"+cHere.length:"";renderHomeCounts();}
     renderListPanel(L);
-    const S=vis(soldiers).filter(s=>!isCmdSoldier(s)&&(sq==="*"||(s.squad||"")===sq)).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||(a.name||"").localeCompare(b.name||"","he"));
+    const S=vis(soldiers).filter(s=>!isCmdSoldier(s)&&sqOk(s,sq)).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||(a.name||"").localeCompare(b.name||"","he"));
     const here=[],away=[];S.forEach(s=>{const r=awayInfo(s.id);r?away.push({s,r}):here.push(s);});
     // commanders (including you): separate list at the bottom, can be hidden
-    const C=vis(soldiers).filter(s=>isCmdSoldier(s)&&(sq==="*"||!s.squad||s.squad===sq)).sort((a,b)=>rankIx(a.role)-rankIx(b.role)||(a.name||"").localeCompare(b.name||"","he"));
+    const C=vis(soldiers).filter(s=>isCmdSoldier(s)&&sqOk(s,sq,true)).sort((a,b)=>rankIx(a.role)-rankIx(b.role)||(a.name||"").localeCompare(b.name||"","he"));
     const cHere=[];C.forEach(s=>{const r=awayInfo(s.id);r?away.push({s,r}):cHere.push(s);});
     let showC=true;try{showC=localStorage.getItem("showCmds")!=="off";}catch(_){}
     $("atCmdH").hidden=!cHere.length;$("atCmdT").textContent=showC?"הסתרה":"הצגה";
@@ -2657,13 +2676,13 @@ const top=el("div","top");
     const uc=$("atCmd");uc.textContent="";uc.hidden=!showC;
     if(showC)cHere.forEach(s=>uc.append(rollRow(s.id,marks,mk,onCh,inner=>{
       const info=el("div","info");info.append(nameWithNote(s));
-      info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",s.squad?"כיתה "+s.squad:""].filter(Boolean).join(" · ")));
+      info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s)].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
     const ul=$("atList");ul.textContent="";
     here.forEach(s=>ul.append(rollRow(s.id,marks,mk,onCh,inner=>{
       const info=el("div","info");info.append(nameWithNote(s));
-      info.append(el("div","n3",[s.squad?"כיתה "+s.squad:"",s.num||""].filter(Boolean).join(" · ")));
+      info.append(el("div","n3",[sqName(s),multiView()?"":s.num||""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
     const n=here.filter(s=>marks.has(s.id)).length;
@@ -2814,7 +2833,7 @@ const top=el("div","top");
     const mk=rollKey("vf",ty),marks=getMarks(mk);
     const ownerOf=w=>w.ownerMember?{name:w.ownerMember===uid?"אני":(w.ownerName||"מפקד"),squad:""}:soldiers.find(x=>x.id===w.owner)||null;
     const whoKey=w=>w.ownerMember?"m:"+w.ownerMember:(w.owner||"-");
-    const bySq=W.filter(w=>(ty==="*"||wType(w.type)===ty)).filter(w=>{if(sq==="*")return true;const o=ownerOf(w);return o&&(o.squad||"")===sq;});
+    const bySq=W.filter(w=>(ty==="*"||wType(w.type)===ty)).filter(w=>{if(sq==="*")return true;const o=ownerOf(w);return o&&sqOk(o,sq);});
     {// soldier filter: everyone who holds an item in the current type/squad
       const ws=$("vfWho"),wv=ws.value;ws.textContent="";const o0=el("option",null,"כל החיילים");o0.value="";ws.append(o0);
       const C=new Map();bySq.forEach(w=>{const k=whoKey(w);if(!C.has(k))C.set(k,{n:k==="-"?"לא חתום":((ownerOf(w)||{}).name||"?"),c:0});C.get(k).c++;});
@@ -2871,13 +2890,18 @@ const top=el("div","top");
   const viewUnitId=()=>{const v=curView();if(v!=="*"&&unitById(v))return v;return memberOk()?me.unitId:"";};
   const viewLoc=()=>{const u=unitById(viewUnitId());return u?unitLoc(u.path):null;};
   // "בבסיס" or "באלפורן"
-  const hereWord=()=>{const l=viewLoc();return l?"ב"+String(l.place).trim().replace(/^ב(?=ה|[א-ת]{1,2}["״'])/,""):"בבסיס";};
+  const placeWord=l=>"ב"+String(l.place).trim();
+  // platoons under a company view that are somewhere else right now
+  const subLocs=()=>{if(!multiView())return [];return viewPlatoons().map(u=>[u,unitLoc(u.path)]).filter(([u,l])=>l&&pathDepth(l.unit)>=4);};
+  const hereWord=()=>{const l=viewLoc();if(l&&!subLocs().length)return placeWord(l);if(subLocs().length)return "נוכחים";return l?placeWord(l):"בבסיס";};
   function locDraw(){const b=$("atLoc");if(!b)return;const l=viewLoc(),u=unitById(viewUnitId());b.hidden=!u;if(!u)return;
-    b.textContent="";b.append(icon("pin"),el("span",null,l?"המחלקה "+hereWord()+(l.until?" עד "+fmtG(l.until).slice(0,-5)+(l.untilTime?" "+ltr(l.untilTime):""):l.since?" מ-"+fmtG(l.since).slice(0,-5):""):"המחלקה בבסיס"),el("b",null,"שינוי מיקום"));
+    b.textContent="";b.append(icon("pin"),el("span",null,l?unitNoun()+" "+placeWord(l)+(l.until?" עד "+fmtG(l.until).slice(0,-5)+(l.untilTime?" "+ltr(l.untilTime):""):l.since?" מ-"+fmtG(l.since).slice(0,-5):""):unitNoun()+" בבסיס"),el("b",null,"שינוי מיקום"));
+    {const old=b.nextElementSibling&&b.nextElementSibling.classList.contains("locsub")?b.nextElementSibling:null;if(old)old.remove();
+      const L=subLocs();if(L.length){const d=el("div","locsub");L.forEach(([pu,pl])=>d.append(el("span",null,"📍 "+unitNoun(pu)+" "+placeWord(pl))));b.after(d);}}
     b.classList.toggle("away",!!l);}
   function openLoc(){const u=unitById(viewUnitId());if(!u){toast("בחרו מסגרת");return;}const l=viewLoc();
-    const b=sheet("איפה המחלקה עכשיו?");
-    b.append(el("div","mini","כשהמחלקה לא בבסיס, מי שנמצא מוצג \""+"עם המחלקה"+"\" במקום החדש. מי שנשאר מאחור מסמנים לו היעדרות \"נשאר בבסיס\" (או שמירות/מטבח), והוא יוצג בבסיס."));
+    const N=unitNoun(u),b=sheet("איפה "+N+" עכשיו?");
+    b.append(el("div","mini","כש"+N.replace(/^ה/,"ה")+" לא בבסיס, מי שנמצא מוצג במקום החדש. מי שנשאר מאחור מסמנים לו היעדרות \"נשאר בבסיס\" (או שמירות/מטבח), והוא יוצג בבסיס."+(u.depth<4?" מחלקה שבחרה מיקום משלה נשארת עם המיקום שלה.":"")));
     let recent=[];try{recent=JSON.parse(localStorage.getItem("mp-locs")||"[]");}catch(_){}
     const inp=el("input");inp.type="text";inp.placeholder="שם המקום, למשל: אלפורן";inp.maxLength=40;inp.value=l?l.place:"";
     const lab=el("label","f","מקום");lab.append(inp);
@@ -2888,16 +2912,16 @@ const top=el("div","top");
     const [lu,ud]=mk("עד תאריך","date",l?l.until||"":""),[lut,ut]=mk("שעת סיום","time",l?l.untilTime||"":"");
     const r1=el("div","row2"),r2=el("div","row2");r1.append(ls,lst);r2.append(lu,lut);
     ut.addEventListener("change",()=>{if(ut.value&&!ud.value)ud.value=sd.value||todayKey();});
-    const endNote=el("div","rsnote","בשעת הסיום המחלקה חוזרת לבסיס אוטומטית. בלי סיום: עד שמשנים.");
+    const endNote=el("div","rsnote","בשעת הסיום "+N+" חוזרת לבסיס אוטומטית. בלי סיום: עד שמשנים.");
     const go=el("button","primary","שמירה");go.type="button";
-    const back=el("button","ghost","המחלקה חזרה לבסיס");back.type="button";back.hidden=!l;
+    const back=el("button","ghost",N+" חזרה לבסיס");back.type="button";back.hidden=!l;
     const save=async place=>{place=String(place||"").trim().replace(/^ב(?=אלפורן)/,"");go.disabled=back.disabled=true;
       if(!isBase(place)&&ud.value&&locStamp(ud.value,ut.value||"23:59")<=locStamp(sd.value||todayKey(),st.value||"00:00")){toast("שעת הסיום לפני ההתחלה");go.disabled=back.disabled=false;return;}
       const base=isBase(place);
       const ok=await write("events/loc-"+u.id,{kind:"loc",unit:Object.assign({},u.path),place:base?"":place,since:base?"":(sd.value||todayKey()),sinceTime:base?"":st.value,until:base?"":ud.value,untilTime:base?"":(ud.value?ut.value:""),at:Date.now(),by:uid,byName:(me&&me.name)||""});
       go.disabled=back.disabled=false;if(!ok)return;
       if(place&&!isBase(place)){recent=[place,...recent.filter(x=>x!==place)].slice(0,6);try{localStorage.setItem("mp-locs",JSON.stringify(recent));}catch(_){}}
-      closeSheet();toast(isBase(place)?"המחלקה בבסיס":"המחלקה ב"+place);};
+      closeSheet();toast(isBase(place)?N+" בבסיס":N+" ב"+place);};
     go.onclick=()=>save(inp.value);back.onclick=()=>save("");
     b.append(lab,chips,r1,r2,endNote,go,back);setTimeout(()=>inp.focus(),250);}
   const absEv=()=>visRO(events).filter(x=>x.kind==="abs");
@@ -4155,13 +4179,13 @@ const top=el("div","top");
     $("trSess").hidden=!cur;$("trMain").hidden=!!cur;$("trNew").hidden=!!cur||!$("trForm").hidden;
     if(cur){
       $("trSTitle").textContent=cur.type;$("trSSub").textContent=" · "+fmtG(cur.date)+(cur.note?" · "+cur.note:"");
-      if(!$("trSquad").options.length)squadSelect($("trSquad"));
+      squadSelect($("trSquad"));
       const sq=$("trSquad").value||"*",ex=trEx(cur),S=fitSoldiers(sq),mk="tr:"+cur.id;
       const marks=new Set(Object.keys(trDid(cur)));setMarks(mk,marks);
       const act=S.filter(s=>!ex[s.id]),cnt=()=>{const n=act.filter(s=>marks.has(s.id)).length;progress($("trBar"),$("trCnt"),n,act.length);$("trCnt").textContent=n+" מתוך "+act.length+" עשו";};
       const ul=$("trRows");ul.textContent="";
       act.forEach(s=>{const row=rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["did."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",s.squad?"כיתה "+s.squad:""));b.append(i);});ul.append(row);});
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",sqName(s)));b.append(i);});ul.append(row);});
       cnt();
       const ue=$("trEx");ue.textContent="";const E2=S.filter(s=>ex[s.id]);$("trExH").hidden=!E2.length;
       E2.forEach(s=>{const li=el("li");const i=el("div","info");i.append(el("div","n1",s.name),el("div","n3","פטור · "+ex[s.id]));
@@ -4257,7 +4281,7 @@ const top=el("div","top");
     {const ov=fitOverall(s.id),all=fitSoldiers("*").map(x=>({x,o:fitOverall(x.id)})).filter(x=>x.o!=null).sort((a,b)=>b.o-a.o),pos=all.findIndex(x=>x.x.id===s.id)+1;
       const hero=el("div","fphero");
       const ring=el("div","fpring");ring.style.setProperty("--p",ov==null?0:ov);ring.append(el("b",null,ov==null?"—":String(ov)),el("span",null,"ציון יחסי"));
-      const tx=el("div","fphtx");tx.append(el("div","fphn",pos?"מקום "+pos+" מתוך "+all.length:"עוד אין מדידות"),el("div","mini",pos?(ov>=75?"ברבע העליון של המחלקה":ov>=50?"מעל אמצע המחלקה":ov>=25?"מתחת לאמצע המחלקה":"ברבע התחתון של המחלקה"):"אחרי מדידה ראשונה יופיע כאן מקומו ביחס למחלקה"));
+      const tx=el("div","fphtx");tx.append(el("div","fphn",pos?"מקום "+pos+" מתוך "+all.length:"עוד אין מדידות"),el("div","mini",pos?(ov>=75?"ברבע העליון של "+unitNoun():ov>=50?"מעל אמצע "+unitNoun():ov>=25?"מתחת לאמצע "+unitNoun():"ברבע התחתון של "+unitNoun()):"אחרי מדידה ראשונה יופיע כאן מקומו ביחס למחלקה"));
       const prs=mine.filter(x=>{if(x.L.length<2)return false;const b=x.st.better,last=x.L[x.L.length-1].v;return x.L.slice(0,-1).every(p=>b==="low"?last<p.v:last>p.v);}).length;
       const imp=mine.filter(x=>x.L.length>1&&(x.st.better==="low"?x.L[x.L.length-1].v<x.L[0].v:x.L[x.L.length-1].v>x.L[0].v)).length;
       const bd=el("div","fpbadges");if(prs)bd.append(el("span","fpbadge gold","🏆 "+prs+" שיאים אישיים"));if(imp)bd.append(el("span","fpbadge","📈 השתפר ב-"+imp+" מתוך "+mine.length));
@@ -4295,7 +4319,7 @@ const top=el("div","top");
       box.append(sec);}
     // the spider chart
     if(mine.length>=3){const sec=el("div","fpsec");sec.append(el("div","fpsh"));sec.firstChild.append(el("b",null,"איפה הוא חזק"));
-      sec.append(fitRadar(mine.map(x=>({a:x.a,p:x.st.pct}))),el("div","mini fpcap","הקו האמצעי = אמצע המחלקה. ככל שהצורה רחבה יותר — הוא טוב יותר ביחס לאחרים."));box.append(sec);}
+      sec.append(fitRadar(mine.map(x=>({a:x.a,p:x.st.pct}))),el("div","mini fpcap","הקו האמצעי = אמצע "+unitNoun()+". ככל שהצורה רחבה יותר — הוא טוב יותר ביחס לאחרים."));box.append(sec);}
     // one card per activity
     mine.forEach(({a,L,st})=>{
       const t=st.t,last=L[L.length-1],first=L[0],isB=(x,y)=>st.better==="low"?x<y:x>y,best=L.reduce((m,p)=>isB(p.v,m.v)?p:m,L[0]),goal=(F.goals||{})[a];
@@ -4304,7 +4328,7 @@ const top=el("div","top");
       if(L.length>1){const d=last.v-first.v,good=isB(last.v,first.v),pc=first.v?Math.abs(d/first.v*100):0;top.append(el("span","fpdelta "+(d===0?"eq":good?"up":"dn"),(d===0?"= ":good?"▲ ":"▼ ")+fmtFit(Math.abs(d),t)+(pc?" ("+pc.toFixed(0)+"%)":"")+" מההתחלה"));}
       c.append(top);
       const bar=el("div","fppct");const fill=el("div","fppf");fill.style.width=st.pct+"%";bar.append(fill);const mk=el("span","fppm");mk.style.insetInlineStart="calc("+st.pct+"% - 1px)";bar.append(mk);
-      c.append(bar,el("div","fppl","טוב מ-"+st.pct+"% מהמחלקה"));
+      c.append(bar,el("div","fppl","טוב מ-"+st.pct+"% מ"+unitNoun()));
       c.append(fitChart(L,st,goal!=null?goal:null));
       const kv=el("div","fpkv");
       [["שיא",fmtFit(best.v,t)],["ראשונה",fmtFit(first.v,t)],["ממוצע מחלקה",fmtFit(fpRound(st.avg,t),t)],["הכי טוב במחלקה",fmtFit(st.top,t)]].concat(goal!=null?[["יעד",fmtFit(goal,t)+(isB(last.v,goal)||last.v===goal?" ✓":" · נשאר "+fmtFit(Math.abs(last.v-goal),t))]]:[])
@@ -4319,7 +4343,7 @@ const top=el("div","top");
       box.append(sec);}}
     if(!mine.length&&!trEv().length)box.append(el("div","empty","עוד אין מדידות ואימונים לחייל הזה."));
   }
-  function fitSoldiers(sq){return visRO(soldiers).filter(s=>!isCmdSoldier(s)&&(sq==="*"||(s.squad||"")===sq)).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||(a.name||"").localeCompare(b.name||"","he"));}
+  function fitSoldiers(sq){return visRO(soldiers).filter(s=>!isCmdSoldier(s)&&sqOk(s,sq)).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||(a.name||"").localeCompare(b.name||"","he"));}
   let ftDay=null,ftDayAct=null;
   function renderFitRes(){
     const E=fitEv().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0));
@@ -4401,7 +4425,7 @@ const top=el("div","top");
     const prevOf=sid=>{const L=(ser.get(sid)||[]).filter(p=>p.id!==x.id&&(p.date<x.date||(p.date===x.date)));return L[L.length-1];};
     const S=fitSoldiers(sq);
     S.forEach((s,i)=>{const li=el("li");const info=el("div","info");info.append(withPk(el("div","n1",s.name),s));
-      const pv=prevOf(s.id);info.append(el("div","ph",pv?"קודם: "+fmtFit(pv.v,t)+" ("+fmtG(pv.date).slice(0,-5)+")":(s.squad?"כיתה "+s.squad:"")));
+      const pv=prevOf(s.id);info.append(el("div","ph",pv?"קודם: "+fmtFit(pv.v,t)+" ("+fmtG(pv.date).slice(0,-5)+")":(sqName(s))));
       const inp=el("input");inp.type="text";inp.inputMode=t==="pass"?"text":"decimal";inp.placeholder=t==="time"?"דק:שנ":t==="pass"?"עבר/לא":"—";inp.dataset.sid=s.id;
       const v=(x.results||{})[s.id];inp.value=fmtFit(v==null||v===""?null:+v,t);if(inp.value)li.classList.add("saved");
       inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=ul.querySelectorAll("input")[i+1];if(nx)nx.focus();else inp.blur();}};
@@ -4913,7 +4937,7 @@ const top=el("div","top");
           s.iron=v||0;n.blur();renderOrbat(); // move him to his place in the list right away
           await patch("soldiers/"+s.id,{iron:v||0},"obErr");};
         n.onkeydown=e=>{if(e.key==="Enter")n.blur();};
-        const info=el("div","info");info.append(el("div","n1",s.name||""),el("div","n3",[s.squad?"כיתה "+s.squad:"",s.role&&s.role!=="חייל"?s.role:""].filter(Boolean).join(" · ")||" "));
+        const info=el("div","info");info.append(el("div","n1",s.name||""),el("div","n3",[sqName(s),s.role&&s.role!=="חייל"?s.role:""].filter(Boolean).join(" · ")||" "));
         const k=el("input","pakin");k.type="text";k.setAttribute("list","pakalList");k.maxLength=20;k.value=s.pakal||"";k.placeholder='פק"ל';k.setAttribute("aria-label",'פק"ל של '+s.name);
         k.onchange=()=>{const v=k.value.trim();patch("soldiers/"+s.id,{pakal:v},"obErr");crewFromPakal(s.id,v);};
         li.append(n,info,k);ul.append(li);});
@@ -7061,12 +7085,12 @@ const top=el("div","top");
     $("glH").textContent=cur?cur.title:"הישגים נדרשים";$("glBack").textContent=cur?"→ הישגים":"→ חזרה";
     if(cur){
       $("glODue").textContent=glDaysTxt(cur.due);$("glONote").textContent=[Array.isArray(cur.for)&&cur.for.length?"👥 נדרש מ־"+glFor(cur).length+" חיילים מסוימים":"👥 נדרש מכל החיילים",cur.note||""].filter(Boolean).join(" · ");
-      if(!$("glSquad").options.length)squadSelect($("glSquad"));
+      squadSelect($("glSquad"));
       const sq=$("glSquad").value||"*",S=glFor(cur,sq),mk="gl:"+cur.id,marks=new Set(Object.keys(cur.ok||{}));setMarks(mk,marks);
       const cnt=()=>{const n=S.filter(s=>marks.has(s.id)).length;progress($("glBar"),$("glCnt"),n,S.length);$("glCnt").textContent=n+" מתוך "+S.length+" עומדים · "+(S.length-n)+" עוד לא";$("glCount").textContent=n+"/"+S.length;};
       const ul=$("glRows");ul.textContent="";
       S.forEach(s=>ul.append(rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["ok."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",s.squad?"כיתה "+s.squad:""));b.append(i);})));
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",sqName(s)));b.append(i);})));
       cnt();
       const dd=$("glDel");dd.textContent="";dd.append(delBtn(async()=>{if(await remove("events/"+cur.id))location.hash="goals";},"מחיקת ההישג"));
       return;
@@ -7092,13 +7116,14 @@ const top=el("div","top");
     const S=fitSoldiers("*"),q=$("glPickQ");q.textContent="";
     const grp=(label,L)=>{if(!L.length)return;const all=L.every(s=>glSel.has(s.id));const b=el("button","chipbtn"+(all?" on":""),label+" · "+L.length);b.type="button";
       b.onclick=()=>{L.forEach(s=>all?glSel.delete(s.id):glSel.add(s.id));glPickDraw();};q.append(b);};
-    [...new Set(S.map(s=>s.squad||""))].sort((a,b)=>(a||"ת").localeCompare(b||"ת","he")).forEach(sq=>grp(sq?"כיתה "+sq:"ללא כיתה",S.filter(s=>(s.squad||"")===sq)));
+    if(multiView())viewPlatoons().forEach(u=>grp(unitNoun(u),S.filter(s=>sqOk(s,"u:"+u.id))));
+    else [...new Set(S.map(s=>s.squad||""))].sort((a,b)=>(a||"ת").localeCompare(b||"ת","he")).forEach(sq=>grp(sq?"כיתה "+sq:"ללא כיתה",S.filter(s=>(s.squad||"")===sq)));
     [...new Set(S.map(s=>s.pakal).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he")).forEach(p=>grp('פק"ל '+p,S.filter(s=>s.pakal===p)));
     $("glPickN").textContent="נבחרו "+S.filter(s=>glSel.has(s.id)).length+" מתוך "+S.length+" חיילים";
     const ul=$("glPickL");ul.textContent="";
     S.forEach(s=>{const li=el("li");const lb=el("label","glpi");const cb=el("input");cb.type="checkbox";cb.checked=glSel.has(s.id);
       cb.onchange=()=>{cb.checked?glSel.add(s.id):glSel.delete(s.id);glPickDraw();};
-      lb.append(cb,el("span",null,s.name),el("span","mini",[s.squad?"כיתה "+s.squad:"",s.pakal||""].filter(Boolean).join(" · ")));li.append(lb);ul.append(li);});
+      lb.append(cb,el("span",null,s.name),el("span","mini",[sqName(s),s.pakal||""].filter(Boolean).join(" · ")));li.append(lb);ul.append(li);});
   }
   $("glForSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{glSel=b.dataset.v==="some"?(glSel||new Set()):null;glPickDraw();});
   const glFormOpen=g=>{glEditId=g?g.id:null;glSel=g&&Array.isArray(g.for)&&g.for.length?new Set(g.for):null;glPickDraw();$("glForm").hidden=false;$("glNew").hidden=true;$("glFormT").textContent=g?"עריכת הישג נדרש":"הישג נדרש חדש";
