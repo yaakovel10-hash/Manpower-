@@ -7086,7 +7086,7 @@ const top=el("div","top");
     if(document.visibilityState==="visible"){toast("🔔 "+title+(body?" · "+body.split("\n")[0]:""));haptic(true);return;}
     if(pushOn&&tag!=="fb")return;// the server's push covers it
     if(!pnSupported()||Notification.permission!=="granted")return;
-    navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"mp-"+tag,renotify:true,icon:"icon-192.png",badge:"icon-192.png",lang:"he",dir:"rtl",data:{hash:hash||""}})).catch(e=>console.warn("pn",e));
+    navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"mp-"+tag,renotify:true,icon:"icon-192.png",badge:"badge-96.png",lang:"he",dir:"rtl",data:{hash:hash||""}})).catch(e=>console.warn("pn",e));
   }
   if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="nav")location.hash=e.data.hash||"";});
   async function pnTurnOn(){
@@ -7125,7 +7125,7 @@ const top=el("div","top");
     const row=el("div","row2");row.append(yes,no);w.append(row);b.append(w);
   }
   // the test always goes to the phone's notification area, so you see what it looks like
-  function pnTest(){navigator.serviceWorker.ready.then(reg=>reg.showNotification("ההתראות פועלות ✓",{body:"ככה ייראו ההתראות מהאפליקציה",tag:"mp-test",icon:"icon-192.png",lang:"he",dir:"rtl",data:{hash:""}})).catch(()=>toast("ההתראות פועלות ✓"));}
+  function pnTest(){navigator.serviceWorker.ready.then(reg=>reg.showNotification("ההתראות פועלות ✓",{body:"ככה ייראו ההתראות מהאפליקציה",tag:"mp-test",icon:"icon-192.png",badge:"badge-96.png",lang:"he",dir:"rtl",data:{hash:""}})).catch(()=>toast("ההתראות פועלות ✓"));}
   function pnSettings(b){
     const c=pnCfg();
     shSec(b,"התראות בטלפון");
@@ -7147,7 +7147,7 @@ const top=el("div","top");
     const nm={};await Promise.all(ids.map(async id=>{const m=allMembers.find(z=>z.id===id);if(m&&m.name){nm[id]=m.name;return;}
       try{const d=await fs.doc("members/"+id).get();nm[id]=(d.exists&&d.data().name)||"";}catch(_){nm[id]="";}}));
     ids.sort((a,c)=>(a===uid?-1:c===uid?1:(nm[a]||"ת").localeCompare(nm[c]||"ת","he")));
-    st.textContent=ids.length>1?"מי שמופיע כאן פתח את האפליקציה עם התראות מופעלות. לחיצה שולחת לו התראת בדיקה.":"עוד אין מפקדים עם טלפון רשום. כל מפקד צריך לפתוח את האפליקציה אחרי העדכון ולהפעיל התראות.";
+    st.textContent=ids.length>1?"לחיצה על שם שולחת לו התראת בדיקה.":"חוץ ממך, עוד אין מפקדים עם טלפון רשום. כל מפקד צריך לפתוח את האפליקציה אחרי העדכון ולהפעיל התראות.";
     const DV={ios:"אייפון",android:"אנדרואיד",desktop:"מחשב"};
     ids.forEach(id=>{const L=by[id]||[];
       const x=el("button","rsact");x.type="button";x.style.marginTop="8px";

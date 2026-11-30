@@ -1,11 +1,12 @@
 // מעקב כוח אדם – שמירת האפליקציה בטלפון כדי שתיפתח מיד, גם בלי אינטרנט.
 // הנתונים עצמם (חיילים, אמל"ח וכו') נשמרים על ידי Firebase, לא כאן.
-const CACHE = "manpower-v6";
+const CACHE = "manpower-v7";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
+  "./badge-96.png",
   "./icon-512.png",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
@@ -76,7 +77,7 @@ self.addEventListener("push", e => {
   const m = d.data || {}, n = d.notification || {};
   const title = m.title || n.title || "מעקב כוח אדם", body = m.body || n.body || "";
   e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push"), renotify: true,
-    icon: "icon-192.png", badge: "icon-192.png", lang: "he", dir: "rtl", data: { hash: m.hash || "" } }));
+    icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", data: { hash: m.hash || "" } }));
 });
 
 // tapping a notification opens the app on the right screen
