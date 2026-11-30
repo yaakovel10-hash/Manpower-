@@ -5473,6 +5473,8 @@ const top=el("div","top");
 
   /* ---------- ת"ש: address, parents, emergency contact and notes for every soldier, the same details as "יותר פרטים" ---------- */
   let tsFilter="",tsOpen=null,tsEdit=null;
+  // leaving the screen closes the open soldier, so coming back shows the list closed
+  addEventListener("hashchange",()=>{if(location.hash!=="#tash"){tsOpen=null;tsEdit=null;}});
   const tsHas=s=>{const P=s.parents||[],e=s.emerg||{};return {addr:!!(s.address||"").trim(),par:P.some(p=>p&&(p.phone||"").trim()),em:!!(e.phone||"").trim(),note:!!(s.tash||"").trim()};};
   const TS_F=[["","הכול",()=>true],["note",'יש ת"ש',h=>h.note],["par","בלי טלפון הורים",h=>!h.par],["em","בלי מספר חירום",h=>!h.em],["addr","בלי כתובת",h=>!h.addr]];
   function renderTash(){
