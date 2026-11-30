@@ -2636,7 +2636,7 @@ const top=el("div","top");
   const isCmdSoldier=s=>!!s.memberId||(!!s.role&&s.role!=="חייל")||isMe(s);
   function renderAttend(){
     if($("v-attend").hidden)return;
-    $("atDate").textContent=fmtToday();
+    $("atDate").textContent=fmtToday();try{locDraw();}catch(e){console.warn(e);}
     const sq=squadSelect($("atSquad"));
     const L=curList();document.body.classList.toggle("listmode",!!L);
     $("atHint").textContent=L?"מצב רשימה: לוחצים על השורה כדי להוסיף לרשימה או להוציא ממנה.":"מקריאים שם ולוחצים על השורה כשהחייל נמצא. לחיצה נוספת מבטלת.";
@@ -2851,11 +2851,42 @@ const top=el("div","top");
 
   /* ---------- schedule (unit events) & absences / duties ---------- */
   const EV_COLORS=["#2f9e5b","#2f7fc1","#c0392b","#d4a017","#8e44ad","#16a085","#e67e22","#6b7a8f"];
-  const AB_TYPES=["תורן מפלג","מטבח","גימלים","מסופח","שמירות בבסיס"];
-  const AB_DEF={"שמירות בבסיס":{allDay:true,days:1},"תורן מפלג":{allDay:true,days:1},"מטבח":{allDay:false,start:"06:00",end:"21:00",days:1},"גימלים":{allDay:true,days:2},"מסופח":{allDay:true,days:7}};
+  const AB_TYPES=["תורן מפלג","מטבח","גימלים","מסופח","שמירות בבסיס","נשאר בבסיס"];
+  const AB_DEF={"שמירות בבסיס":{allDay:true,days:1},"תורן מפלג":{allDay:true,days:1},"מטבח":{allDay:false,start:"06:00",end:"21:00",days:1},"גימלים":{allDay:true,days:2},"מסופח":{allDay:true,days:7},"נשאר בבסיס":{allDay:true,days:1}};
   const daysOf=(from,to)=>{const out=[];if(!from)return out;let d=parseKey(from);const e=parseKey(to&&to>=from?to:from);for(let i=0;d<=e&&i<120;i++){out.push(key(d));d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);}return out;};
   const onDay=(x,k)=>x.date&&x.date<=k&&(x.to||x.date)>=k;
   const unitEv=()=>visRO(events).filter(x=>x.kind==="unit");
+  /* ---------- where the platoon is (base, or e.g. אלפורן): soldiers who are present are "with the platoon" there;
+     those who stayed behind are marked with an absence such as "נשאר בבסיס" / "שמירות בבסיס" ---------- */
+  const isBase=p=>!p||/^ב?בסיס$/.test(String(p).trim());
+  const pathDepth=u=>LV.filter(k=>u&&u[k]).length;
+  function unitLoc(path){if(!path)return null;let best=null,bd=-1;
+    visRO(events).forEach(x=>{if(x.kind!=="loc"||!x.unit)return;const d=pathDepth(x.unit);if(d>bd&&LV.every(k=>!x.unit[k]||path[k]===x.unit[k])){best=x;bd=d;}});
+    return best&&!isBase(best.place)?best:null;}
+  const viewUnitId=()=>{const v=curView();if(v!=="*"&&unitById(v))return v;return memberOk()?me.unitId:"";};
+  const viewLoc=()=>{const u=unitById(viewUnitId());return u?unitLoc(u.path):null;};
+  // "בבסיס" or "באלפורן"
+  const hereWord=()=>{const l=viewLoc();return l?"ב"+String(l.place).trim().replace(/^ב(?=ה|[א-ת]{1,2}["״'])/,""):"בבסיס";};
+  function locDraw(){const b=$("atLoc");if(!b)return;const l=viewLoc(),u=unitById(viewUnitId());b.hidden=!u;if(!u)return;
+    b.textContent="";b.append(icon("pin"),el("span",null,l?"המחלקה "+hereWord()+(l.since?" מ-"+fmtG(l.since).slice(0,-5):""):"המחלקה בבסיס"),el("b",null,"שינוי מיקום"));
+    b.classList.toggle("away",!!l);}
+  function openLoc(){const u=unitById(viewUnitId());if(!u){toast("בחרו מסגרת");return;}const l=viewLoc();
+    const b=sheet("איפה המחלקה עכשיו?");
+    b.append(el("div","mini","כשהמחלקה לא בבסיס, מי שנמצא מוצג \""+"עם המחלקה"+"\" במקום החדש. מי שנשאר מאחור מסמנים לו היעדרות \"נשאר בבסיס\" (או שמירות/מטבח), והוא יוצג בבסיס."));
+    let recent=[];try{recent=JSON.parse(localStorage.getItem("mp-locs")||"[]");}catch(_){}
+    const inp=el("input");inp.placeholder="שם המקום, למשל: אלפורן";inp.maxLength=40;inp.value=l?l.place:"";
+    const lab=el("label","f","מקום");lab.append(inp);
+    const chips=el("div","locchips");[...new Set(["בסיס","שטח",...recent])].slice(0,8).forEach(p=>{const c=el("button","chipbtn",p);c.type="button";c.onclick=()=>{inp.value=p==="בסיס"?"":p;};chips.append(c);});
+    const sd=el("input");sd.type="date";sd.value=(l&&l.since)||todayKey();const ls=el("label","f","מתאריך");ls.append(sd);
+    const go=el("button","primary","שמירה");go.type="button";
+    const back=el("button","ghost","המחלקה חזרה לבסיס");back.type="button";back.hidden=!l;
+    const save=async place=>{place=String(place||"").trim().replace(/^ב(?=אלפורן)/,"");go.disabled=back.disabled=true;
+      const ok=await write("events/loc-"+u.id,{kind:"loc",unit:Object.assign({},u.path),place:isBase(place)?"":place,since:sd.value||todayKey(),at:Date.now(),by:uid,byName:(me&&me.name)||""});
+      go.disabled=back.disabled=false;if(!ok)return;
+      if(place&&!isBase(place)){recent=[place,...recent.filter(x=>x!==place)].slice(0,6);try{localStorage.setItem("mp-locs",JSON.stringify(recent));}catch(_){}}
+      closeSheet();toast(isBase(place)?"המחלקה בבסיס":"המחלקה ב"+place);};
+    go.onclick=()=>save(inp.value);back.onclick=()=>save("");
+    b.append(lab,chips,ls,go,back);setTimeout(()=>inp.focus(),250);}
   const absEv=()=>visRO(events).filter(x=>x.kind==="abs");
   function writeUnit(){const id=curView();if(id!=="*"&&unitById(id))return Object.assign({},unitById(id).path);if(memberOk())return Object.assign({},myUnit().path);const u=units.find(x=>x.open&&inScope(x.path));return u?Object.assign({},u.path):null;}
   const ltr=t=>"\u2066"+t+"\u2069",tr=(a,b)=>ltr(a+(b?"–"+b:"")),dr=(a,b)=>ltr(fmtG(a))+" – "+ltr(fmtG(b));
@@ -2943,6 +2974,7 @@ const top=el("div","top");
   $("spDate").oninput=()=>{spAuto=false;spPreview();};
   const resetSP=()=>{$("formSP").reset();$("spPre").textContent="";$("spHint").textContent="";$("spRepWrap").hidden=true;showErr("spErr","");$("formSP").hidden=true;$("openSP").hidden=false;$("openSE").hidden=false;};
   $("gcalBtn").onclick=()=>gcSync(true);
+  $("atLoc").onclick=()=>openLoc();
   $("gcalPull").onclick=()=>gcPull();
   $("openSP").onclick=()=>{resetSE();spAuto=true;$("formSP").hidden=false;$("openSP").hidden=true;$("openSE").hidden=true;$("spDate").value=scSel;spPreview();$("spText").focus();};
   $("cancelSP").onclick=resetSP;
@@ -5238,7 +5270,7 @@ const top=el("div","top");
       $("scTP").hidden=!pv;$("scTP").textContent=pv?pv.start+" "+pv.title:"";$("scTN").hidden=!nx;$("scTN").textContent=nx?nx.start+" "+nx.title:"";}
      $("cntSc").textContent=pos&&pos.cur>=0&&pos.label==="עכשיו"?"עכשיו: "+P[pos.cur].title:pos&&pos.label==="בקרוב"?"בקרוב: "+P[0].title:(ue?ue+" אירועים היום":"אין אירועים היום");$("cntAb").textContent=ab?ab+" היום":"אין היום";}
     {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),here=S.filter(s=>!awayInfo(s.id)),m=getMarks(rollKey("att"));
-     $("cntAt").textContent=here.length+" בבסיס"+(S.length-here.length?" · "+(S.length-here.length)+" בבית":"")+(m.size?" · ✓"+here.filter(s=>m.has(s.id)).length:"");
+     $("cntAt").textContent=here.length+" "+hereWord()+(S.length-here.length?" · "+(S.length-here.length)+(viewLoc()?" לא איתם":" בבית"):"")+(m.size?" · ✓"+here.filter(s=>m.has(s.id)).length:"");
      $("cntVf").textContent=vis(weapons).length+" פריטים";}
     try{alertsRefresh();}catch(e){console.warn(e);}
     try{renderWidgets();}catch(e){console.warn(e);}
@@ -5611,7 +5643,7 @@ const top=el("div","top");
     const S=vis(soldiers).filter(s=>!isCmdSoldier(s));
     {// soldiers: today's attendance started but not finished, soldiers with no squad
       const m=getMarks(rollKey("att"));
-      if(m.size){const un=S.filter(s=>!awayInfo(s.id)&&!m.has(s.id)).length;if(un)add("attend","warn",(un===1?"חייל אחד בבסיס עוד לא סומן":un+" חיילים בבסיס עוד לא סומנו")+" היום","הנוכחות התחילה ולא הושלמה",goHash("attend"));}
+      if(m.size){const un=S.filter(s=>!awayInfo(s.id)&&!m.has(s.id)).length;if(un)add("attend","warn",(un===1?"חייל אחד "+hereWord()+" עוד לא סומן":un+" חיילים "+hereWord()+" עוד לא סומנו")+" היום","הנוכחות התחילה ולא הושלמה",goHash("attend"));}
       dupPairs().forEach(([a,b])=>add("attend","warn","שני חיילים בשם "+cleanName(a.name),(a.num&&b.num?"מספר אישי "+a.num+" / "+b.num:"רק שם אחד בלי שם משפחה")+" · אותו אדם?",()=>openDup(a,b)));
       // soldiers without a squad: not worth an alert (asked to drop it)
     }
@@ -5822,6 +5854,7 @@ const top=el("div","top");
 
   /* ---------- line icons instead of emoji (one stroke style across the app) ---------- */
   const ICO={
+    pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
     cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     out:'<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
     doc:'<path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
@@ -6344,11 +6377,11 @@ const top=el("div","top");
     const inB=S.length-out,cats=[...by.entries()].sort((a,b)=>b[1]-a[1]);
     b.textContent="";b.hidden=false;
     const top=el("div","bt");const big=el("div","big",String(inB));big.append(el("small",null," / "+S.length));
-    top.append(big,el("div","bl","בבסיס עכשיו"),el("span","bgo","לבדיקת נוכחות ‹"));b.append(top);
+    top.append(big,el("div","bl",hereWord()+" עכשיו"),el("span","bgo","לבדיקת נוכחות ‹"));b.append(top);
     const st=el("div","stack");const seg=(n,c)=>{if(!n)return;const x=el("span");x.style.flex=String(n);x.style.background=c;st.append(x);};
     seg(inB,"var(--ok)");cats.forEach(([t,n],i)=>seg(n,AWAY_C[i%AWAY_C.length]));b.append(st);
     const lg=el("div","legend");const it=(c,t,n)=>{const x=el("span");const i=el("i");i.style.background=c;x.append(i,t+" ",el("b",null,String(n)));lg.append(x);};
-    it("var(--ok)","בבסיס",inB);cats.forEach(([t,n],i)=>it(AWAY_C[i%AWAY_C.length],t,n));b.append(lg);
+    it("var(--ok)",hereWord(),inB);cats.forEach(([t,n],i)=>it(AWAY_C[i%AWAY_C.length],t,n));b.append(lg);
   }
   function renderTodo(){
     const w=$("todo");if(!w)return;w.textContent="";
@@ -6423,10 +6456,11 @@ const top=el("div","top");
   const TD_C={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--danger)",info:"var(--info)",plum:"var(--plum)",teal:"var(--teal)",sand:"var(--sand)",steel:"var(--steel)",mute:"var(--line-2)"};
   function tdData(k){
     const t=todayKey(),pl=(n,one,many)=>n===1?one:n+" "+many;
-    if(k==="attend"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return {empty:"אין חיילים עדיין",lab:"בבסיס עכשיו"};
+    if(k==="attend"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s));if(!S.length)return {empty:"אין חיילים עדיין",lab:hereWord()+" עכשיו"};
       const by=new Map();let out=0;S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;out++;const g=a.tag||"בחוץ";by.set(g,(by.get(g)||0)+1);});
       const inB=S.length-out,m=getMarks(rollKey("att")),ck=S.filter(s=>!awayInfo(s.id)&&m.has(s.id)).length;
-      return {n:inB,of:S.length,lab:"בבסיס",segs:[[inB,"ok","בבסיס"]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
+      const hw=hereWord();
+      return {n:inB,of:S.length,lab:hw,segs:[[inB,"ok",hw]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
         note:m.size?"✓ "+ck+" סומנו בנוכחות":"הנוכחות היום עוד לא נבדקה"};}
     if(k==="verify"){const W=vis(weapons);if(!W.length)return {empty:'אין אמל"ח עדיין',lab:"פריטים"};
       const f=W.filter(w=>openFaults(w).length).length,un=W.filter(w=>!openFaults(w).length&&!w.owner&&!w.ownerMember).length;

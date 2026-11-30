@@ -1734,6 +1734,16 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 .frmck{display:flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer}
 .frmck input{width:18px;height:18px;margin:0}
 .rsbody textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;resize:vertical}
+/* where the platoon is */
+.locbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
+  border:1px solid var(--line-2);background:var(--surface);color:var(--fg);text-align:start;margin:6px 0 8px}
+.locbtn span{flex:1;min-width:0}.locbtn b{font-size:13px;color:var(--accent);flex:none}
+.locbtn .ico{width:19px;height:19px;color:var(--muted);flex:none}
+.locbtn.away{border-color:color-mix(in srgb,var(--info) 50%,var(--line));background:color-mix(in srgb,var(--info) 10%,var(--surface))}
+.locbtn.away .ico{color:var(--info)}
+html.glass .locbtn{background:linear-gradient(160deg,var(--g-pane),var(--g-pane-2));border-color:var(--g-edge);box-shadow:var(--g-lit),var(--g-sm-drop)}
+html.glass .locbtn.away{background:linear-gradient(160deg,color-mix(in srgb,var(--info) 22%,var(--g-pane)),color-mix(in srgb,var(--info) 10%,var(--g-pane-2)))}
+.locchips{display:flex;flex-wrap:wrap;gap:6px}
 /* Google Calendar sync (לו"ז) */
 .gcal{margin:8px 0 12px}
 .gcalbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
@@ -2632,6 +2642,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
     <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1>חיילים</h1><span class="count" id="atCount"></span><button class="pencil" type="button" id="atGear" aria-label="הגדרות: הוספת חייל וייבוא מ-PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="rollhead">
       <div class="rolldate" id="atDate"></div>
+      <button class="locbtn" type="button" id="atLoc" hidden></button>
       <div class="wfilter"><select id="atSquad" aria-label="כיתה"></select><button class="ghost sm" type="button" id="atReset">איפוס</button></div>
       <div class="progress"><span id="atBar"></span></div>
       <p class="mini" id="atHint">מקריאים שם ולוחצים על השורה כשהחייל נמצא. לחיצה נוספת מבטלת.</p>
@@ -2969,6 +2980,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=87040cb805"></script>
+<script src="app.js?v=d37076f763"></script>
 </body>
 </html>
