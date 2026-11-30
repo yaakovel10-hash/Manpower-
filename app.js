@@ -2679,6 +2679,7 @@ const top=el("div","top");
       info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s)].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
+    $("atSolH").hidden=!cHere.length||!here.length;
     const ul=$("atList");ul.textContent="";
     here.forEach(s=>ul.append(rollRow(s.id,marks,mk,onCh,inner=>{
       const info=el("div","info");info.append(nameWithNote(s));
