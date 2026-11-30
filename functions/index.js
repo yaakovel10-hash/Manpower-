@@ -22,8 +22,8 @@ async function send(kind, title, body, hash, unit, skipUid, opt = {}) {
   const out = [];
   snap.forEach(d => {
     const x = d.data();
-    if (!x.on || !x.token) return;
-    if (x.t && x.t[kind] === false) return;
+    if (!x.token) return;
+    if (!opt.force && (!x.on || (x.t && x.t[kind] === false))) return;
     if (skipUid && x.uid === skipUid) return;
     if (!opt.onlyUid) {
       if (!inScope(unit, x.unit, x.depth || 0)) return;
@@ -33,16 +33,20 @@ async function send(kind, title, body, hash, unit, skipUid, opt = {}) {
       data: { title: String(title), body: String(body || "").slice(0, 300), hash: hash || "", tag: kind },
       webpush: { headers: { Urgency: "high", TTL: "86400" } } } });
   });
-  if (!out.length) return;
+  const tot = { n: out.length, ok: 0, fail: 0, err: "" };
+  if (!out.length) return tot;
   for (let i = 0; i < out.length; i += 500) {
     const part = out.slice(i, i + 500);
     const res = await admin.messaging().sendEach(part.map(x => x.msg));
+    tot.ok += res.successCount; tot.fail += res.failureCount;
+    res.responses.forEach(r => { if (!r.success && r.error && !tot.err) tot.err = r.error.code || r.error.message || ""; });
     // phones that uninstalled / turned notifications off: forget them
     await Promise.all(res.responses.map((r, j) => {
       const c = (!r.success && r.error && r.error.code) || "";
       return /not-registered|invalid-registration-token|invalid-argument/.test(c) ? part[j].ref.delete().catch(() => null) : null;
     }));
   }
+  return tot;
 }
 
 // a new בקש"צ waiting for approval → commanders who can approve (platoon and up)
@@ -89,4 +93,13 @@ exports.pushSelfInfo = functions.firestore.document("selfInfo/{id}").onCreate(as
     return send("gl", "פער חדש דרך הקישור", join(d.name, txt), "gaps", d.unit, null);
   }
   return send("si", "חייל מילא פרטים אישיים בקישור", join(d.name, d.pid ? "מ.א " + d.pid : ""), "soldiers", d.unit, null);
+});
+
+// test from the app (admin only, see the rules): a real push to one commander's phones, the result is written back
+exports.pushTest = functions.firestore.document("pushTests/{id}").onCreate(async snap => {
+  const d = snap.data();
+  let r = { n: 0, ok: 0, fail: 0, err: "" };
+  try { r = await send("test", "🔔 התראת בדיקה", "אם רואים את זה, ההתראות מהשרת עובדות בטלפון הזה", "", null, null, { onlyUid: d.to, force: true }); }
+  catch (e) { r.err = String(e && (e.code || e.message) || e); }
+  await snap.ref.update({ done: true, n: r.n, ok: r.ok, fail: r.fail, err: r.err || "" });
 });

@@ -7131,7 +7131,36 @@ const top=el("div","top");
       if(v&&!(await pnTurnOn())){openGear("home");return;}c.on=v;pnSave(c);if(v)pnTest();openGear("home");});
     const live=c.on&&perm==="granted";
     if(live)PN_T.forEach(([k,n,,adm])=>{if(adm&&!isAdmin)return;shTog(b,n,"",c.t[k],v=>{c.t[k]=v;pnSave(c);});});
-    if(live)b.append(el("div","mini","אם האפליקציה סגורה לגמרי, ההתראות לא יגיעו. מה שהצטבר יופיע בפעמון בפתיחה הבאה."));
+    if(live&&!pushOn)b.append(el("div","mini","אם האפליקציה סגורה לגמרי, ההתראות לא יגיעו. מה שהצטבר יופיע בפעמון בפתיחה הבאה."));
+    if(isAdmin&&!previewing()){const x=el("button","rsact","🔔 שליחת התראת בדיקה מהשרת");x.type="button";x.onclick=openPushTest;b.append(x);
+      b.append(el("div","mini","רק לך: בוחרים מפקד (או את עצמך), והשרת שולח לטלפון שלו התראה, גם כשהאפליקציה סגורה."));}
+  }
+  /* admin only: send a real server push to one commander's phones, to see that it arrives */
+  async function openPushTest(){
+    const b=sheet("התראת בדיקה");const st=el("div","mini","טוען את הטלפונים הרשומים…");b.append(st);
+    let snap;try{snap=await fs.collection("pushTokens").get();}catch(e){console.warn(e);st.textContent=e&&e.code==="permission-denied"?"אין הרשאה לקרוא את רשימת הטלפונים. צריך להוסיף כלל ב-Firestore Rules (ראו בהודעה מ-Claude).":"לא הצלחתי לטעון. בדקו חיבור ונסו שוב.";return;}
+    const by={};snap.forEach(d=>{const x=d.data();if(!x.uid)return;(by[x.uid]=by[x.uid]||[]).push(x);});
+    const ids=Object.keys(by);if(!by[uid])ids.push(uid);
+    const nm={};await Promise.all(ids.map(async id=>{const m=allMembers.find(z=>z.id===id);if(m&&m.name){nm[id]=m.name;return;}
+      try{const d=await fs.doc("members/"+id).get();nm[id]=(d.exists&&d.data().name)||"";}catch(_){nm[id]="";}}));
+    ids.sort((a,c)=>(a===uid?-1:c===uid?1:(nm[a]||"ת").localeCompare(nm[c]||"ת","he")));
+    st.textContent=ids.length>1?"מי שמופיע כאן פתח את האפליקציה עם התראות מופעלות. לחיצה שולחת לו התראת בדיקה.":"עוד אין מפקדים עם טלפון רשום. כל מפקד צריך לפתוח את האפליקציה אחרי העדכון ולהפעיל התראות.";
+    const DV={ios:"אייפון",android:"אנדרואיד",desktop:"מחשב"};
+    ids.forEach(id=>{const L=by[id]||[];
+      const x=el("button","rsact");x.type="button";x.style.marginTop="8px";
+      x.append(el("span",null,id===uid?"אני"+(nm[id]?" ("+nm[id]+")":""):(nm[id]||"מפקד בלי שם")));
+      const last=Math.max(0,...L.map(t=>t.at||0));
+      const sub=!L.length?"הטלפון שלך עוד לא רשום להתראות מהשרת":L.map(t=>DV[t.dev]||"טלפון").join(", ")+" · נראה "+ago(last)+(L.every(t=>!t.on)?" · כיבה התראות":"");
+      const sm=el("div","mini",sub);sm.style.fontWeight="400";x.append(sm);
+      if(!L.length)x.disabled=true;
+      x.onclick=async()=>{x.disabled=true;sm.textContent="שולח…";
+        try{const ref=await fs.collection("pushTests").add({to:id,by:uid,at:Date.now()});
+          let un=null;const tm=setTimeout(()=>{if(un)un();sm.textContent="השרת לא ענה תוך 20 שניות. יכול להיות שהפונקציה pushTest עוד לא הועלתה.";x.disabled=false;},20000);
+          un=ref.onSnapshot(d=>{const r=d.data()||{};if(!r.done)return;clearTimeout(tm);un();x.disabled=false;
+            sm.textContent=r.ok?"✓ נשלח ל-"+(r.ok===1?"טלפון אחד":r.ok+" טלפונים")+(r.fail?" · "+r.fail+" נכשלו (כנראה הסירו את האפליקציה)":"")+". אם לא קפצה התראה, בדקו שההתראות מותרות בהגדרות הטלפון."
+              :r.n?"✗ השליחה נכשלה: "+(r.err||"שגיאה לא ידועה"):"✗ אין טלפון רשום";},e=>{console.warn(e);});
+        }catch(e){console.warn(e);x.disabled=false;sm.textContent=e&&e.code==="permission-denied"?"השליחה נחסמה. צריך להוסיף את הכלל של pushTests ב-Firestore Rules.":"השליחה לא הצליחה. נסו שוב.";}};
+      b.append(x);});
   }
 
 
