@@ -236,7 +236,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       el_.hidden=hide;});
     try{tabsUpdate();}catch(_){}
     if(ids.includes("v-home"))try{renderTileData();}catch(_){}
-    $("bootStatus").hidden=true;}
+    $("bootStatus").hidden=true;
+    // the app has something to show: the opening can lift away (not while still on "טוען…")
+    if(!ids.includes("v-config")&&window.introDone)try{window.introDone();}catch(_){}}
   function route(){
     if(!ready)return;
     if(!authUser){
@@ -6805,6 +6807,7 @@ const top=el("div","top");
     const R=tabsEl.getBoundingClientRect(),r=a.getBoundingClientRect();if(!r.width)return;
     // as wide as the cell, or as the label when the label is wider (large fonts), centred on the tab
     const tl=a.querySelector(".tl"),lw=tl?Math.max(tl.scrollWidth,tl.getBoundingClientRect().width):0,w=Math.max(r.width-6,lw+16),x=r.left-R.left+(r.width-w)/2;
+    if(tabsIndX==null){tabsInd.style.transition="none";requestAnimationFrame(()=>requestAnimationFrame(()=>{tabsInd.style.transition="";}));}
     tabsInd.style.width=w+"px";tabsInd.style.opacity="1";
     const from=tabsIndX,to="translateX("+x+"px)";tabsInd.style.transform=to;
     if(from!=null&&Math.abs(from-x)>1&&tabsInd.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
