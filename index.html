@@ -1734,6 +1734,14 @@ body:not(.hc) #homeTiles>.tile .tdg.tdrun{display:flex;flex-direction:column;fle
 .frmck{display:flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer}
 .frmck input{width:18px;height:18px;margin:0}
 .rsbody textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;resize:vertical}
+/* "עוד": the sheet opens above the real bar, which stays and takes the dragged rubrics */
+body.moreopen .tabbar{z-index:96}
+body.moreopen .rscard{margin-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px));max-height:calc(88vh - var(--tabh));border-radius:22px}
+html.glass body.moreopen .rscard{margin-bottom:calc(var(--tabh) + 18px + env(safe-area-inset-bottom,0px));border-radius:28px;border-bottom:1px solid var(--g-edge);margin-inline:10px;width:calc(100% - 20px)}
+.tabbar .tslot{opacity:.75}
+.tabbar .tplus{display:grid;place-items:center;width:30px;height:26px;border:1.5px dashed currentColor;border-radius:9px;font-weight:700;font-size:16px;line-height:1}
+.tabbar.dropping [data-i]{outline:1.5px dashed color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-3px;border-radius:16px}
+.tabbar.dropping [data-i].over{outline-style:solid;background:color-mix(in srgb,var(--accent) 22%,transparent);transform:scale(1.08);transition:transform .12s}
 /* where the platoon is */
 .locbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border-radius:14px;padding:8px 12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;
   border:1px solid var(--line-2);background:var(--surface);color:var(--fg);text-align:start;margin:6px 0 8px}
@@ -2980,6 +2988,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=1"></script>
-<script src="app.js?v=4c99d92ce3"></script>
+<script src="app.js?v=fc82055047"></script>
 </body>
 </html>

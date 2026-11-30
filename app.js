@@ -5773,6 +5773,7 @@ const top=el("div","top");
     document.addEventListener("touchend",end);document.addEventListener("touchcancel",end);})();
   function closeSheet(){
     const o=$("rsheet");if(!o||o.hidden)return;
+    if(document.body.classList.contains("moreopen")){document.body.classList.remove("moreopen");tabsSig="";setTimeout(()=>{try{tabsUpdate();}catch(_){}},0);}
     if(shObs){shObs.disconnect();shObs=null;}
     shMoved.forEach(({n,ph})=>{n.hidden=true;ph.replaceWith(n);});shMoved=[];
     o.hidden=true;document.body.classList.remove("sheeton");
@@ -6661,7 +6662,9 @@ const top=el("div","top");
   }
   const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   function openMore(){
-    const b=sheet("כל הרובריקות");navPicker(b,"more");
+    const b=sheet("כל הרובריקות");document.body.classList.add("moreopen");tabsSig="";tabsUpdate();
+    b.append(el("div","rsnote","לחיצה ארוכה על רובריקה וגרירה אל הסרגל למטה מחליפה את מה שיש שם."));
+    navPicker(b,"more");
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
     lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך",()=>window.open("guide.html","_blank"));
@@ -6679,7 +6682,7 @@ const top=el("div","top");
       svgOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k),sv=t&&t.querySelector("svg");return sv?sv.outerHTML:"";};
     let sel=null;
     const zw=el("div","navzone"),zone=el("div","nzrow"),lab=el("div","nzlab");
-    zw.append(lab,zone);host.append(zw);
+    zw.append(lab,zone);if(set)host.append(zw);
     const changed=()=>{drawZone();if(onChange)onChange();};
     const drawZone=()=>{zone.textContent="";const L=navList();
       lab.textContent=set?(sel!=null?"עכשיו בוחרים רובריקה למשבצת "+(sel+1)+" ↓":"לוחצים על משבצת ואז על רובריקה, או לחיצה ארוכה על רובריקה וגרירה לכאן"):"הסרגל שלך · לחיצה ארוכה על רובריקה וגרירה לכאן";
@@ -6709,17 +6712,19 @@ const top=el("div","top");
   // long press lifts a rubric; drag it onto a slot of the bar
   function moreDrag(a,k,zone,redraw){
     let tm=null,sx=0,sy=0,drag=false,ghost=null,over=null;
-    const clean=()=>{clearTimeout(tm);tm=null;drag=false;if(ghost){ghost.remove();ghost=null;}if(over)over.classList.remove("over");over=null;a.classList.remove("lifting");zone.classList.remove("dropping");document.body.classList.remove("nzdragging");};
+    const clean=()=>{clearTimeout(tm);tm=null;drag=false;if(ghost){ghost.remove();ghost=null;}if(over)over.classList.remove("over");over=null;a.classList.remove("lifting");zone.classList.remove("dropping");document.body.classList.remove("nzdragging");if(tabsEl)tabsEl.classList.remove("dropping");};
     const move=(x,y)=>{
       if(!drag){if(tm&&Math.hypot(x-sx,y-sy)>9){clearTimeout(tm);tm=null;}return;}
       ghost.style.transform="translate("+(x-38)+"px,"+(y-44)+"px)";
-      const t=document.elementFromPoint(x,y),s=t&&t.closest(".nzs[data-i]");
+      const t=document.elementFromPoint(x,y);let s=t&&t.closest(".nzs[data-i],.tabbar [data-i]");
+      // anywhere else on the bar: the first empty slot, if there is one
+      if(!s&&t&&t.closest(".tabbar")){const L=navList();if(L.length<NAV_MAX)s=document.querySelector('.tabbar [data-i="'+L.length+'"]');}
       if(over!==s){if(over)over.classList.remove("over");over=s;if(s)s.classList.add("over");}};
     const start=(x,y)=>{sx=x;sy=y;clearTimeout(tm);
-      tm=setTimeout(()=>{tm=null;drag=true;a.classList.add("lifting");zone.classList.add("dropping");document.body.classList.add("nzdragging");
+      tm=setTimeout(()=>{tm=null;drag=true;a.classList.add("lifting");zone.classList.add("dropping");document.body.classList.add("nzdragging");if(!zone.isConnected&&tabsEl)tabsEl.classList.add("dropping");
         try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}
         ghost=el("div","moreghost");ghost.innerHTML=a.querySelector(".moreic").innerHTML;ghost.append(el("span",null,a.querySelector(".moret").textContent));document.body.append(ghost);
-        zone.scrollIntoView({block:"nearest",behavior:"smooth"});move(x,y);},420);};
+        if(zone.isConnected)zone.scrollIntoView({block:"nearest",behavior:"smooth"});move(x,y);},420);};
     const end=()=>{
       if(drag){a.__sup=true;setTimeout(()=>{a.__sup=false;},450);
         if(over){navPlace(k,+over.dataset.i);redraw();toast("✓ "+(a.querySelector(".moret")||{}).textContent+" בסרגל");}}
@@ -6741,21 +6746,23 @@ const top=el("div","top");
     const on=!!(ready&&authUser&&me&&!authScr);tabsEl.hidden=!on;document.body.classList.toggle("notabs",!on);if(!on)return;
     const T=navTiles(),L=navList();
     const h=location.hash.replace("#","");
-    {const sig=L.join(",")+"|"+h+"|"+T.map(t=>{const k=t.getAttribute("href").slice(1);return k+":"+(TILE_RUB[k]?alertN(TILE_RUB[k]):0);}).join(",");if(sig===tabsSig&&tabsEl.firstChild)return;tabsSig=sig;}
+    const mo=document.body.classList.contains("moreopen");
+    {const sig=(mo?"M":"")+L.join(",")+"|"+h+"|"+T.map(t=>{const k=t.getAttribute("href").slice(1);return k+":"+(TILE_RUB[k]?alertN(TILE_RUB[k]):0);}).join(",");if(sig===tabsSig&&tabsEl.firstChild)return;tabsSig=sig;}
     const inner=el("div","tin");
     const tab=(href,svg,label,rub,act)=>{const a=el("a",act?"on":"");a.href=href;
       const ic=el("span");svgSet(ic,svg);a.append(ic.firstChild||ic,el("span","tl",label));
       const n=rub?alertN(rub):0;if(n){a.append(el("span","tb",n>99?"99+":String(n)));}
       if(act)a.setAttribute("aria-current","page");return a;};
     inner.append(tab("#",HOME_SVG,"ראשי","",!h));
-    let anyAct=!h;
-    L.forEach(k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg"),lab=(t.querySelector(".t")||{}).textContent||"";
+    let anyAct=!h||mo;if(mo)inner.firstChild.classList.remove("on");
+    L.forEach((k,i)=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg"),lab=(t.querySelector(".t")||{}).textContent||"";
       const act=!!h&&(h===k||h.startsWith(k+"-")||(k==="attend"&&/^(soldier-|soldiers)/.test(h))||(k==="verify"&&/^(weapons|zreport|alerts)/.test(h)));
-      if(act)anyAct=true;inner.append(tab("#"+k,sv?sv.outerHTML:"",lab,TILE_RUB[k],act));});
+      if(act)anyAct=true;const a=tab("#"+k,sv?sv.outerHTML:"",lab,TILE_RUB[k],act&&!mo);a.dataset.i=String(i);inner.append(a);});
+    if(mo)for(let i=L.length;i<NAV_MAX;i++){const a=el("a","tslot");a.dataset.i=String(i);a.append(el("span","tplus","+"),el("span","tl","ריק"));inner.append(a);}
     // "עוד": everything else, one tap away
     {const rest=T.map(t=>t.getAttribute("href").slice(1)).filter(k=>!L.includes(k)),n=rest.reduce((a,k)=>a+(TILE_RUB[k]?alertN(TILE_RUB[k]):0),0);
-      const m=tab("#more",MORE_SVG,"עוד","",!anyAct&&!!h);m.removeAttribute("href");m.setAttribute("role","button");m.setAttribute("aria-haspopup","dialog");
-      if(n)m.append(el("span","tb dot",""));m.onclick=e=>{e.preventDefault();openMore();};inner.append(m);}
+      const m=tab("#more",MORE_SVG,"עוד","",mo||(!anyAct&&!!h));m.removeAttribute("href");m.setAttribute("role","button");m.setAttribute("aria-haspopup","dialog");
+      if(n)m.append(el("span","tb dot",""));m.onclick=e=>{e.preventDefault();if(mo)closeSheet();else openMore();};inner.append(m);}
     [...tabsEl.children].forEach(n=>{if(n!==tabsInd)n.remove();});tabsEl.append(inner);
     tabsSlide();
   }
@@ -6776,6 +6783,7 @@ const top=el("div","top");
         {duration:Math.min(620,380+d*.6),easing:"cubic-bezier(.3,.7,.25,1)"});}
     tabsIndX=x;}
   addEventListener("resize",()=>{try{tabsIndX=null;tabsSlide();}catch(_){}});
+  document.addEventListener("click",e=>{if(!document.body.classList.contains("moreopen"))return;const a=e.target.closest&&e.target.closest(".tabbar a[href]");if(a)closeSheet();},true);
   // tap: start gliding right away, before the screen changes
   document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".tabbar .tin a[href]");if(!a||!tabsEl)return;
     tabsEl.querySelectorAll(".tin a.on").forEach(z=>z.classList.remove("on"));a.classList.add("on");tabsSlide();},true);
