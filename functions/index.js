@@ -1,0 +1,92 @@
+/* התראות Push: כשנכנס משהו חדש למסד הנתונים, נשלחת התראה לטלפונים של המפקדים שהוא שייך למסגרת שלהם.
+   זה עובד גם כשהאפליקציה סגורה (גם באייפון). כל טלפון שהפעיל התראות שומר את עצמו ב-pushTokens. */
+const functions = require("firebase-functions/v1");
+const admin = require("firebase-admin");
+admin.initializeApp();
+const db = admin.firestore();
+const LV = ["b", "g", "p", "m", "k"];
+
+// is a document of unit U inside the commander's unit (path + depth)?
+const inScope = (U, tokUnit, depth) => !!U && !!tokUnit && depth > 0 && LV.slice(0, depth).every(k => (U[k] || "") === (tokUnit[k] || ""));
+const fmt = k => { if (!k) return ""; const [, m, d] = String(k).split("-"); return Number(d) + "." + Number(m); };
+const range = r => { const a = r.from || r.date || "", b = r.to || ""; return a ? fmt(a) + (b && b !== a ? "–" + fmt(b) : "") : ""; };
+async function nameOf(d) {
+  if (d.soldierId) { try { const s = await db.doc("soldiers/" + d.soldierId).get(); if (s.exists && s.data().name) return s.data().name; } catch (_) {} }
+  return d.sname || d.ownerName || d.name || "";
+}
+const join = (...a) => a.filter(Boolean).join(" · ");
+
+// kind = the notification type (each commander can turn types off in the app); unit = whose it is; skipUid = who did it
+async function send(kind, title, body, hash, unit, skipUid, opt = {}) {
+  const snap = opt.onlyUid ? await db.collection("pushTokens").where("uid", "==", opt.onlyUid).get() : await db.collection("pushTokens").get();
+  const out = [];
+  snap.forEach(d => {
+    const x = d.data();
+    if (!x.on || !x.token) return;
+    if (x.t && x.t[kind] === false) return;
+    if (skipUid && x.uid === skipUid) return;
+    if (!opt.onlyUid) {
+      if (!inScope(unit, x.unit, x.depth || 0)) return;
+      if (opt.maxDepth && (x.depth || 0) > opt.maxDepth) return;
+    }
+    out.push({ ref: d.ref, msg: { token: x.token,
+      data: { title: String(title), body: String(body || "").slice(0, 300), hash: hash || "", tag: kind },
+      webpush: { headers: { Urgency: "high", TTL: "86400" } } } });
+  });
+  if (!out.length) return;
+  for (let i = 0; i < out.length; i += 500) {
+    const part = out.slice(i, i + 500);
+    const res = await admin.messaging().sendEach(part.map(x => x.msg));
+    // phones that uninstalled / turned notifications off: forget them
+    await Promise.all(res.responses.map((r, j) => {
+      const c = (!r.success && r.error && r.error.code) || "";
+      return /not-registered|invalid-registration-token|invalid-argument/.test(c) ? part[j].ref.delete().catch(() => null) : null;
+    }));
+  }
+}
+
+// a new בקש"צ waiting for approval → commanders who can approve (platoon and up)
+exports.pushRequestNew = functions.firestore.document("requests/{id}").onCreate(async snap => {
+  const d = snap.data();
+  if (d.status !== "pending") return;
+  await send("rq", 'בקש"צ חדש ממתין לאישור', join(await nameOf(d), range(d), d.reason), "reqs", d.unit, d.addedBy, { maxDepth: 4 });
+});
+// approved / rejected → the one who submitted it
+exports.pushRequestDecided = functions.firestore.document("requests/{id}").onUpdate(async ch => {
+  const a = ch.before.data(), d = ch.after.data();
+  if (a.status === d.status || d.status === "pending" || !d.addedBy || d.addedBy === "link" || d.addedBy === d.decidedBy) return;
+  await send("mine", d.status === "approved" ? '✅ הבקש"צ אושר' : '❌ הבקש"צ נדחה', join(await nameOf(d), range(d)), "reqs", d.unit, null, { onlyUid: d.addedBy });
+});
+
+exports.pushEventNew = functions.firestore.document("events/{id}").onCreate(async snap => {
+  const d = snap.data();
+  if (d.kind === "med" && d.status === "pending") return send("md", "פנייה רפואית חדשה", join(await nameOf(d), d.reason || d.title), "med", d.unit, d.addedBy, { maxDepth: 4 });
+  if (d.kind === "task" && d.pri === 1) return send("tk", "משימה דחופה חדשה", join(d.title, d.who ? "באחריות " + d.who : ""), "tasks", d.unit, d.addedBy);
+  if (d.kind === "wear") return send("wr", "דיווח בלאי חדש", join(await nameOf(d), d.item) + (d.via === "link" ? " (מהקישור)" : ""), "wear", d.unit, d.addedBy);
+});
+
+const newFaults = (a, d, uid) => { const was = new Set((a.faults || []).map(f => f.id)); return (d.faults || []).filter(f => !f.fixed && !was.has(f.id)); };
+const VK = { nmr: 'נמ"ר', tank: "טנק", veh: "רכב" };
+exports.pushVehicleFault = functions.firestore.document("events/{id}").onUpdate(async ch => {
+  const a = ch.before.data(), d = ch.after.data();
+  if (!VK[d.kind]) return;
+  const nw = newFaults(a, d);
+  if (!nw.length) return;
+  await send("vf", 'תקלה חדשה בכלי (נמ"ר, טנק, רכב)', VK[d.kind] + " " + (d.num || "") + ": " + nw.map(f => f.desc).join(" · "), "", d.unit, nw[0].by);
+});
+exports.pushWeaponFault = functions.firestore.document("weapons/{id}").onUpdate(async ch => {
+  const a = ch.before.data(), d = ch.after.data();
+  const nw = newFaults(a, d);
+  if (!nw.length) return;
+  await send("wp", 'תקלה חדשה באמל"ח', join(d.type, d.num) + ": " + nw.map(f => f.desc).join(" · "), "weapons", d.unit, nw[0].by);
+});
+
+// soldiers through the links: personal details, or a פער from a report form
+exports.pushSelfInfo = functions.firestore.document("selfInfo/{id}").onCreate(async snap => {
+  const d = snap.data();
+  if (d.kind === "form") {
+    const txt = [d.form || "", [(d.ans || []).join(", "), d.note || ""].filter(Boolean).join(" – ")].filter(Boolean).join(": ");
+    return send("gl", "פער חדש דרך הקישור", join(d.name, txt), "gaps", d.unit, null);
+  }
+  return send("si", "חייל מילא פרטים אישיים בקישור", join(d.name, d.pid ? "מ.א " + d.pid : ""), "soldiers", d.unit, null);
+});

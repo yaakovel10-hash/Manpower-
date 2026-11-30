@@ -69,6 +69,16 @@ function checkForUpdate() {
 
 self.addEventListener("message", e => { if (e.data && e.data.type === "check") e.waitUntil(checkForUpdate()); });
 
+// a push from the server (works when the app is closed, iPhone included): show it
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { data: { body: e.data.text() } }; } catch (__) {} }
+  const m = d.data || {}, n = d.notification || {};
+  const title = m.title || n.title || "מעקב כוח אדם", body = m.body || n.body || "";
+  e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push"), renotify: true,
+    icon: "icon-192.png", badge: "icon-192.png", lang: "he", dir: "rtl", data: { hash: m.hash || "" } }));
+});
+
 // tapping a notification opens the app on the right screen
 self.addEventListener("notificationclick", e => {
   e.notification.close();

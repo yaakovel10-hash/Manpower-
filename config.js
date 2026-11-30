@@ -11,4 +11,6 @@ const FIREBASE_CONFIG = {
 };
 /* המייל של מנהל המערכת (חשבון Google). חייב להיות זהה לרשימה בקובץ firestore.rules */
 const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
+/* התראות Push (גם כשהאפליקציה סגורה, גם באייפון): המפתח הציבורי מ-Firebase ← Project settings ← Cloud Messaging ← Web Push certificates */
+const FCM_VAPID_KEY = "";
 /* ================================================================ */

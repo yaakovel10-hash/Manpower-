@@ -6657,6 +6657,9 @@ const top=el("div","top");
     requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
       if(me)pnAskSoon();
       if(me)prefsResetAcct();
+      // keep this phone's push registration fresh (once a day, or when the unit changed)
+      if(me&&pnCfg().on&&typeof Notification!=="undefined"&&Notification.permission==="granted"){let k="";try{k=localStorage.getItem("mp-push-at")||"";}catch(_){}
+        const want=todayKey()+"|"+(me.unitId||"")+"|"+(typeof FCM_VAPID_KEY!=="undefined"&&FCM_VAPID_KEY?1:0);if(k!==want){try{localStorage.setItem("mp-push-at",want);}catch(_){}setTimeout(()=>pushRegister(),4000);}}
       // let the opening animation finish before redrawing the cards
       {const left=1400-(performance.now()-vzAnimAt);if(vzAnimAt&&left>0){clearTimeout(vzWaitT);vzWaitT=setTimeout(renderTileData,left);return;}}
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
@@ -7023,7 +7026,28 @@ const top=el("div","top");
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],
     ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["fb","משוב חדש על האפליקציה","",true]];
   function pnCfg(){let c=null;try{c=JSON.parse(localStorage.getItem("mp-pn")||"null");}catch(_){}c=c||{on:false,t:{}};PN_T.forEach(([k])=>{if(c.t[k]===undefined)c.t[k]=true;});return c;}
-  function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}}
+  function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}try{pushSync();}catch(_){}}
+  /* ---------- Push from the server (functions/index.js): this phone registers once, and the server notifies it even when the app is closed ---------- */
+  let pushOn=false;try{pushOn=!!localStorage.getItem("mp-push");}catch(_){}
+  const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,40);
+  async function pushRegister(){
+    try{
+      if(typeof FCM_VAPID_KEY==="undefined"||!FCM_VAPID_KEY||!fs||!uid||!me||previewing())return false;
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return false;
+      if(!firebase.messaging)await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+      if(firebase.messaging.isSupported&&!(await firebase.messaging.isSupported()))return false;
+      const reg=await navigator.serviceWorker.ready;
+      const tok=await firebase.messaging().getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:reg});
+      if(!tok)return false;
+      const id=await sha(tok),u=myUnit(),c=pnCfg();
+      await fs.doc("pushTokens/"+id).set({token:tok,uid,unit:u?Object.assign({},u.path):null,depth:u?u.depth:0,on:!!c.on,t:c.t,at:Date.now(),dev:usDev()});
+      pushOn=true;try{localStorage.setItem("mp-push",id);}catch(_){}
+      return true;
+    }catch(e){console.warn("push",e);return false;}
+  }
+  // settings changed (types on/off, all off): tell the server
+  function pushSync(){let id=null;try{id=localStorage.getItem("mp-push");}catch(_){}if(!id||!fs||!uid)return;const c=pnCfg();
+    fs.doc("pushTokens/"+id).set({uid,on:!!c.on,t:c.t,at:Date.now()},{merge:true}).catch(e=>console.warn("push sync",e));}
   const pnSupported=()=>"Notification" in window&&"serviceWorker" in navigator;
   const nmOf=d=>{const so=soldierById(d.soldierId);return so?so.name:(d.sname||d.ownerName||"");};
   function pnCheck(col,type,d,prev){
@@ -7057,6 +7081,7 @@ const top=el("div","top");
       pnShow(title,body,k,T[2]);});}
   function pnShow(title,body,tag,hash){
     if(document.visibilityState==="visible"){toast("🔔 "+title+(body?" · "+body.split("\n")[0]:""));haptic(true);return;}
+    if(pushOn&&tag!=="fb")return;// the server's push covers it
     if(!pnSupported()||Notification.permission!=="granted")return;
     navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"mp-"+tag,renotify:true,icon:"icon-192.png",badge:"icon-192.png",lang:"he",dir:"rtl",data:{hash:hash||""}})).catch(e=>console.warn("pn",e));
   }
@@ -7065,6 +7090,7 @@ const top=el("div","top");
     if(!pnSupported()){toast(/iPhone|iPad/.test(navigator.userAgent)?"באייפון התראות עובדות רק מהאפליקציה שבמסך הבית (iOS 16.4 ומעלה).":"הדפדפן הזה לא תומך בהתראות.");return false;}
     let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();
     if(p!=="granted"){toast("ההתראות חסומות. מאשרים אותן בהגדרות הטלפון ← הדפדפן או האפליקציה ← התראות.");return false;}
+    pushRegister();// also when the app is closed (server push)
     return true;
   }
   // once, on the next open: offer to turn on phone notifications (the system prompt needs a tap, so we ask in-app first)
