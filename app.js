@@ -152,6 +152,40 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       b.classList.add("armed");b.textContent="לחצו שוב כדי למחוק";t=setTimeout(()=>{b.classList.remove("armed");b.textContent=label;},3000);};
     return b;
   }
+  /* one editor for everything that had only "delete": F = [{k,l,t:"text|area|date|time|num|sel|who|chk",o:[options],req,max,ph,h}] */
+  const edBtn=f=>{const b=el("button","linkbtn edbtn","✏️ עריכה");b.type="button";b.onclick=e=>{e.stopPropagation();f();};b.addEventListener("pointerdown",e=>e.stopPropagation());return b;};
+  function editSheet(title,x,F,save,opt){opt=opt||{};
+    const b=sheet(title),I={},Wr={};
+    if(opt.intro)b.append(el("div","mini",opt.intro));
+    let row=null;
+    F.forEach(f=>{let inp;const v=x[f.k];
+      if(f.t==="area"){inp=el("textarea");inp.rows=3;inp.value=v||"";}
+      else if(f.t==="sel"||f.t==="who"){inp=el("select");
+        const O=f.t==="who"?vis(soldiers).slice().sort((a,c)=>(a.name||"").localeCompare(c.name||"","he")).map(z=>[z.id,z.name+(z.squad?" · כיתה "+z.squad:"")]):f.o.map(o=>Array.isArray(o)?o:[o,o]);
+        if(f.t==="who"&&!O.some(o=>o[0]===v))O.unshift([v||"",(f.none||"—")]);
+        if(f.t==="sel"&&v&&!O.some(o=>o[0]===v))O.push([v,v]);
+        O.forEach(([val,txt])=>{const o=el("option",null,txt);o.value=val;inp.append(o);});inp.value=v==null?"":v;}
+      else if(f.t==="chk"){inp=el("input");inp.type="checkbox";inp.checked=!!v;const L=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,f.l));L.append(tx,inp);I[f.k]=inp;Wr[f.k]=L;b.append(L);return;}
+      else{inp=el("input");inp.type=f.t==="num"?"number":f.t||"text";if(f.t==="num")inp.inputMode="numeric";inp.value=v==null?"":v;}
+      if(f.max)inp.maxLength=f.max;if(f.ph)inp.placeholder=f.ph;if(f.t==="time"||f.t==="date"||f.t==="num")inp.classList.add("ltrin");
+      const L=el("label","f",f.l);L.append(inp);if(f.h)L.append(el("span","hint",f.h));I[f.k]=inp;Wr[f.k]=L;
+      if(f.half){if(!row){row=el("div","row2");b.append(row);}row.append(L);if(row.children.length>=2)row=null;}else{row=null;b.append(L);}});
+    // fields that only matter for some answers (hours vs all day, amount vs "other")
+    const cur=k=>{const i=I[k];return i.type==="checkbox"?i.checked:i.value;};
+    const upd=()=>F.forEach(f=>{if(f.show)Wr[f.k].hidden=!f.show(cur);});
+    Object.values(I).forEach(i=>i.addEventListener("change",upd));upd();
+    const er=el("p","err");er.hidden=true;er.id="edErr";
+    const sv=el("button","primary","שמירת השינויים");sv.type="button";
+    sv.onclick=async()=>{const V={};F.forEach(f=>{const i=I[f.k];V[f.k]=f.t==="chk"?i.checked:f.t==="num"?(i.value===""?0:+i.value):String(i.value).trim();});
+      for(const f of F)if(f.req&&(V[f.k]===""||V[f.k]==null)){er.hidden=false;er.textContent="צריך למלא: "+f.l;I[f.k].focus();return;}
+      const bad=opt.check&&opt.check(V);if(bad){er.hidden=false;er.textContent=bad;return;}
+      sv.disabled=true;const ok=await save(V,{editedBy:uid,editedByName:(me&&me.name)||"",editedAt:Date.now()});sv.disabled=false;
+      if(ok!==false){closeSheet();toast("השינויים נשמרו ✓");}else{er.hidden=false;er.textContent=er.textContent||"השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
+    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
+    b.append(er,sv,cn);
+    if(x.editedAt)b.append(el("div","mini","נערך לאחרונה"+(x.editedByName?' ע"י '+x.editedByName:"")+" · "+fmtG(key(new Date(x.editedAt)))));
+  }
+  const evSave=(id,map)=>(V,E)=>patch("events/"+id,Object.assign(map?map(V):V,E));
   let lastToast=0,lastAct=0,lastErrT=0;
   // feedback only follows something the user just did — background syncs (merges, backups, notes) stay quiet
   ["pointerdown","keydown","change"].forEach(t=>addEventListener(t,()=>{lastAct=Date.now();},true));
@@ -2068,7 +2102,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const ul=$("dayList");ul.textContent="";
     ev.filter(x=>x.date===selDay).sort((a,b)=>(a.time||"").localeCompare(b.time||"")).forEach(x=>{
       const li=el("li");const info=el("div","info");info.append(el("div","n1",x.title));if(x.time)info.append(el("div","n2",x.time));
-      li.append(info,delBtn(()=>remove("events/"+x.id)));ul.append(li);
+      const ac=el("div","abacts");ac.append(edBtn(()=>editSheet("עריכת אירוע",x,[{k:"title",l:"מה",req:1,max:80},{k:"date",l:"תאריך",t:"date",req:1,half:1},{k:"time",l:"שעה",t:"time",half:1}],evSave(x.id,V=>({title:V.title,date:V.date,time:V.time})))),
+        delBtn(()=>remove("events/"+x.id)));
+      li.append(info,ac);ul.append(li);
     });
     vis(requests).filter(r=>r.soldierId===curSoldier&&reqDays(r).includes(selDay)).forEach(r=>{
       const li=el("li");const info=el("div","info");info.append(el("div","n1",'בקש"צ: '+r.reason));li.append(info,el("span","pill st-"+r.status,ST[r.status]||""));ul.append(li);
@@ -2280,7 +2316,8 @@ const top=el("div","top");
       }else if(f.note)c.append(el("div","mini","טיפול: "+f.note));
       const row=el("div","ubtns end");
       if(f.fixed){const re=el("button","linkbtn","פתיחה מחדש");re.type="button";re.onclick=()=>{const arr=(w.faults||[]).map(x=>x.id===f.id?Object.assign({},x,{fixed:false,fixedAt:0,fixedBy:"",fixedByName:""}):x);saveFaults(w.id,arr).then(()=>renderCard(true));};row.append(re);}
-      row.append(delBtn(()=>saveFaults(w.id,(w.faults||[]).filter(x=>x.id!==f.id)).then(()=>renderCard(true))));
+      row.append(edBtn(()=>editSheet("עריכת תקלה",f,[{k:"desc",l:"מה התקלה",t:"area",req:1,max:200}],V=>saveFaults(w.id,(w.faults||[]).map(z=>z.id===f.id?Object.assign({},z,{desc:V.desc}):z)).then(ok=>{renderCard(true);return ok;}))),
+        delBtn(()=>saveFaults(w.id,(w.faults||[]).filter(x=>x.id!==f.id)).then(()=>renderCard(true))));
       c.append(row);box.append(c);
     });
   }
@@ -2928,6 +2965,14 @@ const top=el("div","top");
     go.onclick=()=>save(inp.value);back.onclick=()=>save("");
     b.append(lab,chips,r1,r2,endNote,go,back);setTimeout(()=>inp.focus(),250);}
   const absEv=()=>visRO(events).filter(x=>x.kind==="abs");
+  function abEdit(x){const ad=x.allDay||!x.start;
+    editSheet("עריכת היעדרות",Object.assign({},x,{allDay:ad,to:x.to&&x.to!==x.date?x.to:""}),[
+      {k:"soldierId",l:"חייל",t:"who"},{k:"absType",l:"סוג",t:"sel",o:allAbTypes()},
+      {k:"date",l:"מתאריך",t:"date",req:1,half:1},{k:"to",l:"עד תאריך",t:"date",half:1,h:"ריק = יום אחד"},
+      {k:"allDay",l:"כל היום",t:"chk"},{k:"start",l:"משעה",t:"time",half:1,show:g=>!g("allDay")},{k:"end",l:"עד שעה",t:"time",half:1,show:g=>!g("allDay")},{k:"note",l:"הערה",max:200}],
+      evSave(x.id,V=>{const all=V.allDay||!V.start,o={absType:V.absType,date:V.date,to:V.to||V.date,allDay:all,start:all?"":V.start,end:all?"":V.end,time:all?"":V.start,note:V.note,title:V.absType+(all?"":" "+tr(V.start,V.end))};
+        if(V.soldierId&&V.soldierId!==x.soldierId){const so=soldierById(V.soldierId);if(so){o.soldierId=so.id;o.unit=so.unit;}}return o;}),
+      {check:V=>V.to&&V.to<V.date?"תאריך הסיום מוקדם מההתחלה.":!V.allDay&&V.start&&!V.end?"מלאו עד איזו שעה, או סמנו כל היום.":(!V.allDay&&V.start&&V.end&&(!V.to||V.to===V.date)&&V.end<=V.start)?"שעת הסיום לפני ההתחלה.":""});}
   function writeUnit(){const id=curView();if(id!=="*"&&unitById(id))return Object.assign({},unitById(id).path);if(memberOk())return Object.assign({},myUnit().path);const u=units.find(x=>x.open&&inScope(x.path));return u?Object.assign({},u.path):null;}
   const ltr=t=>"\u2066"+t+"\u2069",tr=(a,b)=>ltr(a+(b?"–"+b:"")),dr=(a,b)=>ltr(fmtG(a))+" – "+ltr(fmtG(b));
   const hm=t=>{if(!t)return null;const [h,m]=t.split(":").map(Number);return h*60+m;};
@@ -3536,7 +3581,7 @@ const top=el("div","top");
       const stTxt={now:"כעת",later:"מ-"+ltr(x.start||""),done:"הסתיים"}[st];
       const right=el("div","abside");right.append(tag);if(stTxt)right.append(el("span","abst",stTxt));
       li.append(right,info);
-      if(!x.req)li.append(delBtn(()=>remove("events/"+x.id)));
+      if(!x.req){const ac=el("div","abacts");ac.append(edBtn(()=>abEdit(x)),delBtn(()=>remove("events/"+x.id)));li.append(ac);}
       ul.append(li);
     });
     $("abEmpty").hidden=rows.length>0;
@@ -3686,7 +3731,9 @@ const top=el("div","top");
         const act=el("div","wract");
         const done=el("button","approve sm","✓ טופל");done.type="button";done.onclick=async e=>{e.stopPropagation();await wearDone([x]);wrOpen=null;toast("הועבר להיסטוריית הבלאי");};
         const del=delBtn(()=>remove("events/"+x.id));
-        act.append(done,del);li.append(act);
+        const ed=edBtn(()=>editSheet("עריכת בלאי",x,[{k:"soldierId",l:"של מי",t:"who",none:x.ownerName||"—"},{k:"item",l:"מה בלאי",req:1,max:60},{k:"why",l:"פירוט",t:"area",max:300}],
+          evSave(x.id,V=>{const o={item:V.item,why:V.why};if(V.soldierId&&V.soldierId!==x.soldierId){const so=soldierById(V.soldierId);o.soldierId=V.soldierId;o.ownerName="";o.ownerMember="";if(so)o.unit=so.unit;}return o;})));
+        act.append(done,ed,del);li.append(act);
       }
     }else{
       const re=el("button","linkbtn","החזרה לפתוח");re.type="button";re.onclick=()=>patch("events/"+x.id,{status:"open",doneAt:0});
@@ -3792,11 +3839,19 @@ const top=el("div","top");
       del.addEventListener("pointerdown",e=>e.stopPropagation());
       del.onclick=e=>{e.stopPropagation();if(!del.classList.contains("armed")){del.classList.add("armed");del.textContent="להסיר?";setTimeout(()=>{del.classList.remove("armed");del.textContent="✕";},3000);return;}
         patch("events/"+x.id,{items:(x.items||[]).filter(z=>z.id!==it.id)});};
-      inner.append(info,del);
+      const ed=el("button","xdel","✏️");ed.type="button";ed.setAttribute("aria-label","עריכת הפריט");ed.addEventListener("pointerdown",e=>e.stopPropagation());
+      ed.onclick=e=>{e.stopPropagation();editSheet("עריכת פריט",{name:it.name,qty:it.qty||1,num:it.num||""},[{k:"name",l:"שם הפריט",req:1,max:60},{k:"qty",l:"כמות",t:"num",half:1},{k:"num",l:"מספר (צ')",half:1,max:30}],
+        V=>patch("events/"+x.id,{items:(x.items||[]).map(z=>z.id===it.id?Object.assign({},z,{name:V.name,qty:Math.max(1,Math.round(V.qty)||1),num:V.num}):z)}));};
+      inner.append(info,ed,del);
     })));
     progress($("ndBar"),$("ndCount"),items.filter(i=>marks.has(i.id)).length,items.length);
     $("ndEmpty").hidden=items.length>0;
-    const dd=$("ndDel");dd.textContent="";dd.append(delBtn(async()=>{await remove("events/"+x.id);location.hash=vk;},"מחיקת ה"+VK[vk].name));
+    const dd=$("ndDel");dd.textContent="";
+    {const eb=el("button","ghost","✏️ עריכת מספר ואחראי");eb.type="button";eb.onclick=()=>editSheet("עריכת "+VK[vk].name,{num:x.num,respId:x.respId||""},[{k:"num",l:VK[vk].numL,req:1,max:30},{k:"respId",l:"אחראי",t:"who",none:x.respName||"—"}],
+      V=>{if(nmrEv().some(z=>z.id!==x.id&&String(z.num)===V.num)){toast("כבר קיים "+VK[vk].name+" עם המספר הזה");return false;}
+        const o={num:V.num,editedBy:uid,editedByName:(me&&me.name)||"",editedAt:Date.now()};if(V.respId&&V.respId!==x.respId){const so=soldierById(V.respId);if(so){o.respId=so.id;o.respName=so.name;o.respMember="";}}
+        return patch("events/"+x.id,o);});dd.append(eb);}
+    dd.append(delBtn(async()=>{await remove("events/"+x.id);location.hash=vk;},"מחיקת ה"+VK[vk].name));
     ndFaults(x);
   }
   /* faults on a vehicle (נמ"ר / טנק / רכב): open ones on top, a tap marks fixed; fixed ones are kept below */
@@ -3809,7 +3864,8 @@ const top=el("div","top");
       info.append(el("div","n3",(f.byName||"")+(f.at?" · "+shortD(key(new Date(f.at))):"")+(old&&f.fixedAt?" · תוקנה ע\"י "+(f.fixedByName||"?")+" · "+shortD(key(new Date(f.fixedAt))):"")));
       const b=el("button",old?"linkbtn":"ghost sm",old?"פתיחה מחדש":"✓ תוקנה");b.type="button";
       b.onclick=()=>{const arr=(x.faults||[]).map(z=>z.id===f.id?Object.assign({},z,old?{fixed:false,fixedAt:0,fixedBy:"",fixedByName:""}:{fixed:true,fixedAt:Date.now(),fixedBy:uid,fixedByName:(me&&me.name)||""}):z);vfSave(x,arr);if(!old)toast("✓ התקלה סומנה כמתוקנת");};
-      li.append(info,b);if(old)li.append(delBtn(()=>vfSave(x,(x.faults||[]).filter(z=>z.id!==f.id))));return li;};
+      const ac=el("div","abacts");ac.append(edBtn(()=>editSheet("עריכת תקלה",f,[{k:"desc",l:"מה התקלה",t:"area",req:1,max:200}],V=>vfSave(x,(x.faults||[]).map(z=>z.id===f.id?Object.assign({},z,{desc:V.desc}):z)))),b);
+      li.append(info,ac);if(old)li.append(delBtn(()=>vfSave(x,(x.faults||[]).filter(z=>z.id!==f.id))));return li;};
     const ul=$("ndFltList");ul.textContent="";O.forEach(f=>ul.append(row(f,false)));
     const ob=$("ndFltOld");ob.hidden=!D.length;ob.textContent=(ndShowOld?"▾ ":"‹ ")+"תקלות שתוקנו ("+D.length+")";
     const ol=$("ndFltOldList");ol.hidden=!ndShowOld||!D.length;ol.textContent="";if(ndShowOld)D.slice(0,30).forEach(f=>ol.append(row(f,true)));
@@ -3945,13 +4001,17 @@ const top=el("div","top");
       info.append(n1,el("div","gapnote",g.text),el("div","n3",[x.squad?"כיתה "+x.squad:"",x.role&&x.role!=="חייל"?x.role:"",g.at?new Date(g.at).toLocaleDateString("he-IL"):""].filter(Boolean).join(" · ")));
       const b=done("",null,x.name);b.onclick=e=>{e.stopPropagation();if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="למחוק את ההערה?";setTimeout(()=>{b.classList.remove("armed");b.textContent="✓ טופל";},3000);return;}
         delNote(x,g.id).then(ok=>{if(ok)toast(x.name+" – ההערה נמחקה");});};
-      li.append(info,b);us.append(li);}));
+      const ed=edBtn(()=>editSheet("עריכת פער · "+x.name,{text:g.text},[{k:"text",l:"הפער",t:"area",req:1,max:300}],
+        V=>g.id==="_old"?patch("soldiers/"+x.id,{note:V.text}):patch("soldiers/"+x.id,{gaps:(x.gaps||[]).map(z=>z.id===g.id?Object.assign({},z,{text:V.text}):z)})));
+      const bx=el("div","gpacts");bx.append(ed,b);li.append(info,bx);us.append(li);}));
     const uw=$("gpW");uw.textContent="";
     W.forEach(w=>{const li=el("li","gaprow");const o=w.owner&&soldiers.find(z=>z.id===w.owner);
       if(o){li.classList.add("tap");li.onclick=()=>{location.hash="soldier-"+o.id;};}
       const info=el("div","info");const n1=el("div","n1");n1.append(el("span","ndot")," "+wType(w.type)+" ","⁦"+(w.num||"")+"⁩");
       info.append(n1,el("div","gapnote",w.notes),el("div","n3",o?"שייך ל: "+o.name:(w.ownerName?"שייך ל: "+w.ownerName:"לא חתום")));
-      li.append(info,done("weapons/"+w.id,{notes:""},wType(w.type)+" "+(w.num||"")));uw.append(li);});
+      const bx=el("div","gpacts");bx.append(edBtn(()=>editSheet("עריכת פער · "+wType(w.type)+" "+(w.num||""),{notes:w.notes},[{k:"notes",l:"הפער",t:"area",req:1,max:300}],V=>patch("weapons/"+w.id,{notes:V.notes}))),
+        done("weapons/"+w.id,{notes:""},wType(w.type)+" "+(w.num||"")));
+      li.append(info,bx);uw.append(li);});
     $("gpSH").hidden=!S.length;$("gpWH").hidden=!W.length;$("gpEmpty").hidden=n>0;
   }
 
@@ -5424,7 +5484,11 @@ const top=el("div","top");
     const d=el("input");d.type="date";d.value=x.on||"";d.setAttribute("aria-label","מתי ירוצה");d.onchange=()=>patch("events/"+x.id,{on:d.value||""});acts.append(d);
     const cn=el("button","linkbtn muted","ביטול");cn.type="button";
     cn.onclick=()=>{const r=prompt("סיבת הביטול (לא חובה):","");if(r===null)return;patch("events/"+x.id,{status:"canceled",cancelWhy:r.trim(),doneAt:Date.now(),doneByName:(me&&me.name)||""});};
-    acts.append(cn,delBtn(()=>remove("events/"+x.id)));
+    acts.append(edBtn(()=>editSheet("עריכת מענה",x,[
+      {k:"ptype",l:"העונש",t:"sel",o:Object.keys(PUN_T).map(k=>[k,PUN_T[k].n])},{k:"amount",l:"כמה",t:"num",show:g=>g("ptype")!=="other"},{k:"other",l:"מה העונש",max:80,show:g=>g("ptype")==="other"},
+      {k:"why",l:"מה קרה",req:1,max:200},{k:"date",l:"תאריך האירוע",t:"date",half:1},{k:"on",l:"מתי ירוצה",t:"date",half:1},{k:"note",l:"הערה",max:200}],
+      evSave(x.id,V=>({ptype:V.ptype,amount:V.ptype==="other"?0:Math.max(1,Math.round(V.amount)||1),other:V.ptype==="other"?V.other:"",why:V.why,date:V.date,on:V.on,note:V.note})),
+      {check:V=>V.ptype==="other"&&!V.other?"כתבו מה העונש.":V.ptype!=="other"&&!(V.amount>=1)?"כתבו כמה.":""})),cn,delBtn(()=>remove("events/"+x.id)));
     li.append(acts);return li;
   }
   function puSoldierRow(sid,L,hist){
