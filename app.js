@@ -6568,11 +6568,11 @@ const top=el("div","top");
       ids.map(id=>soldierById(id)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{
         const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,shortName(so.name)));
         b.onclick=async()=>{b.classList.toggle("on");b.firstChild.textContent=b.classList.contains("on")?"✓":"";
-          const o={};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))renderChk();};
+          const o={lastBy:uid};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))renderChk();};
         g.append(b);});
       c.append(g);
       const ft=el("div","chkft");
-      const all1=el("button","linkbtn","כולם ✓");all1.type="button";all1.onclick=()=>{const o={};ids.forEach(id=>{if(!done[id])o["done."+id]=Date.now();});if(Object.keys(o).length)patch("events/"+x.id,o);};
+      const all1=el("button","linkbtn","כולם ✓");all1.type="button";all1.onclick=()=>{const o={lastBy:uid};ids.forEach(id=>{if(!done[id])o["done."+id]=Date.now();});if(Object.keys(o).length>1)patch("events/"+x.id,o);};
       const end=el("button","linkbtn danger","ביטול");end.type="button";end.onclick=()=>patch("events/"+x.id,{until:Date.now()});
       ft.append(all1,end);c.append(ft);box.append(c);});
     // the way in: a small "+ סימון מהיר" on the soldiers card
@@ -7184,7 +7184,7 @@ const top=el("div","top");
 
   /* ---------- phone notifications: chosen alerts pop up as regular phone notifications while the app is open or in the background ---------- */
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],
-    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["fb","משוב חדש על האפליקציה","",true]];
+    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["ck","משימת סימון מהירה הושלמה (כולם סומנו)",""],["fb","משוב חדש על האפליקציה","",true]];
   function pnCfg(){let c=null;try{c=JSON.parse(localStorage.getItem("mp-pn")||"null");}catch(_){}c=c||{on:false,t:{}};PN_T.forEach(([k])=>{if(c.t[k]===undefined)c.t[k]=true;});return c;}
   function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}try{pushSync();}catch(_){}}
   /* ---------- Push from the server (functions/index.js): this phone registers once, and the server notifies it even when the app is closed ---------- */

@@ -103,3 +103,14 @@ exports.pushTest = functions.firestore.document("pushTests/{id}").onCreate(async
   catch (e) { r.err = String(e && (e.code || e.message) || e); }
   await snap.ref.update({ done: true, n: r.n, ok: r.ok, fail: r.fail, err: r.err || "" });
 });
+
+// quick roll call on the home screen: when the last one is marked, tell everyone ("כולם עלו לאוטובוס")
+const allDone = d => { const ids = d.ids || [], dn = d.done || {}; return ids.length > 0 && ids.every(id => dn[id]); };
+const PAST = [[/^עלייה ל/, "עלו ל"], [/^חזרה /, "חזרו "], [/^קבלת /, "קיבלו "], [/^הגעה ל?/, "הגיעו "], [/^ספירת /, "נספרו ב"]];
+const past = t => { t = String(t || ""); for (const [r, v] of PAST) if (r.test(t)) return t.replace(r, v); return ""; };
+exports.pushChkDone = functions.firestore.document("events/{id}").onUpdate(async ch => {
+  const a = ch.before.data(), d = ch.after.data();
+  if (d.kind !== "chk" || allDone(a) || !allDone(d) || (d.until || 0) < Date.now()) return;
+  const p = past(d.title);
+  await send("ck", p ? "✓ כולם " + p : "✓ " + (d.title || "הסימון") + ": כולם סומנו", (d.ids || []).length + " מתוך " + (d.ids || []).length + " סומנו", "", d.unit, d.lastBy || null);
+});
