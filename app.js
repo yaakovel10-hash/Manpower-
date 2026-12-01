@@ -6543,7 +6543,69 @@ const top=el("div","top");
     let pi=-1;for(let i=P.length-1;i>=0;i--){if(i!==ci&&endOf(i)<=nm){pi=i;break;}}
     return {P,ci,ni,pi,nm,m,endOf};
   }
+  /* ---------- quick roll call: a short-lived check list on everyone's home screen ("עלייה לאוטובוס") ---------- */
+  const CHK_PRE=["עלייה לאוטובוס","חזרה מהשטח","ספירת נשקים","קבלת ציוד"];
+  const chkLive=()=>visRO(events).filter(x=>x.kind==="chk"&&(x.until||0)>Date.now()).sort((a,b)=>(b.at||0)-(a.at||0));
+  const chkLeft=x=>{const m=Math.max(0,Math.ceil(((x.until||0)-Date.now())/60000));return m>=60?Math.floor(m/60)+" ש׳"+(m%60?" "+m%60+" ד׳":""):m+" ד׳";};
+  const shortName=n=>{const t=String(n||"").trim().split(/\s+/);return t.length>2?t[0]+" "+t[t.length-1]:t.join(" ");};
+  let chkT=0;
+  function renderChk(){
+    let box=$("chkBox");const G=$("homeTiles");if(!G)return;
+    if(!box){box=el("div","chkbox");box.id="chkBox";G.before(box);}
+    box.textContent="";
+    const L=chkLive();
+    // clean up old ones I opened (an hour after they ended)
+    visRO(events).filter(x=>x.kind==="chk"&&x.addedBy===uid&&(x.until||0)<Date.now()-36e5).forEach(x=>remove("events/"+x.id));
+    clearTimeout(chkT);if(L.length)chkT=setTimeout(()=>{try{renderChk();}catch(_){}},30000);
+    L.forEach(x=>{const ids=(x.ids||[]).filter(id=>soldierById(id)),done=x.done||{};const n=ids.filter(id=>done[id]).length,all=ids.length&&n===ids.length;
+      const c=el("div","chkcard"+(all?" alldone":""));
+      if(all){const ok=el("div","chkok");ok.append(el("span","chkv","✓"),el("b",null,"כולם "+chkPast(x.title)),el("span","mini",n+" מתוך "+ids.length+" · נסגר בעוד "+chkLeft(x)));c.append(ok);
+        const cl=el("button","linkbtn","סגירה");cl.type="button";cl.onclick=()=>patch("events/"+x.id,{until:Date.now()});c.append(cl);box.append(c);return;}
+      const hd=el("div","chkhd");hd.append(el("b",null,x.title),el("span","chkcnt",n+"/"+ids.length));c.append(hd);
+      const bar=el("div","chkbar"),f=el("i");f.style.width=(ids.length?n/ids.length*100:0).toFixed(1)+"%";bar.append(f);c.append(bar);
+      c.append(el("div","mini","מסמנים מי ש"+chkPast(x.title)+" · נשאר "+chkLeft(x)+(x.addedByName?' · פתח: '+x.addedByName:"")));
+      const g=el("div","chkgrid");
+      ids.map(id=>soldierById(id)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{
+        const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,shortName(so.name)));
+        b.onclick=async()=>{b.classList.toggle("on");b.firstChild.textContent=b.classList.contains("on")?"✓":"";
+          const o={};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))renderChk();};
+        g.append(b);});
+      c.append(g);
+      const ft=el("div","chkft");
+      const all1=el("button","linkbtn","כולם ✓");all1.type="button";all1.onclick=()=>{const o={};ids.forEach(id=>{if(!done[id])o["done."+id]=Date.now();});if(Object.keys(o).length)patch("events/"+x.id,o);};
+      const end=el("button","linkbtn danger","ביטול");end.type="button";end.onclick=()=>patch("events/"+x.id,{until:Date.now()});
+      ft.append(all1,end);c.append(ft);box.append(c);});
+    if(!L.length&&canWrite()){const b=el("button","chknew");b.type="button";b.append(el("span","chkplus","✓"),el("span",null,"משימת סימון מהירה"),el("small",null,"למשל: כולם עלו לאוטובוס"));b.onclick=openChkNew;box.append(b);}
+    box.hidden=!box.children.length;
+  }
+  // "עלייה לאוטובוס" → "עלו לאוטובוס" for the done line; otherwise "סומנו"
+  const chkPast=t=>{t=String(t||"");const M=[[/^עלייה ל/,"עלו ל"],[/^חזרה /,"חזרו "],[/^קבלת /,"קיבלו "],[/^הגעה ל?/,"הגיעו "],[/^ספירת /,"נספרו ב"]];for(const [r,v] of M)if(r.test(t))return t.replace(r,v);return "סומנו";};
+  const canWrite=()=>!!(me&&(memberOk()||isAdmin||isMaster))&&!asUser;
+  function openChkNew(){
+    const b=sheet("משימת סימון מהירה");
+    b.append(el("div","mini","מופיעה במסך הבית אצל כל המפקדים, וכל אחד יכול לסמן. כשכולם מסומנים היא נהיית ירוקה."));
+    const L1=el("label","f","מה בודקים");const ti=el("input");ti.type="text";ti.maxLength=50;ti.value=CHK_PRE[0];L1.append(ti);b.append(L1);
+    const pr=el("div","chips");CHK_PRE.forEach(t=>{const c=el("button","chipbtn",t);c.type="button";c.onclick=()=>{ti.value=t;};pr.append(c);});b.append(pr);
+    const S=vis(soldiers);
+    const L2=el("label","f","מי צריך להיות מסומן");const who=el("select");
+    const sq=[...new Set(S.filter(x=>x.squad).map(x=>x.squad))].sort();
+    [["here","מי שנמצא עכשיו ("+S.filter(x=>!awayInfo(x.id)).length+")"],["all","כולם ("+S.length+")"],["sol","רק חיילים, בלי מפקדים"],...sq.map(q=>["sq:"+q,"כיתה "+q])].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;who.append(o);});
+    L2.append(who);b.append(L2);
+    const L3=el("label","f","כמה זמן היא מוצגת");const du=el("select");[[10,"10 דקות"],[20,"20 דקות"],[30,"חצי שעה"],[60,"שעה"],[120,"שעתיים"]].forEach(([v,t])=>{const o=el("option",null,t);o.value=v;du.append(o);});du.value="20";L3.append(du);b.append(L3);
+    const er=el("p","err");er.hidden=true;
+    const go=el("button","primary","פתיחת המשימה לכולם");go.type="button";
+    go.onclick=async()=>{const title=ti.value.trim().replace(/\s+/g," ");if(!title){er.hidden=false;er.textContent="כתבו מה בודקים.";return;}
+      const w=who.value;let P=S;if(w==="here")P=S.filter(x=>!awayInfo(x.id));else if(w==="sol")P=S.filter(x=>!isCmdSoldier(x)&&!awayInfo(x.id));else if(w.startsWith("sq:"))P=S.filter(x=>x.squad===w.slice(3)&&!awayInfo(x.id));
+      if(!P.length){er.hidden=false;er.textContent="אין אף אחד ברשימה הזו.";return;}
+      const unit=writeUnit();if(!unit){er.hidden=false;er.textContent="בחרו קודם מסגרת מוצגת במסך הראשי.";return;}
+      go.disabled=true;
+      const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(+du.value)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
+      go.disabled=false;if(ok){closeSheet();renderChk();}};
+    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
+    b.append(er,go,cn);
+  }
   function renderDash(){
+    try{renderChk();}catch(e){console.warn("chk",e);}
     const D=$("homeDash");if(!D)return;
     // data view: the soldiers card first, then the summary, then the other cards (all in one column)
     {const G=$("homeTiles"),hs=G.previousElementSibling;

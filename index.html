@@ -1808,6 +1808,35 @@ html.f-mil .fdc h3{font-family:var(--hero);font-size:25px;font-weight:700}
 .fdcup svg{width:100%;height:100%}
 /* anything marked hidden stays hidden, whatever display a later rule gives it */
 [hidden]:not(#_){display:none!important}
+
+/* quick roll call card on the home screen */
+.chkbox{display:grid;gap:10px;margin:0 0 12px}
+.chkcard{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:22px;padding:14px 14px 10px;display:grid;gap:8px;box-shadow:var(--elev)}
+.chkhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.chkhd b{font-family:var(--display);font-size:20px;font-weight:700}
+.chkcnt{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.chkbar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--fg) 10%,transparent);overflow:hidden}
+.chkbar i{display:block;height:100%;background:var(--ok);border-radius:inherit;transition:width .35s ease}
+.chkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;margin-top:2px}
+.chkp{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 8px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--fg);font:inherit;font-weight:600;font-size:13.5px;text-align:start;cursor:pointer;min-width:0}
+.chkp span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chki{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2,var(--line));display:grid;place-items:center;font-size:14px;font-weight:900;color:#fff}
+.chkp.on{background:color-mix(in srgb,var(--ok) 16%,transparent);border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:var(--muted)}
+.chkp.on .chki{background:var(--ok);border-color:var(--ok)}
+.chkft{display:flex;justify-content:space-between;gap:10px}
+.chkft .danger{color:var(--danger)}
+.chkcard.alldone{border-color:transparent;background:linear-gradient(160deg,#2f8a45,#1f6a33);color:#fff;animation:chkpop .5s cubic-bezier(.2,1.4,.4,1)}
+.chkcard.alldone .mini,.chkcard.alldone .linkbtn{color:rgba(255,255,255,.85)}
+.chkok{display:grid;justify-items:center;gap:4px;padding:8px 0 2px;text-align:center}
+.chkok b{font-family:var(--display);font-size:22px}
+.chkv{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:32px;font-weight:900;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+@keyframes chkpop{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.chknew{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:start;width:100%;padding:12px 14px;border-radius:20px;border:1.5px dashed color-mix(in srgb,var(--accent) 50%,var(--line));background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+.chknew .chkplus{grid-row:1/3;width:36px;height:36px;border-radius:12px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:900;font-size:18px}
+.chknew span:not(.chkplus){font-weight:700}
+.chknew small{color:var(--muted);font-size:12.5px}
+html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-radius:24px}
+@media (prefers-reduced-motion:reduce){.chkcard.alldone{animation:none}}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3046,6 +3075,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=fd468db26d"></script>
+<script src="app.js?v=b56746447d"></script>
 </body>
 </html>
