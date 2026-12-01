@@ -5858,7 +5858,8 @@ const top=el("div","top");
     try{alertsCompute();}catch(e){console.warn("alerts",e);return;}
     document.querySelectorAll("#homeTiles .tile").forEach(t=>{const r=TILE_RUB[(t.getAttribute("href")||"").slice(1)];if(!r)return;
       let b=t.querySelector(".abadge");if(!b){b=el("span","abadge");t.append(b);}
-      const L=muted(r)?[]:(ALR[r]||[]);b.hidden=!L.length;b.textContent=L.length;b.classList.toggle("bad",L.some(a=>a.lvl==="bad"));b.classList.toggle("warn",!L.some(a=>a.lvl==="bad")&&L.some(a=>a.lvl==="warn"));});
+      const L=muted(r)?[]:(ALR[r]||[]);b.hidden=!L.length;b.textContent=L.length;b.classList.toggle("bad",L.some(a=>a.lvl==="bad"));b.classList.toggle("warn",!L.some(a=>a.lvl==="bad")&&L.some(a=>a.lvl==="warn"));
+      const ck=t.querySelector(".chkadd");if(ck)ck.classList.toggle("withb",!b.hidden);});
     {const ks=Object.keys(RUB).filter(k=>rubOn(k)&&!muted(k)),n=ks.reduce((s,k)=>s+alertN(k),0),b=$("homeBellN"),all=ks.flatMap(k=>ALR[k]||[]);b.hidden=!n;b.textContent=n>99?"99+":n;
       b.dataset.l=all.some(a=>a.lvl==="bad")?"bad":all.some(a=>a.lvl==="warn")?"warn":"info";}
     document.querySelectorAll(".rbell").forEach(b=>{const r=secRub(b.closest("section").id),n=alertN(r),c=b.querySelector(".belln"),L=ALR[r]||[];c.hidden=!n;c.textContent=n;c.dataset.l=L.some(a=>a.lvl==="bad")?"bad":L.some(a=>a.lvl==="warn")?"warn":"info";b.classList.toggle("on",(ALR[r]||[]).some(a=>a.lvl==="bad")&&!muted(r));});
@@ -6581,7 +6582,9 @@ const top=el("div","top");
       else if(!b){b=el("button","chkadd");b.type="button";b.setAttribute("aria-label","משימת סימון מהירה, למשל עלייה לאוטובוס");
         b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l1.6 1.6L8.5 5.7M4 15l1.6 1.6 2.9-2.9"/><path d="M12 7.5h8M12 15.5h8"/></svg>';b.append(el("span",null,"סימון מהיר"));
         const stop=e=>{e.stopPropagation();};b.addEventListener("pointerdown",stop);b.addEventListener("touchstart",stop,{passive:true});
-        b.onclick=e=>{e.preventDefault();e.stopPropagation();openChkNew();};t.append(b);}}}
+        b.onclick=e=>{e.preventDefault();e.stopPropagation();openChkNew();};t.append(b);}
+      // the topic's alert count sits in the same corner: the pill moves over to make room
+      if(b&&b.isConnected){const ab=t.querySelector(".abadge");b.classList.toggle("withb",!!ab&&!ab.hidden);}}}
     box.hidden=!box.children.length;
   }
   // "עלייה לאוטובוס" → "עלו לאוטובוס" for the done line; otherwise "סומנו"
