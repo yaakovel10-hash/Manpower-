@@ -6579,7 +6579,7 @@ const top=el("div","top");
     {const t=document.querySelector('#homeTiles > .tile[href="#attend"]');if(t){let b=t.querySelector(".chkadd");
       if(!canWrite()||L.length){if(b)b.remove();}
       else if(!b){b=el("button","chkadd");b.type="button";b.setAttribute("aria-label","משימת סימון מהירה, למשל עלייה לאוטובוס");
-        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';b.append(el("span",null,"סימון מהיר"));
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l1.6 1.6L8.5 5.7M4 15l1.6 1.6 2.9-2.9"/><path d="M12 7.5h8M12 15.5h8"/></svg>';b.append(el("span",null,"סימון מהיר"));
         const stop=e=>{e.stopPropagation();};b.addEventListener("pointerdown",stop);b.addEventListener("touchstart",stop,{passive:true});
         b.onclick=e=>{e.preventDefault();e.stopPropagation();openChkNew();};t.append(b);}}}
     box.hidden=!box.children.length;
