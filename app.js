@@ -758,7 +758,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!fs||!uid||!me||!navigator.onLine)return;
     const mode=(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)?"app":"site";
     const now=Date.now();if(now-seenAt<5*60*1000&&me.lastMode===mode)return;seenAt=now;
-    fs.doc("members/"+uid).update({lastSeen:firebase.firestore.FieldValue.serverTimestamp(),lastMode:mode}).catch(e=>{seenAt=0;console.warn("seen",e);});
+    // notification state of this phone, so the developer can see why someone gets no push
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent),pn=!("Notification" in window)||!("PushManager" in window)?(ios&&mode!=="app"?"iosweb":"none"):Notification.permission;
+    fs.doc("members/"+uid).update({lastSeen:firebase.firestore.FieldValue.serverTimestamp(),lastMode:mode,pnPerm:pn,pnOn:!!pnCfg().on,pnDev:ios?"ios":/Android/.test(navigator.userAgent)?"android":"desktop"}).catch(e=>{seenAt=0;console.warn("seen",e);});
   }
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)markSeen();});
   /* ---------- refresh whenever the app is opened again ---------- */
@@ -7316,19 +7318,31 @@ const top=el("div","top");
     const b=sheet("התראת בדיקה");const st=el("div","mini","טוען את הטלפונים הרשומים…");b.append(st);
     let snap;try{snap=await fs.collection("pushTokens").get();}catch(e){console.warn(e);st.textContent=e&&e.code==="permission-denied"?"אין הרשאה לקרוא את רשימת הטלפונים. צריך להוסיף כלל ב-Firestore Rules (ראו בהודעה מ-Claude).":"לא הצלחתי לטעון. בדקו חיבור ונסו שוב.";return;}
     const by={};snap.forEach(d=>{const x=d.data();if(!x.uid)return;(by[x.uid]=by[x.uid]||[]).push(x);});
-    const ids=Object.keys(by);if(!by[uid])ids.push(uid);
-    const nm={};await Promise.all(ids.map(async id=>{const m=allMembers.find(z=>z.id===id);if(m&&m.name){nm[id]=m.name;return;}
-      try{const d=await fs.doc("members/"+id).get();nm[id]=(d.exists&&d.data().name)||"";}catch(_){nm[id]="";}}));
-    ids.sort((a,c)=>(a===uid?-1:c===uid?1:(nm[a]||"ת").localeCompare(nm[c]||"ת","he")));
-    st.textContent=ids.length>1?"לחיצה על שם שולחת לו התראת בדיקה.":"חוץ ממך, עוד אין מפקדים עם טלפון רשום. כל מפקד צריך לפתוח את האפליקציה אחרי העדכון ולהפעיל התראות.";
+    // everyone who has an account, not only the registered phones: the others get the reason
+    const MB={};try{(await fs.collection("members").get()).forEach(d=>{MB[d.id]=Object.assign({id:d.id},d.data());});}catch(e){console.warn(e);}
+    const ids=[...new Set([...Object.keys(by),...Object.keys(MB),uid])].filter(id=>MB[id]||by[id]);if(!ids.includes(uid))ids.push(uid);
+    const nm={};ids.forEach(id=>{nm[id]=(MB[id]&&MB[id].name)||"";});
+    await Promise.all(ids.filter(id=>!nm[id]).map(async id=>{try{const d=await fs.doc("members/"+id).get();nm[id]=(d.exists&&d.data().name)||"";}catch(_){}}));
+    const seen=id=>{const t=MB[id]&&MB[id].lastSeen;return t&&t.toMillis?t.toMillis():typeof t==="number"?t:t&&t.seconds?t.seconds*1000:0;};
+    ids.sort((a,c)=>(a===uid?-1:c===uid?1:(!!by[c]-!!by[a])||(seen(c)-seen(a))));
+    const nReg=ids.filter(id=>by[id]).length;
+    st.textContent=nReg+" מתוך "+ids.length+" רשומים להתראות. לחיצה על מי שרשום שולחת לו התראת בדיקה. אצל השאר כתוב למה הוא לא מקבל.";
+    const why=id=>{const m=MB[id]||{},sn=seen(id),ago1=sn?" · נראה "+ago(sn):"";
+      if(!sn)return "לא נכנס לאפליקציה מאז שנרשם";
+      if(!m.pnPerm)return "עוד לא פתח את הגרסה החדשה של האפליקציה"+ago1;
+      if(m.pnPerm==="iosweb")return "אייפון: פותח מ-Safari ולא מהאייקון במסך הבית, ככה אייפון לא שולח התראות"+ago1;
+      if(m.pnPerm==="none")return "הדפדפן שלו לא תומך בהתראות"+ago1;
+      if(m.pnPerm==="denied")return "חסם התראות בהגדרות הטלפון"+ago1;
+      if(m.pnPerm==="default"||!m.pnOn)return "עוד לא אישר התראות באפליקציה"+ago1;
+      return "אישר התראות, אבל הטלפון עוד לא נרשם. כדאי שיסגור ויפתח את האפליקציה"+ago1;};
     const DV={ios:"אייפון",android:"אנדרואיד",desktop:"מחשב"};
     ids.forEach(id=>{const L=by[id]||[];
       const x=el("button","rsact");x.type="button";x.style.marginTop="8px";
       x.append(el("span",null,id===uid?"אני"+(nm[id]?" ("+nm[id]+")":""):(nm[id]||"מפקד בלי שם")));
       const last=Math.max(0,...L.map(t=>t.at||0));
-      const sub=!L.length?"הטלפון שלך עוד לא רשום להתראות מהשרת":L.map(t=>DV[t.dev]||"טלפון").join(", ")+" · נראה "+ago(last)+(L.every(t=>!t.on)?" · כיבה התראות":"");
+      const sub=!L.length?(id===uid?"הטלפון שלך עוד לא רשום להתראות מהשרת":why(id)):L.map(t=>DV[t.dev]||"טלפון").join(", ")+" · נראה "+ago(last)+(L.every(t=>!t.on)?" · כיבה התראות":"");
       const sm=el("div","mini",sub);sm.style.fontWeight="400";x.append(sm);
-      if(!L.length){if(id!==uid){x.disabled=true;}else{x.onclick=async()=>{x.disabled=true;sm.textContent="רושם את הטלפון…";
+      if(!L.length){if(id!==uid){x.style.opacity=".8";x.style.cursor="default";}else{x.onclick=async()=>{x.disabled=true;sm.textContent="רושם את הטלפון…";
         if(await pushRegister()){openPushTest();}else{x.disabled=false;sm.textContent="✗ הרישום לא הצליח: "+(pushErr||"שגיאה לא ידועה")+". לחצו לנסות שוב.";}};
         sm.textContent+=" · לחצו כדי לרשום אותו עכשיו";}b.append(x);return;}
       x.onclick=async()=>{x.disabled=true;sm.textContent="שולח…";
