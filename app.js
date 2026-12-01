@@ -6575,7 +6575,13 @@ const top=el("div","top");
       const all1=el("button","linkbtn","כולם ✓");all1.type="button";all1.onclick=()=>{const o={};ids.forEach(id=>{if(!done[id])o["done."+id]=Date.now();});if(Object.keys(o).length)patch("events/"+x.id,o);};
       const end=el("button","linkbtn danger","ביטול");end.type="button";end.onclick=()=>patch("events/"+x.id,{until:Date.now()});
       ft.append(all1,end);c.append(ft);box.append(c);});
-    if(!L.length&&canWrite()){const b=el("button","chknew");b.type="button";b.append(el("span","chkplus","✓"),el("span",null,"משימת סימון מהירה"),el("small",null,"למשל: כולם עלו לאוטובוס"));b.onclick=openChkNew;box.append(b);}
+    // the way in: a small "+ סימון מהיר" on the soldiers card
+    {const t=document.querySelector('#homeTiles > .tile[href="#attend"]');if(t){let b=t.querySelector(".chkadd");
+      if(!canWrite()||L.length){if(b)b.remove();}
+      else if(!b){b=el("button","chkadd");b.type="button";b.setAttribute("aria-label","משימת סימון מהירה, למשל עלייה לאוטובוס");
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';b.append(el("span",null,"סימון מהיר"));
+        const stop=e=>{e.stopPropagation();};b.addEventListener("pointerdown",stop);b.addEventListener("touchstart",stop,{passive:true});
+        b.onclick=e=>{e.preventDefault();e.stopPropagation();openChkNew();};t.append(b);}}}
     box.hidden=!box.children.length;
   }
   // "עלייה לאוטובוס" → "עלו לאוטובוס" for the done line; otherwise "סומנו"
