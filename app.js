@@ -246,8 +246,14 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   }
   addEventListener("online",netUI);addEventListener("offline",netUI);
   let fsReadyR;const fsReady=new Promise(r=>{fsReadyR=r;});
-  async function write(path,data,errId){const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).set(data));if(errId)showErr(errId,"");doneToast(t0,"נשמר ✓");return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
-  async function patch(path,data,errId){const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).update(data));if(errId){showErr(errId,"");doneToast(t0,"השינויים נשמרו ✓");}return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
+  // developer lock: my account never gets attached to a soldier in a unit that isn't mine (or while previewing)
+  function devBlock(path,data){
+    if(!realAdmin||!data||!/^soldiers\//.test(path)||!(data.memberId===uid||path==="soldiers/m-"+uid))return false;
+    const home=!asUser&&me&&unitById(me.unitId),cur=data.unit||((soldiers.find(x=>"soldiers/"+x.id===path)||{}).unit);
+    if(home&&home.path&&cur&&sameUpTo(cur,home.path,home.depth))return false;
+    toast("🔒 נעילת מפתח: לא נרשמת כחייל במסגרת אחרת");return true;}
+  async function write(path,data,errId){if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).set(data));if(errId)showErr(errId,"");doneToast(t0,"נשמר ✓");return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
+  async function patch(path,data,errId){if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).update(data));if(errId){showErr(errId,"");doneToast(t0,"השינויים נשמרו ✓");}return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
   async function remove(path){const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).delete());doneToast(t0,"נמחק ✓");return true;}catch(e){console.warn(path,e);errToast(t0,e);return false;}}
   function unitOptions(sel,val){
     const prev=val!=null?val:sel.value;sel.textContent="";
@@ -685,6 +691,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   }
   async function openMemberPage(m,u){
     let s=memberSoldier(m);
+    if(realAdmin&&m.id===uid&&(!s||s.memberId!==uid))return toast("נעילת מפתח: לא נוצר דף חייל בשבילך כאן");
     if(s&&s.memberId!==m.id){const upd={memberId:m.id};if(!s.num&&m.pid)upd.num=m.pid;if((!s.role||s.role==="חייל")&&m.title&&m.title!=="כללי")upd.role=m.title;await patch("soldiers/"+s.id,upd);}
     if(!s){
       const id=newId();const unit=Object.assign({},u.path);
@@ -2463,9 +2470,30 @@ const top=el("div","top");
     const c=S.filter(x=>{if(x.memberId)return false;const st=nameToks(x.name||"");return st.length>=2&&st.length===mt.length&&mt.every(w=>st.includes(w));});
     return c.length===1?c[0]:null;
   }
+  /* developer lock: list soldier records that are me outside my own platoon, and offer to remove them */
+  let devChecked=false;
+  function devSelfCheck(){
+    if(devChecked||!realAdmin||asUser||!me||!soldiersLoaded)return;devChecked=true;
+    const home=unitById(me.unitId);if(!home||!home.path)return;
+    const bad=soldiers.filter(x=>(x.memberId===uid||x.id==="m-"+uid)&&!sameUpTo(x.unit,home.path,home.depth));
+    if(!bad.length)return;
+    setTimeout(()=>{const b=sheet("נעילת מפתח");
+      b.append(el("div","mini","מצאתי שאתה רשום כחייל מחוץ ל"+unitLabel(home)+". כנראה זה קרה בטעות כשעברת בין מסגרות. לבחור מה להסיר:"));
+      bad.forEach(x=>{const u=units.find(z=>sameUpTo(x.unit,z.path,z.depth)&&z.depth===Math.max(...units.filter(q=>sameUpTo(x.unit,q.path,q.depth)).map(q=>q.depth)));
+        const nW=weapons.filter(w=>w.owner===x.id).length;
+        const r=el("button","rsact");r.type="button";r.style.marginTop="8px";
+        r.append(el("span",null,"🗑 "+(x.name||"?")+" · "+(u?unitLabel(u):"מסגרת לא ידועה")));
+        const sm=el("div","mini",nW?"חתום עליו "+nW+" פריטים, לכן רק אנתק אותו מהחשבון שלך":"יימחק מרשימת החיילים");sm.style.fontWeight="400";r.append(sm);
+        r.onclick=async()=>{r.disabled=true;const ok=nW?await patch("soldiers/"+x.id,{memberId:""}):await remove("soldiers/"+x.id);
+          sm.textContent=ok!==false?"✓ טופל":"לא הצליח, נסו שוב";if(ok===false)r.disabled=false;};
+        b.append(r);});
+      const c=el("button","ghost","סגירה");c.type="button";c.style.marginTop="10px";c.onclick=closeSheet;b.append(c);},2500);
+  }
   let linkDone=false,creatingMe=false,soldiersLoaded=false;
   async function ensureLink(){
     if(linkDone||!me||!soldiersLoaded)return;
+    // the developer walks through other units and previews: never add or link him as a soldier automatically
+    if(realAdmin||asUser){devSelfCheck();return;}
     const s=mySoldier();
     if(!s){
       // a commander who joined with the unit link and isn't on the list yet: add him (as a commander)
