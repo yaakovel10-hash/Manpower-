@@ -1849,6 +1849,9 @@ html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-bac
 .alkv{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
 .alkv b{font-weight:600}
 .rsgroup{scroll-margin-top:100px}
+@keyframes fidglow{0%,100%{box-shadow:0 0 0 0 transparent}20%,70%{box-shadow:0 0 0 3px var(--accent),0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}}
+.fidflash{animation:fidglow 2.4s ease;border-radius:16px}
+@media (prefers-reduced-motion:reduce){.fidflash{animation:none;outline:3px solid var(--accent)}}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3087,6 +3090,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=b11aaf2545"></script>
+<script src="app.js?v=e9f00cea9d"></script>
 </body>
 </html>

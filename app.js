@@ -2182,7 +2182,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const canDecide=canDecideReq(r.unit);
     if(reqEd.has(r.id)){const c=el("div","req editing");return reqEditCard(r,base,c);}
     const sol=soldierById(r.soldierId);
-      const c=el("div","req"+(r.status==="approved"&&reqOutNow(r)?" out":""));
+      const c=el("div","req"+(r.status==="approved"&&reqOutNow(r)?" out":""));c.dataset.fid=r.id;
       if(withName){const a=el("a","who",sol?sol.name:r.via==="link"?(r.sname||"חייל")+(r.pid?" · מ.א "+r.pid:""):"חייל שנמחק");if(sol)a.href="#soldier-"+sol.id;const sub=sol?[sol.squad?"כיתה "+sol.squad:"",reqOutNow(r)&&r.status==="approved"?"🏠 בחוץ עכשיו":""].filter(Boolean).join(" · "):"";const hd=el("div");hd.append(a);if(sub)hd.append(el("span","mini"," · "+sub));c.append(hd);}
 const top=el("div","top");
       top.append(el("span","when",reqWhen(r)));if(r.status==="pending")top.append(el("span","pill st-pending",ST.pending||""));c.append(top);
@@ -3598,7 +3598,7 @@ const top=el("div","top");
     rows.sort((a,b)=>(ord[absStatus(a.x,abDay)]-ord[absStatus(b.x,abDay)])||((a.x.start||"").localeCompare(b.x.start||""))||((a.s&&a.s.name)||"").localeCompare((b.s&&b.s.name)||"","he"));
     rows.forEach(({x,s})=>{
       const st=x.ret!=null?"done":absStatus(x,abDay);
-      const li=el("li","abrow"+(st?" st-"+st:""));
+      const li=el("li","abrow"+(st?" st-"+st:""));li.dataset.fid=x.id;
       const tag=el("span","abtag",x.absType||x.type||"היעדרות");tag.dataset.t=x.req?"req":(AB_TYPES.indexOf(x.absType)>=0?String(AB_TYPES.indexOf(x.absType)):(allAbTypes().includes(x.absType)?"x":"o"));
       const info=el("div","info");
       {const n1=el("div","n1");n1.append(s?sLink(s.name,s.id):"חייל שנמחק");info.append(n1);}
@@ -3748,7 +3748,7 @@ const top=el("div","top");
   $("wrHistBtn").onclick=()=>{wrHist=!wrHist;renderWear();};
   function wearRow(x,hist){
     const s=x.soldierId?soldiers.find(z=>z.id===x.soldierId):null;
-    const li=el("li","wrrow"+(wrOpen===x.id?" open":""));
+    const li=el("li","wrrow"+(wrOpen===x.id?" open":""));li.dataset.fid=x.id;
     const ic=el("div","wricon");svgSet(ic,SHIRT_SVG);
     const info=el("div","info");info.append(el("div","n1",x.item||"בלאי"));
     const n3=el("div","n3");n3.append(s?sLink(s.name,s.id):(x.ownerName||"—"));if(x.via==="link"){n3.append(el("span","linkreq","📱 מהקישור"));}
@@ -4052,6 +4052,7 @@ const top=el("div","top");
     function render(){
       const t=todayKey(),R=o.src();
       const pend=R.filter(r=>r.status==="pending"),appr=R.filter(r=>r.status==="approved"&&(r.to||r.from||"")>=t);
+      if(alFocusId&&!$(o.v).hidden){const it=R.find(r=>r.id===alFocusId);if(it){tab=pend.includes(it)?"pending":appr.includes(it)?"approved":"past";$$("Q").value="";}}
       const outNow=appr.filter(reqOutNow).length;
       $(o.cnt).textContent=pend.length?pend.length+" ממתינים":(outNow?outNow+" בחוץ עכשיו":"אין ממתינים");
       {const np=pend.filter(r=>canDecideReq(r.unit)).length,b=$(o.badge);b.hidden=!np;b.textContent=np;}
@@ -5522,7 +5523,7 @@ const top=el("div","top");
     li.append(acts);return li;
   }
   function puSoldierRow(sid,L,hist){
-    const ok=hist?"h:"+sid:sid,s=soldierById(sid),li=el("li","purow tap"+(puOpenS===ok?" open":""));
+    const ok=hist?"h:"+sid:sid,s=soldierById(sid),li=el("li","purow tap"+(puOpenS===ok?" open":""));li.dataset.fid="s:"+sid;
     const ph=el("div","ph"),who=el("div","who");
     who.append(s?sLink(s.name,s.id):el("b",null,"חייל שנמחק"));
     const debt=el("div","debt");
@@ -6505,9 +6506,26 @@ const top=el("div","top");
   }
   /* tap a log line: go to the thing that changed; if it can't be reached (deleted, another unit), show what is known */
   const AL_GO={task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
+  let alFocusId=null;
+  // show the unit the item belongs to (the developer may be looking at another one)
+  function alShowUnit(u){if(!u||!mgr()||inView(u))return;
+    const c=units.filter(z=>z.path&&sameUpTo(u,z.path,z.depth)).sort((a,b)=>b.depth-a.depth)[0];
+    viewSel=c?c.id:"*";try{localStorage.setItem("viewUnit",viewSel);}catch(_){}try{lastSigReset();}catch(_){}}
+  // after the screen opens: scroll to the item and make it glow for a moment
+  function alFlash(id,tries){tries=tries||0;
+    const n=[...document.querySelectorAll('[data-fid="'+id+'"]')].find(z=>z.offsetParent&&!z.closest("section[hidden]"));
+    if(!n){if(tries<12)return void setTimeout(()=>alFlash(id,tries+1),150);alFocusId=null;return;}
+    n.scrollIntoView({block:"center",behavior:"smooth"});n.classList.remove("fidflash");void n.offsetWidth;n.classList.add("fidflash");setTimeout(()=>{n.classList.remove("fidflash");},2600);alFocusId=null;}
   function alTarget(e){
     if(e.op==="batch"||e.op==="del"||!e.doc)return null;
-    const A={soldiers,weapons,events,requests,units}[e.col];const x=A&&A.find(z=>z.id===e.doc);
+    const A={soldiers,weapons,events,requests,units}[e.col];const x0=A&&A.find(z=>z.id===e.doc);
+    if(!x0)return null;
+    const go=alTarget0(e,x0);if(!go)return null;
+    return ()=>{alShowUnit(x0.unit);alFocusId=x0.id;
+      if(e.col==="events"){if(x0.kind==="wear")wrOpen=x0.id;if(x0.kind==="pun"){puOpenS=x0.soldierId;alFocusId="s:"+x0.soldierId;}if(x0.kind==="abs"&&x0.date)try{abDay=x0.date<=todayKey()&&(x0.to||x0.date)>=todayKey()?todayKey():x0.date;}catch(_){}}
+      const fid=alFocusId;go();try{renderAll();}catch(_){}setTimeout(()=>alFlash(fid),300);};
+  }
+  function alTarget0(e,x){
     if(e.col==="soldiers")return x?()=>{location.hash="soldier-"+encodeURIComponent(x.id);}:null;
     if(e.col==="weapons")return x?()=>{location.hash="weapons";setTimeout(()=>{try{openW(x);}catch(_){}},250);}:null;
     if(e.col==="requests")return x?()=>{location.hash=x.kind==="med"?"med":"reqs";}:null;
@@ -7551,7 +7569,7 @@ const top=el("div","top");
   function tkDue(x,t){if(!x.due)return null;const s=el("span",null,"📅 "+shortD(x.due));
     if(!x.done&&x.due<t){s.className="late";s.textContent="⏰ באיחור · "+shortD(x.due);}else if(!x.done&&x.due===t){s.className="today";s.textContent="📅 היום";}return s;}
   function tkRow(x){
-    const t=todayKey(),li=el("li","p"+(x.pri||3)+(x.done?" done":""));
+    const t=todayKey(),li=el("li","p"+(x.pri||3)+(x.done?" done":""));li.dataset.fid=x.id;
     const c=el("button","tkchk");c.type="button";c.innerHTML=CHK_SVG;c.setAttribute("aria-label",x.done?"החזרה לפתוחות":"סימון שבוצע");c.onclick=()=>tkToggle(x,li);
     const body=el("div","tkbody");body.append(el("div","tkt",x.title||""));
     const m=el("div","tkmeta");const d=tkDue(x,t);if(d)m.append(d);if(x.who)m.append(el("span",null,"👤 "+x.who));if(x.note)m.append(el("span",null,"📝 "+x.note));
