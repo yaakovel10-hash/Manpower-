@@ -6563,7 +6563,7 @@ const top=el("div","top");
   /* how a log line reads */
   const AL_COL={pushTokens:"רישום הטלפון להתראות",selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
-  const AL_EVK={chk:"משימת סימון מהירה",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_EVK={chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"רובריקות",start:"שעה",end:"שעה",absType:"סוג"};
   // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
   const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
@@ -6740,8 +6740,8 @@ const top=el("div","top");
     // the way in: a small "+ סימון מהיר" on the soldiers card
     {const t=document.querySelector('#homeTiles > .tile[href="#attend"]');if(t){let b=t.querySelector(".chkadd");
       if(!canWrite()||L.length){if(b)b.remove();}
-      else if(!b){b=el("button","chkadd");b.type="button";b.setAttribute("aria-label","משימת סימון מהירה, למשל עלייה לאוטובוס");
-        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l1.6 1.6L8.5 5.7M4 15l1.6 1.6 2.9-2.9"/><path d="M12 7.5h8M12 15.5h8"/></svg>';b.append(el("span",null,"סימון מהיר"));
+      else if(!b){b=el("button","chkadd");b.type="button";b.setAttribute("aria-label","סימון נוכחות מהיר, למשל עלייה לאוטובוס");
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l1.6 1.6L8.5 5.7M4 15l1.6 1.6 2.9-2.9"/><path d="M12 7.5h8M12 15.5h8"/></svg>';b.append(el("span",null,"סימון נוכחות מהיר"));
         const stop=e=>{e.stopPropagation();};b.addEventListener("pointerdown",stop);b.addEventListener("touchstart",stop,{passive:true});
         b.onclick=e=>{e.preventDefault();e.stopPropagation();openChkNew();};t.append(b);}
       // the topic's alert count sits in the same corner: the pill moves over to make room
@@ -6752,7 +6752,7 @@ const top=el("div","top");
   const chkPast=t=>{t=String(t||"");const M=[[/^עלייה ל/,"עלו ל"],[/^חזרה /,"חזרו "],[/^קבלת /,"קיבלו "],[/^הגעה ל?/,"הגיעו "],[/^ספירת /,"נספרו ב"]];for(const [r,v] of M)if(r.test(t))return t.replace(r,v);return "סומנו";};
   const canWrite=()=>!!(me&&(memberOk()||isAdmin||isMaster))&&!asUser;
   function openChkNew(){
-    const b=sheet("משימת סימון מהירה");
+    const b=sheet("סימון נוכחות מהיר");
     b.append(el("div","mini","מופיעה במסך הבית אצל כל המפקדים, וכל אחד יכול לסמן. כשכולם מסומנים היא נהיית ירוקה."));
     const L1=el("label","f","מה בודקים");const ti=el("input");ti.type="text";ti.maxLength=50;ti.value=CHK_PRE[0];L1.append(ti);b.append(L1);
     const pr=el("div","chips");CHK_PRE.forEach(t=>{const c=el("button","chipbtn",t);c.type="button";c.onclick=()=>{ti.value=t;};pr.append(c);});b.append(pr);
@@ -7348,7 +7348,7 @@ const top=el("div","top");
 
   /* ---------- phone notifications: chosen alerts pop up as regular phone notifications while the app is open or in the background ---------- */
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],
-    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["ck","משימת סימון מהירה הושלמה (כולם סומנו)",""],["nu","משתמש חדש נרשם לאפליקציה","",1],["fb","משוב חדש על האפליקציה","",true]];
+    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["ck","סימון נוכחות מהיר הושלמה (כולם סומנו)",""],["nu","משתמש חדש נרשם לאפליקציה","",1],["fb","משוב חדש על האפליקציה","",true]];
   function pnCfg(){let c=null;try{c=JSON.parse(localStorage.getItem("mp-pn")||"null");}catch(_){}c=c||{on:false,t:{}};PN_T.forEach(([k])=>{if(c.t[k]===undefined)c.t[k]=true;});return c;}
   function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}try{pushSync();}catch(_){}}
   /* ---------- Push from the server (functions/index.js): this phone registers once, and the server notifies it even when the app is closed ---------- */
