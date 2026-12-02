@@ -2894,9 +2894,26 @@ const top=el("div","top");
     const tc={};W.forEach(w=>{const t=wType(w.type);tc[t]=(tc[t]||0)+1;});const types=Object.keys(tc).sort((a,b)=>(tc[b]-tc[a])||a.localeCompare(b,"he"));
     const oa=el("option",null,'כל הצל"מ ('+W.length+")");oa.value="*";tsel.append(oa);
     types.forEach(t=>{const o=el("option",null,t+" ("+W.filter(w=>wType(w.type)===t).length+")");o.value=t;tsel.append(o);});
-    // always opens on all items; a type picked here stays only while on the screen
-    const pick=vfTouched&&(tv==="*"||types.includes(tv))?tv:"*";
+    // first a card per kind (נשק, כוונת…); tapping one shows its list. The pick stays only while on the screen
+    const pick=vfTouched&&(tv==="*"||types.includes(tv))?tv:"";
+    const cats=$("vfCats");cats.textContent="";cats.hidden=!!pick;$("vfHead").hidden=!pick;
+    if(!pick){
+      const ul0=$("vfList"),ua0=$("vfAway");ul0.textContent="";ua0.textContent="";$("vfAwayH").hidden=true;$("vfEmpty").hidden=W.length>0;
+      let dn=0;
+      const card=(t,L,all)=>{const m=getMarks(rollKey("vf",t)),d=L.filter(w=>m.has(w.id)).length,fl=L.filter(w=>openFaults(w).length).length;if(!all)dn+=d;
+        const b=el("button","vfcat"+(all?" all":"")+(L.length&&d===L.length?" done":""));b.type="button";
+        const ic=el("div","vfic");svgSet(ic,all?weaponIcon(types[0]||""):weaponIcon(L[0].type));
+        const p=el("div","vfp"),f=el("i");f.style.width=(L.length?d/L.length*100:0).toFixed(1)+"%";p.append(f);
+        b.append(ic,el("b",null,all?'כל הצל"מ':t),el("span","vfn",(L.length===1?"פריט אחד":L.length+" פריטים")+(d?" · "+d+" נבדקו":"")),p);
+        if(L.length&&d===L.length)b.append(el("span","vfok","✓"));else if(fl){const x=el("span","vfflt","⚠ "+fl);x.title=fl+" עם תקלה";b.append(x);}
+        b.onclick=()=>{vfTouched=true;tsel.value=all?"*":t;renderVerify();scrollTo({top:0});};cats.append(b);};
+      types.forEach(t=>card(t,W.filter(w=>wType(w.type)===t)));
+      if(types.length>1)card("*",W,true);
+      progress($("vfBar"),$("vfCount"),dn,W.length);
+      return;
+    }
     tsel.value=pick;
+    $("vfBt").textContent=pick==="*"?'כל הצל"מ':pick;svgSet($("vfBic"),weaponIcon(pick==="*"?(types[0]||""):(W.find(w=>wType(w.type)===pick)||{}).type||""));
     const ty=tsel.value,sq=squadSelect($("vfSquad"));
     const ul=$("vfList"),ua=$("vfAway");ul.textContent="";ua.textContent="";
     if(!ty){$("vfEmpty").hidden=true;$("vfAwayH").hidden=true;progress($("vfBar"),$("vfCount"),0,0);$("vfCount").textContent="";return;}
@@ -2935,7 +2952,8 @@ const top=el("div","top");
   }
   let vfTouched=false;
   addEventListener("hashchange",()=>{if(location.hash!=="#verify")vfTouched=false;});
-  $("vfType").onchange=()=>{vfTouched=true;renderVerify();};$("vfSquad").onchange=renderVerify;$("vfWho").onchange=renderVerify;$("vfUnstored").onchange=renderVerify;
+  $("vfType").onchange=()=>{vfTouched=true;renderVerify();};
+  $("vfBack").onclick=()=>{$("vfType").value="";vfTouched=false;renderVerify();scrollTo({top:0});};$("vfSquad").onchange=renderVerify;$("vfWho").onchange=renderVerify;$("vfUnstored").onchange=renderVerify;
   $("vfReset").onclick=()=>{const ty=$("vfType").value;if(!ty)return;setMarks(rollKey("vf",ty),new Set());renderVerify();toast("הבדיקה אופסה");};
 
   /* ---------- schedule (unit events) & absences / duties ---------- */
