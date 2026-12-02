@@ -5004,7 +5004,7 @@ const top=el("div","top");
   /* ---------- מבנה וארגון לקרב ---------- */
   const FIG='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a7 6 0 0 1 14 0z" fill="currentColor" fill-opacity=".25"/><path d="M7 11h18"/><circle cx="16" cy="14" r="4"/><path d="M8 29c0-5 3.5-8 8-8s8 3 8 8"/><path d="M22 20l6-5"/></svg>';
   let obTab="iron",obSel=null,obSaveT=null;
-  try{obTab=localStorage.getItem("obTab")||"iron";}catch(_){}
+  try{obTab=localStorage.getItem("obTab")||"iron";}catch(_){}if(obTab==="front")obTab="iron"; // "2 לפנים" is locked for now
   const obId=()=>{const id=curView();return "orbat-"+(id!=="*"?id:(me&&me.unitId)||"all");};
   const obDoc=()=>events.find(x=>x.id===obId())||null;
   let obLocal=null; // working copy, saved shortly after each change
@@ -5180,7 +5180,7 @@ const top=el("div","top");
     $("obPoolWrap").hidden=false;$("obPoolN").textContent=pool.length?"("+pool.length+")":"— כולם משובצים";
     $("obPoolWrap").onclick=()=>{if(obSel&&obSel.place!=="pool")obTap({pool:true});};
   }
-  document.querySelectorAll("#obTabs button").forEach(b=>b.onclick=()=>{obTab=b.dataset.t;obSel=null;try{localStorage.setItem("obTab",obTab);}catch(_){}renderOrbat();});
+  document.querySelectorAll("#obTabs button").forEach(b=>b.onclick=()=>{if(b.classList.contains("locked")){toast("2 לפנים – בקרוב...");return;}obTab=b.dataset.t;obSel=null;try{localStorage.setItem("obTab",obTab);}catch(_){}renderOrbat();});
   document.querySelectorAll("#obColMode button").forEach(b=>b.onclick=()=>{
     if(b.classList.contains("locked")){toast("2 טורים רגיל – בקרוב...");return;}
     const d=obData();d.cols.mode=b.dataset.m;obSave();renderOrbat();});
@@ -6233,6 +6233,7 @@ const top=el("div","top");
       shTog(B,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
         shTog(B,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});}
       {const g=shGroup(b,"🧰 כלים ועזרה","מדריך · שחזור נתונים"),B=g.body;
+        shAct(B,"👆 מדריך אינטראקטיבי: מראה איפה ללחוץ",()=>{closeSheet();setTimeout(openTours,250);});
         shAct(B,"📖 מדריך למשתמש: מה כל דבר עושה",()=>window.open("guide.html","_blank"));
         shAct(B,"↺ שחזור נתונים שנמחקו",bkOpenUI);}
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
@@ -6712,6 +6713,85 @@ const top=el("div","top");
     let pi=-1;for(let i=P.length-1;i>=0;i--){if(i!==ci&&endOf(i)<=nm){pi=i;break;}}
     return {P,ci,ni,pi,nm,m,endOf};
   }
+  /* ---------- interactive guide: a dimmed screen with a lit spot on the real button, and what to do with it ---------- */
+  const byText=(sel,tx)=>()=>[...document.querySelectorAll(sel)].find(n=>n.offsetParent&&(n.textContent||"").includes(tx));
+  const vis1=sel=>()=>[...document.querySelectorAll(sel)].find(n=>n.offsetParent);
+  const TOURS=[
+    {id:"attend",ic:"✅",t:"נוכחות בבוקר",sub:"מי כאן, מי בחוץ, ורשימות",steps:[
+      {go:"",el:vis1('#homeTiles>.tile[href="#attend"]'),tx:"לוחצים על כרטיס החיילים.",tap:1},
+      {el:vis1("#atLoc"),tx:"כאן רואים איפה המחלקה עכשיו. אם אתם לא בבסיס, לוחצים ומוסיפים מקום לפי שעות."},
+      {el:vis1("#atList .rollrow"),tx:"רואים חייל? לוחצים על השורה שלו, והיא נצבעת בירוק. לחיצה נוספת מבטלת.",tap:1},
+      {el:vis1("#atCount"),tx:"כאן הספירה: כמה סומנו מתוך כמה צריכים להיות."},
+      {el:vis1("#lstNew"),tx:"צריך לדעת מי קיבל ציוד, מי חתם או מי חסר? יוצרים רשימה עם כותרת, וכל המפקדים מסמנים בה."}]},
+    {id:"chk",ic:"🚌",t:"סימון נוכחות מהיר",sub:"למשל: כולם עלו לאוטובוס",steps:[
+      {go:"",el:vis1("#homeTiles .chkadd"),tx:"בכרטיס החיילים לוחצים על \"סימון נוכחות מהיר\".",tap:1},
+      {el:vis1(".rsbody input[type=text]"),tx:"כותבים מה בודקים, או בוחרים מהכפתורים למטה."},
+      {el:vis1(".rsbody select"),tx:"בוחרים מי ברשימה: מי שנמצא, כולם, או כיתה."},
+      {el:vis1(".rsbody button.primary"),tx:"פותחים. הרשימה מופיעה במסך הבית אצל כל המפקדים, וכל אחד מסמן מהטלפון שלו. כשכולם מסומנים, כולם מקבלים התראה."}]},
+    {id:"req",ic:"📝",t:"אישור בקש\"צ",sub:"ממתינים, אישור, וקישור לחיילים",steps:[
+      {go:"reqs",el:vis1("#rqTabs"),tx:"\"ממתינים\" זה מה שמחכה לך. \"מאושרים\" זה מי יוצא בקרוב."},
+      {el:vis1("#rqList .approve"),tx:"אישור או דחייה בלחיצה אחת. המפקד שהגיש מקבל התראה."},
+      {el:vis1("#openRQ"),tx:"כך מגישים בקש\"צ בשם חייל."},
+      {el:vis1('#v-reqs [data-slink="req"]'),tx:"ועדיף: שולחים לחיילים את הקישור, והם מגישים לבד. אתה רק מאשר."}]},
+    {id:"soldier",ic:"➕",t:"הוספת חיילים",sub:"אחד אחד, או כולם מקובץ",steps:[
+      {go:"soldiers",el:vis1("#openImp"),tx:"הכי מהיר: ייבוא מקובץ. אקסל, PDF או אפילו צילום מסך של רשימה, וכל המחלקה נכנסת בבת אחת."},
+      {el:vis1("#openS"),tx:"או חייל אחד: לוחצים כאן.",tap:1},
+      {el:vis1("#sName"),tx:"שם מלא, ומתחת מספר אישי ותפקיד."},
+      {el:vis1('#formS button[type=submit], #formS .primary'),tx:"שומרים, והחייל מופיע אצל כל המפקדים במסגרת."}]},
+    {id:"zr",ic:"🔫",t:"בדיקת צל\"מ ודו\"ח צ",sub:"לפי סוג, ושליחה בוואטסאפ",steps:[
+      {go:"verify",el:vis1("#vfCats .vfcat"),tx:"כל כרטיס הוא סוג (M4, כוונות…). לוחצים על סוג כדי לבדוק אותו.",tap:1},
+      {el:vis1("#vfList .rollrow"),tx:"רואים את הפריט? לוחצים על השורה, והיא נצבעת בירוק."},
+      {el:vis1("#vfBack"),tx:"חזרה לכל הסוגים. על כל כרטיס כתוב כמה נבדקו."},
+      {el:vis1("#openZR"),tx:"דו\"ח צ: לכל פריט \"עליו\" או \"מאופסן\", ושליחה בוואטסאפ בשתי דקות."}]},
+    {id:"loc",ic:"📍",t:"לו\"ז מיקום",sub:"אוטובוס, שטח, בסיס, לפי שעות",steps:[
+      {go:"attend",el:vis1("#atLoc"),tx:"לוחצים על לו\"ז מיקום.",tap:1},
+      {el:vis1(".rsbody .locchips"),tx:"בוחרים מקום, או כותבים אחד חדש."},
+      {el:vis1(".rsbody input[type=time]"),tx:"השעות מתמלאות לבד: המקום החדש מתחיל כשהקודם נגמר. מתקנים אם צריך."},
+      {el:vis1(".rsbody button.primary"),tx:"מוסיפים. האפליקציה עוברת לבד ממקום למקום, ובין לבין המחלקה בבסיס."}]},
+    {id:"push",ic:"🔔",t:"התראות לטלפון",sub:"שלא יתפספס בקש\"צ או תקלה",steps:[
+      {go:"",el:vis1("#setBtn"),tx:"לוחצים על הגדרות.",tap:1},
+      {el:byText(".rsghead","התראות"),tx:"פותחים את \"התראות\".",tap:1},
+      {el:vis1(".rsgroup.open .rstog"),tx:"מדליקים, ובוחרים על מה לקבל התראה. ההתראות מגיעות גם כשהאפליקציה סגורה."}]},
+    {id:"edit",ic:"✏️",t:"תיקון טעות",sub:"עריכה במקום מחיקה",steps:[
+      {go:"wear",el:vis1("#wrList li"),tx:"לוחצים על השורה כדי לפתוח אותה.",tap:1},
+      {el:vis1("#wrList .edbtn"),tx:"\"✏️ עריכה\" מתקנת בלי למחוק. כפתור כזה יש ליד כל רשומה באפליקציה."},
+      {tx:"טיפ: לא בטוחים מה כפתור עושה? לחיצה ארוכה עליו מסבירה בשביל מה הוא."}]},
+  ];
+  let tourOn=null;
+  function tourEnd(){if(!tourOn)return;const T=tourOn;tourOn=null;T.ov.remove();T.bub.remove();removeEventListener("scroll",T.pos,true);removeEventListener("resize",T.pos);document.removeEventListener("click",T.tapL,true);}
+  function tourStart(id){tourEnd();closeSheet&&closeSheet();const tour=TOURS.find(x=>x.id===id);if(!tour)return;
+    const ov=el("div","tourov"),spot=el("div","tourspot"),bub=el("div","tourbub");ov.append(spot);document.body.append(ov,bub);
+    const T={tour,i:0,ov,bub,spot,target:null};tourOn=T;
+    T.pos=()=>{const n=T.target;if(!n||!n.isConnected){spot.hidden=true;bub.classList.add("center");bub.style.top="";bub.style.left="";return;}
+      const r=n.getBoundingClientRect(),pd=6;spot.hidden=false;bub.classList.remove("center");
+      Object.assign(spot.style,{left:(r.left-pd)+"px",top:(r.top-pd)+"px",width:(r.width+pd*2)+"px",height:(r.height+pd*2)+"px"});
+      const h=bub.offsetHeight,vh=innerHeight;let y=r.bottom+16;if(y+h>vh-90)y=Math.max(12,r.top-h-16);bub.style.top=y+"px";bub.style.left="";};
+    T.tapL=e=>{const st=T.tour.steps[T.i];if(!st||!st.tap||!T.target)return;if(T.target.contains(e.target))setTimeout(()=>step(T.i+1),450);};
+    addEventListener("scroll",T.pos,true);addEventListener("resize",T.pos);document.addEventListener("click",T.tapL,true);
+    const step=async i=>{if(tourOn!==T)return;if(i>=tour.steps.length){tourEnd();toast("✓ סיימת: "+tour.t);return;}
+      T.i=i;const st=tour.steps[i];
+      if(st.go!=null){if(location.hash.replace("#","")!==st.go)location.hash=st.go;else try{route();}catch(_){}await new Promise(r=>setTimeout(r,450));}
+      let n=null;for(let k=0;k<12&&!n;k++){n=st.el?st.el():null;if(!n)await new Promise(r=>setTimeout(r,120));}
+      if(tourOn!==T)return;T.target=n;
+      if(n){n.scrollIntoView({block:"center",behavior:"instant"});}
+      bub.textContent="";
+      const top=el("div","tourtop");top.append(el("span","tourn",tour.ic+" "+tour.t+" · "+(i+1)+"/"+tour.steps.length));
+      const x=el("button","tourx","✕");x.type="button";x.setAttribute("aria-label","סגירת המדריך");x.onclick=tourEnd;top.append(x);
+      bub.append(top,el("p",null,n||!st.el?st.tx:st.tx+" (אין כאן כרגע פריטים להראות, אז רק מסבירים)"));
+      const ft=el("div","tourft");
+      if(i>0){const bk=el("button","ghost sm","הקודם");bk.type="button";bk.onclick=()=>step(i-1);ft.append(bk);}
+      const nx=el("button","primary sm",st.tap&&n?"דלג":i===tour.steps.length-1?"סיום":"הבא");nx.type="button";if(st.tap&&n)nx.className="ghost sm";nx.onclick=()=>step(i+1);ft.append(nx);
+      if(st.tap&&n)ft.prepend(el("span","tourhint","👆 לחצו על המקום המסומן"));
+      bub.append(ft);ov.classList.toggle("pass",!!(st.tap&&n));
+      requestAnimationFrame(()=>{T.pos();setTimeout(T.pos,350);});};
+    step(0);}
+  function openTours(){const b=sheet("מדריך: איך עושים");
+    b.append(el("div","mini","בוחרים משימה, והמדריך מראה על המסך עצמו איפה ללחוץ, צעד אחרי צעד."));
+    TOURS.forEach(t=>{const x=el("button","rsact tourpick");x.type="button";x.append(el("span","tpic",t.ic));const tx=el("span","rstx");tx.append(el("b",null,t.t),el("span","mini",t.sub));x.append(tx);
+      x.onclick=()=>{closeSheet();setTimeout(()=>tourStart(t.id),250);};b.append(x);});
+    const full=el("button","ghost","📖 המדריך המלא בטקסט");full.type="button";full.style.marginTop="10px";full.onclick=()=>window.open("guide.html","_blank");b.append(full);}
+  // the text guide links here: index.html#tour=attend
+  {const m=location.hash.match(/^#tour=([a-z]+)$/);if(m){const id=m[1];history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>{const w=()=>{if(ready&&me)tourStart(id);else setTimeout(w,400);};w();},1200);}}
   /* ---------- long press on a button: a very short explanation of what it does ---------- */
   const TIP_ID={
     setBtn:"מתאימים את האפליקציה אליך: מה רואים, על מה מקבלים התראות",editMe:"כשעברת תפקיד או מסגרת, מעדכנים כאן ורואים את האנשים הנכונים",logout:"כשמעבירים את הטלפון למישהו אחר",
@@ -7094,7 +7174,7 @@ const top=el("div","top");
     navPicker(b,"more");
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
-    lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך",()=>window.open("guide.html","_blank"));
+    lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("👆 מדריך: איך עושים",()=>{closeSheet();setTimeout(openTours,250);});
     b.append(ex);
   }
   // the bar on top + every rubric below. "more": a tap opens the rubric. "set": tap a slot, then a rubric (or a rubric fills the first empty slot).

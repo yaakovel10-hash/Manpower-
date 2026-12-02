@@ -1895,6 +1895,22 @@ button,a.linkbtn{-webkit-touch-callout:none}
 @media (prefers-reduced-motion:reduce){.tipbub{animation:none}}
 .dupq{display:grid;gap:6px}.dupq+.dupq{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 .dupbtns{display:flex;gap:8px;flex-wrap:wrap}.dupbtns button{flex:1 1 140px}
+/* interactive guide */
+.tourov{position:fixed;inset:0;z-index:9990;pointer-events:auto}
+.tourov.pass{pointer-events:none}
+.tourspot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(6,9,4,.62),0 0 0 3px var(--accent),0 0 24px 6px color-mix(in srgb,var(--accent) 55%,transparent);transition:all .28s cubic-bezier(.2,.8,.2,1);pointer-events:none;animation:tourpulse 1.6s ease-in-out infinite}
+@keyframes tourpulse{50%{box-shadow:0 0 0 9999px rgba(6,9,4,.62),0 0 0 4px var(--accent),0 0 34px 10px color-mix(in srgb,var(--accent) 45%,transparent)}}
+.tourbub{position:fixed;z-index:9995;left:14px;right:14px;max-width:460px;margin:0 auto;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:20px;padding:12px 14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);transition:top .28s cubic-bezier(.2,.8,.2,1)}
+.tourbub.center{top:50%!important;transform:translateY(-50%)}
+.tourbub p{margin:6px 0 10px;font-size:16px;font-weight:600;line-height:1.45}
+.tourtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tourn{font-size:12.5px;color:var(--muted);font-weight:600}
+.tourx{border:0;background:none;color:var(--muted);font-size:18px;padding:2px 6px;cursor:pointer}
+.tourft{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.tourft .tourhint{margin-inline-end:auto;font-size:13px;color:var(--accent);font-weight:700}
+.tourpick{display:flex!important;align-items:center;gap:12px;margin-top:8px;text-align:start}
+.tourpick .tpic{font-size:24px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);flex:none}
+@media (prefers-reduced-motion:reduce){.tourspot{animation:none;transition:none}.tourbub{transition:none}}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2385,7 +2401,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
     <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1>מבנה וארגון לקרב</h1><button class="pencil" type="button" id="obImg" hidden aria-label="שליחת 2 הטורים כתמונה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-9 8"/></svg></button><button class="pencil wa" type="button" id="obWa" hidden aria-label="שליחת 2 הטורים בוואטסאפ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.5 4.5 0 0 1-2.7-2.7l.8-1-1-2z"/></svg></button></div>
     <div class="seg" role="tablist" id="obTabs">
       <button type="button" role="tab" data-t="iron">מספרי ברזל</button>
-      <button type="button" role="tab" data-t="front">2 לפנים</button>
+      <button type="button" role="tab" data-t="front" class="locked" aria-disabled="true">🔒 2 לפנים</button>
       <button type="button" role="tab" data-t="cols">2 טורים</button>
     </div>
     <p class="err" id="obErr" hidden></p>
@@ -3136,6 +3152,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=bef3c5b750"></script>
+<script src="app.js?v=c10930b354"></script>
 </body>
 </html>
