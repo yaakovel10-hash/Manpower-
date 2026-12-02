@@ -6724,6 +6724,17 @@ const top=el("div","top");
   const byText=(sel,tx)=>()=>[...document.querySelectorAll(sel)].find(n=>n.offsetParent&&(n.textContent||"").includes(tx));
   const vis1=sel=>()=>[...document.querySelectorAll(sel)].find(n=>n.offsetParent);
   const TOURS=[
+    {id:"welcome",ic:"👋",t:"סיור באפליקציה",sub:"הדברים הכי שימושיים, בדקה",steps:[
+      {go:"",el:vis1('#homeTiles>.tile[href="#attend"]'),tx:"חיילים: מי בבסיס ומי בחוץ מתעדכן לבד. בקש\"צ שאושר, היעדרות או תורנות מופיעים מיד בכל המסכים ואצל כל המפקדים, בלי לשלוח רשימות."},
+      {el:vis1("#homeTiles .chkadd"),tx:"סימון נוכחות מהיר: עולים לאוטובוס? פותחים רשימה, כל המפקדים מסמנים ביחד מהטלפון, וכשכולם סומנו כולם מקבלים התראה."},
+      {go:"verify",el:vis1("#vfCats .vfcat"),tx:"צל\"מ: כרטיס לכל סוג (M4, כוונות…). נכנסים, לוחצים על מה שראיתם, ורואים כמה נבדקו מכל סוג."},
+      {el:vis1("#openZR"),tx:"דו\"ח צ מוכן לוואטסאפ בשתי דקות: לכל פריט \"עליו\" או \"מאופסן\"."},
+      {go:"reqs",el:vis1("#rqTabs"),tx:"בקש\"צים: מה שממתין לך ומי יוצא בקרוב. אישור או דחייה בלחיצה, והמפקד שהגיש מקבל התראה."},
+      {el:vis1('#v-reqs [data-slink="req"]'),tx:"שולחים לחיילים קישור, והם מגישים בקש\"צ לבד בלי אפליקציה. אתה רק מאשר."},
+      {go:"wear",el:vis1("#openWR"),tx:"בלאי: מה התבלה ולמי, עד שזה מוחלף. גם כאן החיילים יכולים לדווח לבד בקישור."},
+      {go:"weapons",el:vis1("#fFault"),tx:"תקלות נשק: כל מה שלא תקין במקום אחד. על תקלה חדשה המפקדים מקבלים התראה."},
+      {go:"",el:()=>{const n=$("homeBellN");return n&&n.parentElement;},tx:"הפעמון: כל מה שמחכה לטיפול מכל הרובריקות. מתחילים ממנו כל בוקר."},
+      {tx:"זהו! לחיצה ארוכה על כל כפתור מסבירה בשביל מה הוא. עוד מדריכים לפי משימה תמיד ב-☰ עוד ← \"מדריך: איך עושים\"."}]},
     {id:"attend",ic:"✅",t:"נוכחות בבוקר",sub:"מי כאן, מי בחוץ, ורשימות",steps:[
       {go:"",el:vis1('#homeTiles>.tile[href="#attend"]'),tx:"לוחצים על כרטיס החיילים.",tap:1},
       {el:vis1("#atLoc"),tx:"כאן רואים איפה המחלקה עכשיו. אם אתם לא בבסיס, לוחצים ומוסיפים מקום לפי שעות."},
@@ -6792,6 +6803,17 @@ const top=el("div","top");
       bub.append(ft);ov.classList.toggle("pass",!!(st.tap&&n));
       requestAnimationFrame(()=>{T.pos();setTimeout(T.pos,350);});};
     step(0);}
+  // the first time a commander opens the app: offer the tour once
+  let welcomeQ=false,welcomeOpen=false;
+  function welcomeSoon(){if(welcomeQ||previewing()||asUser||tourOn)return;let seen=null;try{seen=localStorage.getItem("mp-welcome");}catch(_){return;}if(seen)return;welcomeQ=true;
+    setTimeout(()=>{{const o=$("rsheet");if(o&&!o.hidden){welcomeQ=false;return;}}if($("v-home").hidden){welcomeQ=false;return;}
+      try{localStorage.setItem("mp-welcome",String(Date.now()));}catch(_){}welcomeOpen=true;
+      const b=sheet("ברוך הבא"+(me&&me.name?", "+String(me.name).split(" ")[0]:"")+" 👋");
+      b.append(el("div","pnask",""));const w=b.lastChild;
+      w.append(el("b",null,"סיור של דקה בדברים הכי שימושיים?"),el("div","mini","נוכחות שמתעדכנת לבד אצל כל המפקדים, סימון נוכחות מהיר, צל\"מ, בקש\"צים, בלאי ותקלות נשק. המדריך מסמן על המסך איפה ללחוץ."));
+      const go=el("button","primary","יאללה, סיור");go.type="button";go.onclick=()=>{welcomeOpen=false;closeSheet();setTimeout(()=>tourStart("welcome"),300);};
+      const later=el("button","ghost","אחר כך");later.type="button";later.onclick=()=>{welcomeOpen=false;closeSheet();toast("הסיור תמיד זמין ב-☰ עוד ← מדריך");};
+      w.append(go,later);},1800);}
   function openTours(){const b=sheet("מדריך: איך עושים");
     b.append(el("div","mini","בוחרים משימה, והמדריך מראה על המסך עצמו איפה ללחוץ, צעד אחרי צעד."));
     TOURS.forEach(t=>{const x=el("button","rsact tourpick");x.type="button";x.append(el("span","tpic",t.ic));const tx=el("span","rstx");tx.append(el("b",null,t.t),el("span","mini",t.sub));x.append(tx);
@@ -7134,7 +7156,7 @@ const top=el("div","top");
   function renderTileData(){
     if(tdQ)return;tdQ=true;
     requestAnimationFrame(()=>{tdQ=false;if(!ready||$("v-home").hidden)return;
-      if(me)pnAskSoon();
+      if(me){welcomeSoon();pnAskSoon();}
       if(me)prefsResetAcct();
       // keep this phone's push registration fresh (once a day, or when the unit changed)
       if(me&&pnCfg().on&&typeof Notification!=="undefined"&&Notification.permission==="granted"){let k="";try{k=localStorage.getItem("mp-push-at")||"";}catch(_){}
@@ -7589,6 +7611,7 @@ const top=el("div","top");
   let pnAskQ=false;
   function pnAskSoon(){if(pnAskQ)return;pnAskQ=true;setTimeout(pnAsk,2200);}
   function pnAsk(){
+    if(tourOn||welcomeOpen)return void setTimeout(pnAsk,6000); // after the tour, not on top of it
     if(previewing())return; // the "regular commander" preview keeps no personal settings, so it would ask on every refresh
     // asked again for everyone after server push went live; "not now" asks again after 3 days
     try{const t=+localStorage.getItem("mp-pnask2")||0;if(t&&Date.now()-t<3*864e5)return;}catch(_){return;}
