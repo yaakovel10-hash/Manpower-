@@ -131,7 +131,7 @@ exports.pushNewMember = functions.firestore.document("members/{id}").onCreate(as
   if (!devs.length) return;
   let where = "";
   if (d.unitId) { try { const u = (await db.doc("units/" + d.unitId).get()).data();
-    if (u && u.path) where = LV.slice(0, u.depth || 5).map(([k, n]) => u.path[k] ? n + " " + u.path[k] : "").filter(Boolean).join(" · "); } catch (_) {} }
+    if (u && u.path) where = LVN.slice(0, u.depth || 5).map(([k, n]) => u.path[k] ? n + " " + u.path[k] : "").filter(Boolean).join(" · "); } catch (_) {} }
   const body = [d.name || "בלי שם", d.title && d.title !== "כללי" ? d.title : "", where].filter(Boolean).join(" · ");
   for (const u of devs) await send("nu", "👤 משתמש חדש נרשם", body, "stats", null, null, { onlyUid: u });
 });
