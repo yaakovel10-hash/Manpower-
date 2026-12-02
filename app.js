@@ -6713,6 +6713,13 @@ const top=el("div","top");
     let pi=-1;for(let i=P.length-1;i>=0;i--){if(i!==ci&&endOf(i)<=nm){pi=i;break;}}
     return {P,ci,ni,pi,nm,m,endOf};
   }
+  // long press on a row (not a button): fn, and the tap that ends it doesn't open the row
+  function onLong(n,fn){let t=0,x=0,y=0,fired=0;
+    n.addEventListener("pointerdown",e=>{x=e.clientX;y=e.clientY;clearTimeout(t);t=setTimeout(()=>{fired=Date.now();try{haptic(true);}catch(_){}fn();},550);});
+    n.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)clearTimeout(t);});
+    ["pointerup","pointercancel","pointerleave"].forEach(k=>n.addEventListener(k,()=>clearTimeout(t)));
+    n.addEventListener("click",e=>{if(fired&&Date.now()-fired<900){e.preventDefault();e.stopImmediatePropagation();fired=0;}},true);
+    n.addEventListener("contextmenu",e=>e.preventDefault());n.style.webkitTouchCallout="none";n.style.userSelect="none";}
   /* ---------- interactive guide: a dimmed screen with a lit spot on the real button, and what to do with it ---------- */
   const byText=(sel,tx)=>()=>[...document.querySelectorAll(sel)].find(n=>n.offsetParent&&(n.textContent||"").includes(tx));
   const vis1=sel=>()=>[...document.querySelectorAll(sel)].find(n=>n.offsetParent);
@@ -7692,6 +7699,10 @@ const top=el("div","top");
     }
     $("glCount").textContent=G.length||"";
     const row=g=>{const st=glStat(g),li=el("li","tap glrow"+(g.due&&g.due<t&&st.n<st.tot?" late":"")+(st.tot&&st.n===st.tot?" full":""));li.onclick=()=>{location.hash="goal-"+g.id;};
+      onLong(li,()=>{const b=sheet(g.title);b.append(el("div","mini",glDaysTxt(g.due)+" · "+st.n+"/"+st.tot+" עומדים"));
+        const ed=el("button","rsact","✏️ עריכת ההישג");ed.type="button";ed.onclick=()=>{closeSheet();setTimeout(()=>glFormOpen(g),250);};
+        b.append(ed,delBtn(async()=>{if(await remove("events/"+g.id)){closeSheet();toast("נמחק: "+g.title);}},"🗑 מחיקת ההישג"));
+        const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;b.append(cn);});
       const info=el("div","info");info.append(el("div","n1",g.title),el("div","n3",glDaysTxt(g.due)+(g.note?" · "+g.note:"")));
       const pg=el("div","minibar");const sp=el("span");sp.style.width=(st.tot?Math.round(st.n/st.tot*100):0)+"%";pg.append(sp);
       li.append(info,el("span","nmst"+(st.tot&&st.n===st.tot?" full":""),st.n+"/"+st.tot),el("span","mini","‹"),pg);return li;};
