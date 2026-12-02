@@ -3010,12 +3010,20 @@ const top=el("div","top");
      those who stayed behind are marked with an absence such as "נשאר בבסיס" / "שמירות בבסיס" ---------- */
   const isBase=p=>!p||/^ב?בסיס$/.test(String(p).trim());
   const pathDepth=u=>LV.filter(k=>u&&u[k]).length;
-  function unitLoc(path){if(!path)return null;let best=null,bd=-1;
-    visRO(events).forEach(x=>{if(x.kind!=="loc"||!x.unit)return;const d=pathDepth(x.unit);if(d>bd&&LV.every(k=>!x.unit[k]||path[k]===x.unit[k])){best=x;bd=d;}});
-    return best&&!isBase(best.place)&&locActive(best)?best:null;}
+  // a unit's location doc holds a plan: [{id,place,since,sinceTime,until,untilTime}]; old docs hold one segment in their own fields
+  const locPlan=x=>Array.isArray(x.plan)?x.plan.filter(z=>z&&z.place):(x.place&&!isBase(x.place)?[{id:"old",place:x.place,since:x.since,sinceTime:x.sinceTime,until:x.until,untilTime:x.untilTime}]:[]);
+  const locDoc=path=>{let best=null,bd=-1;visRO(events).forEach(x=>{if(x.kind!=="loc"||!x.unit)return;const d=pathDepth(x.unit);if(d>bd&&LV.every(k=>!x.unit[k]||path[k]===x.unit[k])){best=x;bd=d;}});return best;};
+  const segA=z=>locStamp(z.since,z.sinceTime||"00:00"),segB=z=>z.until?locStamp(z.until,z.untilTime||"23:59"):"9999";
+  // where the unit is right now: the segment that covers this minute (the later one if two overlap); none = base
+  function unitLoc(path){if(!path)return null;const d=locDoc(path);if(!d)return null;
+    const P=locPlan(d).filter(z=>!isBase(z.place)&&locActive(z)).sort((a,b)=>segA(b).localeCompare(segA(a)));
+    return P.length?Object.assign({},P[0],{unit:d.unit,docId:d.id}):null;}
+  const nowStamp=()=>{const n=new Date();return key(n)+"T"+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");};
+  function unitLocNext(path){const d=path&&locDoc(path);if(!d)return null;const t=nowStamp();
+    return locPlan(d).filter(z=>segA(z)>t).sort((a,b)=>segA(a).localeCompare(segA(b)))[0]||null;}
   // the place counts from its start until its end (date + optional time); after that the platoon is back at base by itself
   const locStamp=(d,t)=>d?d+"T"+(/^\d{1,2}:\d{2}$/.test(t||"")?t.padStart(5,"0"):""):"";
-  function locActive(x){const n=new Date(),now=key(n)+"T"+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+  function locActive(x){const now=nowStamp();
     const a=locStamp(x.since,x.sinceTime||"00:00"),b=x.until?locStamp(x.until,x.untilTime||"23:59"):"";
     return (!a||now>=a)&&(!b||now<b);}
   const viewUnitId=()=>{const v=curView();if(v!=="*"&&unitById(v))return v;return memberOk()?me.unitId:"";};
@@ -3025,36 +3033,72 @@ const top=el("div","top");
   // platoons under a company view that are somewhere else right now
   const subLocs=()=>{if(!multiView())return [];return viewPlatoons().map(u=>[u,unitLoc(u.path)]).filter(([u,l])=>l&&pathDepth(l.unit)>=4);};
   const hereWord=()=>{const l=viewLoc();if(l&&!subLocs().length)return placeWord(l);if(subLocs().length)return "נוכחים";return l?placeWord(l):"בבסיס";};
-  function locDraw(){const b=$("atLoc");if(!b)return;const l=viewLoc(),u=unitById(viewUnitId());b.hidden=!u;if(!u)return;
-    b.textContent="";b.append(icon("pin"),el("span",null,l?unitNoun()+" "+placeWord(l)+(l.until?" עד "+fmtG(l.until).slice(0,-5)+(l.untilTime?" "+ltr(l.untilTime):""):l.since?" מ-"+fmtG(l.since).slice(0,-5):""):unitNoun()+" בבסיס"),el("b",null,"שינוי מיקום"));
+  const segWhen=z=>{const t=todayKey(),dd=k=>k===t?"":fmtG(k).slice(0,-5)+" ";
+    const a=z.since?dd(z.since)+(z.sinceTime||""):"",b=z.until?((z.until===z.since?"":dd(z.until))+(z.untilTime||"")):"";
+    return ltr((a||"עכשיו")+(b?"–"+b:""));};
+  let locT=0;
+  function locDraw(){const b=$("atLoc");if(!b)return;const u=unitById(viewUnitId());b.hidden=!u;if(!u)return;const l=viewLoc(),nx=unitLocNext(u.path);
+    b.textContent="";b.append(icon("pin"),el("span",null,(l?unitNoun()+" "+placeWord(l)+(l.until?" עד "+(l.until===todayKey()?"":fmtG(l.until).slice(0,-5)+" ")+(l.untilTime?ltr(l.untilTime):""):""):unitNoun()+" בבסיס")+(nx?" · אחר כך: "+nx.place+" "+(nx.since===todayKey()?ltr(nx.sinceTime||""):fmtG(nx.since).slice(0,-5)):"")),el("b",null,"לו\"ז מיקום"));
     {const old=b.nextElementSibling&&b.nextElementSibling.classList.contains("locsub")?b.nextElementSibling:null;if(old)old.remove();
       const L=subLocs();if(L.length){const d=el("div","locsub");L.forEach(([pu,pl])=>d.append(el("span",null,"📍 "+unitNoun(pu)+" "+placeWord(pl))));b.after(d);}}
-    b.classList.toggle("away",!!l);}
-  function openLoc(){const u=unitById(viewUnitId());if(!u){toast("בחרו מסגרת");return;}const l=viewLoc();
-    const N=unitNoun(u),b=sheet("איפה "+N+" עכשיו?");
-    b.append(el("div","mini","כש"+N.replace(/^ה/,"ה")+" לא בבסיס, מי שנמצא מוצג במקום החדש. מי שנשאר מאחור מסמנים לו היעדרות \"נשאר בבסיס\" (או שמירות/מטבח), והוא יוצג בבסיס."+(u.depth<4?" מחלקה שבחרה מיקום משלה נשארת עם המיקום שלה.":"")));
+    b.classList.toggle("away",!!l);
+    // the screen follows the plan by itself: redraw when the next change comes
+    clearTimeout(locT);{const d=locDoc(u.path);if(d){const t=Date.now(),Ts=[];locPlan(d).forEach(z=>{[segA(z),z.until?segB(z):""].forEach(st=>{if(!st||st==="9999")return;const ms=new Date(st.length===16?st:st+"00:00").getTime();if(ms>t)Ts.push(ms);});});
+      if(Ts.length){const w=Math.min(...Ts)-t+1500;if(w<6*36e5)locT=setTimeout(()=>{try{renderAll();}catch(_){}},w);}}}}
+  function openLoc(){const u=unitById(viewUnitId());if(!u){toast("בחרו מסגרת");return;}
+    const N=unitNoun(u),b=sheet("איפה "+N+" תהיה");
+    b.append(el("div","mini","מוסיפים מקומות לפי שעות, למשל אוטובוס 12:00–13:00, שטח 13:00–14:00. האפליקציה עוברת לבד ממקום למקום, ובין לבין "+N+" בבסיס. מי שנשאר מאחור מסמנים לו היעדרות \"נשאר בבסיס\"."+(u.depth<4?" מחלקה שקבעה לו\"ז משלה נשארת עם שלה.":"")));
+    const d0=locDoc(u.path),own=d0&&pathDepth(d0.unit)===pathDepth(u.path)?d0:null;
+    let plan=own?locPlan(own).map(z=>Object.assign({},z)):[];
+    // drop what already ended more than a day ago
+    {const y=new Date(Date.now()-864e5),ys=key(y)+"T"+String(y.getHours()).padStart(2,"0")+":00";plan=plan.filter(z=>!z.until||segB(z)>ys);}
+    const list=el("div","locplan");b.append(list);
     let recent=[];try{recent=JSON.parse(localStorage.getItem("mp-locs")||"[]");}catch(_){}
-    const inp=el("input");inp.type="text";inp.placeholder="שם המקום, למשל: אלפורן";inp.maxLength=40;inp.value=l?l.place:"";
+    const persist=async()=>{plan.sort((a,c)=>segA(a).localeCompare(segA(c)));const f=plan[0]||{};
+      const ok=await write("events/loc-"+u.id,{kind:"loc",unit:Object.assign({},u.path),plan,place:f.place||"",since:f.since||"",sinceTime:f.sinceTime||"",until:f.until||"",untilTime:f.untilTime||"",at:Date.now(),by:uid,byName:(me&&me.name)||""});
+      if(ok)setTimeout(()=>{try{locDraw();}catch(_){}},200);return ok;};
+    let editId=null;
+    const draw=()=>{list.textContent="";plan.sort((a,c)=>segA(a).localeCompare(segA(c)));const t=nowStamp();
+      if(!plan.length){list.append(el("div","mini",N+" בבסיס. אין מקומות מתוכננים."));return;}
+      plan.forEach(z=>{const on=locActive(z),past=z.until&&segB(z)<=t;
+        const r=el("div","locseg"+(on?" now":"")+(past?" past":""));
+        const tx=el("div","lstx");tx.append(el("b",null,(on?"עכשיו: ":"")+z.place),el("span","mini",segWhen(z)));
+        const e1=el("button","linkbtn","✏️");e1.type="button";e1.setAttribute("aria-label","עריכה");e1.onclick=()=>{editId=z.id;fill(z);};
+        const x1=el("button","xdel","✕");x1.type="button";x1.setAttribute("aria-label","מחיקה");x1.onclick=async()=>{plan=plan.filter(q=>q!==z);draw();await persist();};
+        r.append(tx,e1,x1);list.append(r);});};
+    draw();
+    b.append(el("h3","locaddh","הוספת מקום"));
+    const inp=el("input");inp.type="text";inp.placeholder="שם המקום, למשל: אוטובוס, שטח, אלפורן";inp.maxLength=40;
     const lab=el("label","f","מקום");lab.append(inp);
-    const chips=el("div","locchips");[...new Set(["בסיס","שטח",...recent])].slice(0,8).forEach(p=>{const c=el("button","chipbtn",p);c.type="button";c.onclick=()=>{inp.value=p==="בסיס"?"":p;};chips.append(c);});
+    const chips=el("div","locchips");[...new Set(["שטח","אוטובוס",...recent])].slice(0,8).forEach(p=>{const c=el("button","chipbtn",p);c.type="button";c.onclick=()=>{inp.value=p;};chips.append(c);});
     const mk=(lab,type,val)=>{const i=el("input");i.type=type;i.value=val||"";const L=el("label","f",lab);L.append(i);return [L,i];};
-    const n0=new Date(),hm=String(n0.getHours()).padStart(2,"0")+":"+String(n0.getMinutes()).padStart(2,"0");
-    const [ls,sd]=mk("מתאריך","date",(l&&l.since)||todayKey()),[lst,st]=mk("משעה","time",l?(l.sinceTime||""):hm);
-    const [lu,ud]=mk("עד תאריך","date",l?l.until||"":""),[lut,ut]=mk("שעת סיום","time",l?l.untilTime||"":"");
+    const [ls,sd]=mk("מתאריך","date",""),[lst,st]=mk("משעה","time",""),[lu,ud]=mk("עד תאריך","date",""),[lut,ut]=mk("עד שעה","time","");
     const r1=el("div","row2"),r2=el("div","row2");r1.append(ls,lst);r2.append(lu,lut);
-    ut.addEventListener("change",()=>{if(ut.value&&!ud.value)ud.value=sd.value||todayKey();});
-    const endNote=el("div","rsnote","בשעת הסיום "+N+" חוזרת לבסיס אוטומטית. בלי סיום: עד שמשנים.");
-    const go=el("button","primary","שמירה");go.type="button";
-    const back=el("button","ghost",N+" חזרה לבסיס");back.type="button";back.hidden=!l;
-    const save=async place=>{place=String(place||"").trim().replace(/^ב(?=אלפורן)/,"");go.disabled=back.disabled=true;
-      if(!isBase(place)&&ud.value&&locStamp(ud.value,ut.value||"23:59")<=locStamp(sd.value||todayKey(),st.value||"00:00")){toast("שעת הסיום לפני ההתחלה");go.disabled=back.disabled=false;return;}
-      const base=isBase(place);
-      const ok=await write("events/loc-"+u.id,{kind:"loc",unit:Object.assign({},u.path),place:base?"":place,since:base?"":(sd.value||todayKey()),sinceTime:base?"":st.value,until:base?"":ud.value,untilTime:base?"":(ud.value?ut.value:""),at:Date.now(),by:uid,byName:(me&&me.name)||""});
-      go.disabled=back.disabled=false;if(!ok)return;
-      if(place&&!isBase(place)){recent=[place,...recent.filter(x=>x!==place)].slice(0,6);try{localStorage.setItem("mp-locs",JSON.stringify(recent));}catch(_){}}
-      closeSheet();toast(isBase(place)?N+" בבסיס":N+" ב"+place);};
-    go.onclick=()=>save(inp.value);back.onclick=()=>save("");
-    b.append(lab,chips,r1,r2,endNote,go,back);setTimeout(()=>inp.focus(),250);}
+    const pad=n=>String(n).padStart(2,"0");
+    // a new place starts where the last one ended (or now), for an hour
+    const fillNew=()=>{editId=null;inp.value="";const last=plan.filter(z=>z.until&&z.untilTime).sort((a,c)=>segB(c).localeCompare(segB(a)))[0];
+      let s0=last&&segB(last)>nowStamp()?new Date(last.until+"T"+last.untilTime):new Date();if(!last||segB(last)<=nowStamp()){s0.setMinutes(Math.ceil(s0.getMinutes()/15)*15,0,0);}
+      const e0=new Date(s0.getTime()+36e5);sd.value=key(s0);st.value=pad(s0.getHours())+":"+pad(s0.getMinutes());ud.value=key(e0);ut.value=pad(e0.getHours())+":"+pad(e0.getMinutes());go.textContent="+ הוספה";cn.hidden=true;};
+    const fill=z=>{inp.value=z.place;sd.value=z.since||"";st.value=z.sinceTime||"";ud.value=z.until||"";ut.value=z.untilTime||"";go.textContent="שמירת השינוי";cn.hidden=false;inp.focus();};
+    st.addEventListener("change",()=>{if(!ud.value)ud.value=sd.value;});
+    const er=el("p","err");er.hidden=true;
+    const go=el("button","primary","+ הוספה");go.type="button";
+    const cn=el("button","ghost","ביטול העריכה");cn.type="button";cn.hidden=true;cn.onclick=fillNew;
+    go.onclick=async()=>{er.hidden=true;const place=inp.value.trim().replace(/\s+/g," ");
+      if(!place||isBase(place)){er.hidden=false;er.textContent="כתבו שם מקום. כדי לחזור לבסיס פשוט לא מוסיפים מקום לשעות האלה.";return;}
+      const z={id:editId||newId(),place,since:sd.value||todayKey(),sinceTime:st.value,until:ud.value||(ut.value?sd.value||todayKey():""),untilTime:ut.value};
+      if(z.until&&segB(z)<=segA(z)){er.hidden=false;er.textContent="שעת הסיום לפני ההתחלה."+(z.until===z.since&&ut.value&&+ut.value.slice(0,2)<12&&st.value&&+st.value.slice(0,2)>=12?" אם הכוונה ל-"+pad(+ut.value.slice(0,2)+12)+ut.value.slice(2)+" אחר הצהריים, כתבו כך. אם עד הלילה, שנו את \"עד תאריך\" למחר.":"");return;}
+      go.disabled=true;const prev=plan;plan=plan.filter(q=>q.id!==z.id);
+      // a new place cuts what overlaps it: the earlier one ends when this starts
+      plan=plan.map(q=>{const a=segA(q),bq=segB(q);if(a<segA(z)&&bq>segA(z))return Object.assign({},q,{until:z.since,untilTime:z.sinceTime||"00:00"});return q;}).filter(q=>!(segA(q)>=segA(z)&&segB(q)<=segB(z)));
+      plan.push(z);const ok=await persist();go.disabled=false;if(!ok){plan=prev;return;}
+      recent=[place,...recent.filter(x=>x!==place)].slice(0,6);try{localStorage.setItem("mp-locs",JSON.stringify(recent));}catch(_){}
+      draw();fillNew();toast(place+" נוסף ללו\"ז");};
+    const back=el("button","ghost",N+" חוזרת לבסיס עכשיו");back.type="button";
+    back.onclick=async()=>{const t=nowStamp(),[dk,tm]=t.split("T");
+      plan=plan.filter(z=>segA(z)<t).map(z=>locActive(z)?Object.assign({},z,{until:dk,untilTime:tm}):z);
+      if(await persist()){draw();toast(N+" בבסיס");}};
+    b.append(lab,chips,r1,r2,er,go,cn,back);fillNew();}
   const absEv=()=>visRO(events).filter(x=>x.kind==="abs");
   function abEdit(x){const ad=x.allDay||!x.start;
     editSheet("עריכת היעדרות",Object.assign({},x,{allDay:ad,to:x.to&&x.to!==x.date?x.to:""}),[

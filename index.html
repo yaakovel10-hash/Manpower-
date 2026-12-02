@@ -1771,6 +1771,13 @@ html.glass body.moreopen .rscard{margin-bottom:calc(var(--tabh) + 18px + env(saf
 html.glass .locbtn{background:linear-gradient(160deg,var(--g-pane),var(--g-pane-2));border-color:var(--g-edge);box-shadow:var(--g-lit),var(--g-sm-drop)}
 html.glass .locbtn.away{background:linear-gradient(160deg,color-mix(in srgb,var(--info) 22%,var(--g-pane)),color-mix(in srgb,var(--info) 10%,var(--g-pane-2)))}
 .locchips{display:flex;flex-wrap:wrap;gap:6px}
+.locplan{display:grid;gap:6px;margin:4px 0 6px}
+.locseg{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}
+.locseg .lstx{flex:1;min-width:0;display:grid}
+.locseg .lstx b{font-weight:700}
+.locseg.now{border-color:color-mix(in srgb,var(--info) 60%,var(--line));background:color-mix(in srgb,var(--info) 14%,transparent)}
+.locseg.past{opacity:.55}
+.locaddh{font-size:15px;margin:12px 0 2px}
 .locsub{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--info);margin:-2px 4px 8px}
 /* Google Calendar sync (לו"ז) */
 .gcal{margin:8px 0 12px}
@@ -3118,6 +3125,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=b806a26892"></script>
+<script src="app.js?v=fd4594d1e0"></script>
 </body>
 </html>
