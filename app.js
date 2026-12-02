@@ -732,7 +732,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       }
       const tg=el("button","ghost sm",u.open?"סגירה":"פתיחה");tg.type="button";tg.onclick=()=>setOpen(u,!u.open);row.append(tg);
       c.append(row);
-      {const tr=el("div","tilechk");tr.append(el("span","mini","רובריקות:"));
+      {const tr=el("div","tilechk");tr.append(el("span","mini","כרטיסיות:"));
        HIDEABLE.forEach(([k,nm])=>{const lab=el("label","allday");const cb=el("input");cb.type="checkbox";cb.checked=!(u.tiles&&u.tiles[k]===false);
          cb.onchange=()=>{qc(fs.doc("units/"+u.id).update({["tiles."+k]:cb.checked}));toast(nm+(cb.checked?" יופיע":" יוסתר")+" כברירת מחדל ב"+unitLabel(u));};
          lab.append(cb," "+nm);tr.append(lab);});
@@ -5839,7 +5839,7 @@ const top=el("div","top");
     const sum=()=>{const n=wgList().length;return n?n+" מוצגים":"אין";};
     const g=shGroup(b,"🧩 ווידג'טים במסך הראשי",sum());
     const draw=()=>{g.body.textContent="";const L=wgList();
-      g.body.append(el("div","rsnote","כרטיסים קטנים ומתעדכנים מעל הרובריקות. מסמנים מה להציג, והחצים קובעים את הסדר."));
+      g.body.append(el("div","rsnote","כרטיסים קטנים ומתעדכנים מעל הכרטיסיות. מסמנים מה להציג, והחצים קובעים את הסדר."));
       L.concat(Object.keys(WG).filter(k=>!L.includes(k))).forEach(k=>{const on=L.includes(k);
         const row=el("div","wgset");
         const tg=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,WG[k].n));const c=document.createElement("input");c.type="checkbox";c.checked=on;
@@ -6032,7 +6032,7 @@ const top=el("div","top");
     ["גופן","פונט font כתב אותיות טקסט סגנון צבאי נקי"],
     ["עובי","עבה דק בולד מודגש משקל כהה בהיר"],
     ["איך נראה","תצוגה עיצוב פריסה מראה layout קלאסי ישן חדש ריבועים כרטיסים נתונים גרפים"],
-    ["רובריקות שמופיעות","רובריקה אריחים כפתורים להסתיר הסתרה להציג מסך בית ראשי להוריד"],
+    ["כרטיסיות שמופיעות","כרטיסייה אריחים כפתורים להסתיר הסתרה להציג מסך בית ראשי להוריד"],
     ["סרגל ניווט","תפריט למטה טאבים ניווט סרגל לשונית קיצורים bottom"],
     ["ווידג'טים","וידג'ט וידגט widget כרטיסים קטנים"],
     ["התראות","פעמון נוטיפיקציות הודעות להשתיק השתקה notifications באדג' מספר אדום"],
@@ -6185,27 +6185,27 @@ const top=el("div","top");
     if(r==="home"){
       const srch=stSearchBox(b);
       // every part of the settings is a closed card; tapping it opens it
-      {const sum=()=>HIDEABLE.filter(([k])=>tileShown(k)).length+" מתוך "+HIDEABLE.length+" רובריקות",hsum=()=>(homeClassic?"ריבועים":"כרטיסי נתונים")+" · "+sum();
+      {const sum=()=>HIDEABLE.filter(([k])=>tileShown(k)).length+" מתוך "+HIDEABLE.length+" כרטיסיות",hsum=()=>(homeClassic?"ריבועים":"כרטיסי נתונים")+" · "+sum();
         const g=shGroup(b,"🏠 מסך ראשי",hsum()),B=g.body;
       {const w=el("div","hsseg"),pick=v=>{homeClassic=v;try{localStorage.setItem("mp-home",v?"classic":"data");}catch(_){}document.body.classList.toggle("hc",v);
           w.querySelectorAll("button").forEach((q,i)=>q.classList.toggle("on",(i===1)===v));renderTileData();try{renderBoard();}catch(_){}g.sub(hsum());};
         const opt=(t,sub,svg,v)=>{const q=el("button",(homeClassic===v)?"on":"");q.type="button";const ic=el("span");svgSet(ic,svg);q.append(ic.firstChild||ic,el("span",null,t),el("span","mini",sub));q.onclick=()=>pick(v);w.append(q);};
         B.append(el("div","rssub","איך נראה"));
-        opt("כרטיסי נתונים","כל רובריקה לרוחב המסך, עם מספרים ופס",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="56" height="19" rx="4"/><rect x="4" y="26" width="56" height="19" rx="4"/><path d="M10 15h44" stroke="var(--ok)" stroke-width="3"/><path d="M10 38h30" stroke="var(--warn)" stroke-width="3"/><path d="M40 38h14" stroke="var(--ok)" stroke-width="3"/></svg>',false);
+        opt("כרטיסי נתונים","כל כרטיסייה לרוחב המסך, עם מספרים ופס",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="56" height="19" rx="4"/><rect x="4" y="26" width="56" height="19" rx="4"/><path d="M10 15h44" stroke="var(--ok)" stroke-width="3"/><path d="M10 38h30" stroke="var(--warn)" stroke-width="3"/><path d="M40 38h14" stroke="var(--ok)" stroke-width="3"/></svg>',false);
         opt("ריבועים","שני ריבועים בשורה, כמו קודם",'<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="26" height="19" rx="4"/><rect x="34" y="3" width="26" height="19" rx="4"/><rect x="4" y="26" width="26" height="19" rx="4"/><rect x="34" y="26" width="26" height="19" rx="4"/></svg>',true);
         B.append(w);}
-        B.append(el("div","rssub","רובריקות שמופיעות"));
+        B.append(el("div","rssub","כרטיסיות שמופיעות"));
         HIDEABLE.forEach(([k,n,,c])=>shTog(B,n,"",tileShown(k),v=>{$(c).checked=v;$(c).onchange();alertsRefresh();g.sub(hsum());}));
-        shTog(B,"סידור אוטומטי לפי חשיבות","מה שדורש טיפול עולה למעלה. גרירה של רובריקה מכבה את זה ושומרת את הסדר שלך",!tileManual(),v=>{
+        shTog(B,"סידור אוטומטי לפי חשיבות","מה שדורש טיפול עולה למעלה. גרירה של כרטיסייה מכבה את זה ושומרת את הסדר שלך",!tileManual(),v=>{
           if(previewing())PV.tileManual=!v;else if(me){me.tileManual=!v;qc(fs.doc("members/"+uid).update({tileManual:!v})).catch(e=>toast(errMsg(e)));}
           if(v){applyTileOrder();}tdSig="";renderTileData();});
-        B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על רובריקה וגרירה למקום החדש."));}
+        B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על כרטיסייה וגרירה למקום החדש."));}
       navSettings(b);
       wgSettings(b);
       {const ks=Object.keys(RUB).filter(rubOn),sum=()=>{const m=ks.filter(muted).length,c=pnCfg(),ph=c.on&&pnSupported()&&Notification.permission==="granted";return (m?m+" מושתקות":"הכול פעיל")+" · בטלפון: "+(ph?"פועל":"כבוי");};
         const g=shGroup(b,"🔔 התראות",sum()),B=g.body;
         B.append(el("div","rssub","מה נספר על הפעמון"));
-        B.append(el("div","rsnote","מה שמושתק עדיין מופיע כשפותחים את הפעמון בתוך הרובריקה."));
+        B.append(el("div","rsnote","מה שמושתק עדיין מופיע כשפותחים את הפעמון בתוך הכרטיסייה."));
         ks.forEach(k=>shTog(B,RUB[k].n,"",!muted(k),v=>{setMuted(k,!v);alertsRefresh();g.sub(sum());}));
         try{pnSettings(B);}catch(e){console.warn(e);}}
       {const FN={mil:"צבאי",clean:"נקי",plex:"קודם"},fsum=()=>"גופן "+FN[["mil","clean","plex"].find(k=>document.documentElement.classList.contains("f-"+k))||"mil"]+(showPk?' · פק"לים מוצגים':"");
@@ -6272,7 +6272,7 @@ const top=el("div","top");
     shSec(b,"כללי");
     if(wa)shAct(b,"שליחה בוואטסאפ",()=>wa.click(),"wa");
     if(R.hide){const h=HIDEABLE.find(x=>x[0]===R.hide);shTog(b,"מופיע במסך הראשי","",tileShown(R.hide),v=>{const c=$(h[3]);c.checked=v;c.onchange();alertsRefresh();});}
-    shTog(b,"התראות","מספר על הפעמון ועל הרובריקה",!muted(r),v=>{setMuted(r,!v);alertsRefresh();});
+    shTog(b,"התראות","מספר על הפעמון ועל הכרטיסייה",!muted(r),v=>{setMuted(r,!v);alertsRefresh();});
     shAct(b,"📖 מדריך: איך עובדים עם "+(R?R.n:"המסך הזה"),()=>window.open("guide.html#rubrics","_blank"),"ghost");
   }
   function openBell(r){
@@ -6287,7 +6287,7 @@ const top=el("div","top");
       if(home&&L.length>3){const m=el("button","rsmore","ועוד "+(L.length-3)+" ›");m.type="button";m.onclick=()=>{closeSheet();location.hash=RUB[k].go;};b.append(m);}
     });
     if(!any){const e=el("div","rsempty");e.append(el("div","rsok","✓"),el("b",null,"אין כרגע מה לטפל"),el("span","mini","כשמשהו ידרוש תשומת לב — הוא יופיע כאן"));b.append(e);}
-    if(!home&&muted(r)&&any)b.prepend(el("div","rsnote","ההתראות כאן מושתקות — הן לא נספרות על הפעמון ועל הרובריקה. אפשר להחזיר בהגדרות ⚙︎"));
+    if(!home&&muted(r)&&any)b.prepend(el("div","rsnote","ההתראות כאן מושתקות — הן לא נספרות על הפעמון ועל הכרטיסייה. אפשר להחזיר בהגדרות ⚙︎"));
     if(r==="verify")shAct(b,'למסך התראות האמל"ח',()=>{faultOnly=false;freeOnly=false;$("fFault").setAttribute("aria-pressed","false");location.hash="alerts";},"ghost");
   }
 
@@ -6476,7 +6476,7 @@ const top=el("div","top");
     stSeries(stCard("משתמשים פעילים ביום","מי שנכנס או עשה פעולה"),days,days.map(d=>{const S=activeByDay.get(d);S.delete(uid);return S.size;}),"line","משתמשים");
     if(U.length)stSeries(stCard("כניסות לאפליקציה ביום"),days,days.map(d=>opensByDay.get(d)),"bar","כניסות");
     stSeries(stCard("פעולות ביום","הוספות ושמירות: חיילים, בקש\"צים, אירועים ועוד"),days,days.map(d=>actByDay.get(d)),"bar","פעולות");
-    {const R={};acts.forEach(a=>R[a.rub]=(R[a.rub]||0)+1);stBars(stCard("במה משתמשים","פעולות לפי רובריקה"),Object.entries(R).sort((a,b)=>b[1]-a[1]),"פעולות");}
+    {const R={};acts.forEach(a=>R[a.rub]=(R[a.rub]||0)+1);stBars(stCard("במה משתמשים","פעולות לפי כרטיסייה"),Object.entries(R).sort((a,b)=>b[1]-a[1]),"פעולות");}
     if(U.length){const V={};U.forEach(u=>Object.entries(u.views||{}).forEach(([k,n])=>{const l=ST_SCR[k]||k;V[l]=(V[l]||0)+n;}));stBars(stCard("מסכים שנפתחו"),Object.entries(V).sort((a,b)=>b[1]-a[1]).slice(0,12),"פתיחות");}
     {const H=Array.from({length:7},()=>Array(24).fill(0));acts.forEach(a=>{const d=new Date(a.at);H[d.getDay()][d.getHours()]++;});
       U.forEach(u=>{const dw=parseKey(u.day).getDay();Object.entries(u.hours||{}).forEach(([h,n])=>{H[dw][+h]+=n;});});
@@ -6572,7 +6572,7 @@ const top=el("div","top");
   const AL_COL={pushTokens:"רישום הטלפון להתראות",selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
   const AL_EVK={chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
-  const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"רובריקות",start:"שעה",end:"שעה",absType:"סוג"};
+  const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"כרטיסיות",start:"שעה",end:"שעה",absType:"סוג"};
   // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
   const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
   function alText(e){
@@ -6733,7 +6733,7 @@ const top=el("div","top");
       {el:vis1('#v-reqs [data-slink="req"]'),tx:"שולחים לחיילים קישור, והם מגישים בקש\"צ לבד בלי אפליקציה. אתה רק מאשר."},
       {go:"wear",el:vis1("#openWR"),tx:"בלאי: מה התבלה ולמי, עד שזה מוחלף. גם כאן החיילים יכולים לדווח לבד בקישור."},
       {go:"weapons",el:vis1("#fFault"),tx:"תקלות נשק: כל מה שלא תקין במקום אחד. על תקלה חדשה המפקדים מקבלים התראה."},
-      {go:"",el:()=>{const n=$("homeBellN");return n&&n.parentElement;},tx:"הפעמון: כל מה שמחכה לטיפול מכל הרובריקות. מתחילים ממנו כל בוקר."},
+      {go:"",el:()=>{const n=$("homeBellN");return n&&n.parentElement;},tx:"הפעמון: כל מה שמחכה לטיפול מכל הכרטיסיות. מתחילים ממנו כל בוקר."},
       {tx:"זהו! לחיצה ארוכה על כל כפתור מסבירה בשביל מה הוא. עוד מדריכים לפי משימה תמיד ב-☰ עוד ← \"מדריך: איך עושים\"."}]},
     {id:"attend",ic:"✅",t:"נוכחות בבוקר",sub:"מי כאן, מי בחוץ, ורשימות",steps:[
       {go:"",el:vis1('#homeTiles>.tile[href="#attend"]'),tx:"לוחצים על כרטיס החיילים.",tap:1},
@@ -7198,8 +7198,8 @@ const top=el("div","top");
   }
   const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   function openMore(){
-    const b=sheet("כל הרובריקות");document.body.classList.add("moreopen");tabsSig="";tabsUpdate();
-    b.append(el("div","rsnote","לחיצה ארוכה על רובריקה וגרירה אל הסרגל למטה מחליפה את מה שיש שם."));
+    const b=sheet("כל הכרטיסיות");document.body.classList.add("moreopen");tabsSig="";tabsUpdate();
+    b.append(el("div","rsnote","לחיצה ארוכה על כרטיסייה וגרירה אל הסרגל למטה מחליפה את מה שיש שם."));
     navPicker(b,"more");
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
@@ -7221,7 +7221,7 @@ const top=el("div","top");
     zw.append(lab,zone);if(set)host.append(zw);
     const changed=()=>{drawZone();if(onChange)onChange();};
     const drawZone=()=>{zone.textContent="";const L=navList();
-      lab.textContent=set?(sel!=null?"עכשיו בוחרים רובריקה למשבצת "+(sel+1)+" ↓":"לוחצים על משבצת ואז על רובריקה, או לחיצה ארוכה על רובריקה וגרירה לכאן"):"הסרגל שלך · לחיצה ארוכה על רובריקה וגרירה לכאן";
+      lab.textContent=set?(sel!=null?"עכשיו בוחרים כרטיסייה למשבצת "+(sel+1)+" ↓":"לוחצים על משבצת ואז על כרטיסייה, או לחיצה ארוכה על כרטיסייה וגרירה לכאן"):"הסרגל שלך · לחיצה ארוכה על כרטיסייה וגרירה לכאן";
       const slot=(cls,svg,txt,i)=>{const d=el("div","nzs "+cls);if(i!=null)d.dataset.i=String(i);const ic=el("span","nzic");ic.innerHTML=svg;d.append(ic,el("span","nzt",txt));
         if(set&&i!=null){d.setAttribute("role","button");d.tabIndex=0;if(sel===i)d.classList.add("sel");
           d.onclick=()=>{sel=sel===i?null:i;drawZone();};
@@ -7239,7 +7239,7 @@ const top=el("div","top");
       a.onclick=e=>{if(a.__sup){e.preventDefault();return;}
         if(!set){closeSheet();return;}
         e.preventDefault();const L=navList();let i=sel;
-        if(i==null){if(L.includes(k)){toast("כבר בסרגל. לשינוי מקום: לוחצים על משבצת ואז על הרובריקה");return;}if(L.length>=NAV_MAX){toast("קודם לוחצים על משבצת בסרגל שרוצים להחליף");return;}i=L.length;}
+        if(i==null){if(L.includes(k)){toast("כבר בסרגל. לשינוי מקום: לוחצים על משבצת ואז על הכרטיסייה");return;}if(L.length>=NAV_MAX){toast("קודם לוחצים על משבצת בסרגל שרוצים להחליף");return;}i=L.length;}
         navPlace(k,i);sel=null;changed();toast("✓ "+nameOf(k)+" בסרגל");};
       a.oncontextmenu=e=>e.preventDefault();
       moreDrag(a,k,zone,changed);g.append(a);});
@@ -8011,7 +8011,7 @@ const top=el("div","top");
   const FB_K=[["idea","💡 הצעה לשיפור"],["bug","🐞 משהו לא עובד"],["other","💬 אחר"]];
   function openFeedback(){
     const b=sheet("משוב על האפליקציה");
-    b.append(el("div","mini","מה אפשר לשפר? משהו לא עובד? רעיון לרובריקה חדשה? ההודעה מגיעה ישר למי שבונה את האפליקציה."));
+    b.append(el("div","mini","מה אפשר לשפר? משהו לא עובד? רעיון לכרטיסייה חדשה? ההודעה מגיעה ישר למי שבונה את האפליקציה."));
     let kind="idea";const row=el("div","fbkinds");
     FB_K.forEach(([k,t])=>{const o=el("button","fbk"+(k===kind?" on":""),t);o.type="button";o.onclick=()=>{kind=k;row.querySelectorAll(".fbk").forEach(x=>x.classList.toggle("on",x===o));};row.append(o);});
     const ta=el("textarea");ta.maxLength=2000;ta.rows=6;ta.placeholder="לדוגמה: היה נוח אם בבדיקת הנוכחות אפשר היה לסמן את כל הכיתה בלחיצה אחת";
