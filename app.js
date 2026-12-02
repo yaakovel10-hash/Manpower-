@@ -5988,7 +5988,10 @@ const top=el("div","top");
     const w=el("div","rsgroup"),h=el("button","rsghead");h.type="button";h.setAttribute("aria-expanded","false");
     const tx=el("span","rstx");const tb=el("b"),ts=el("span","mini",sub||"");{const [ic,tt]=emoSplit(t);if(ic)tb.append(ic);tb.append(tt);}tx.append(tb,ts);h.append(tx,el("span","rschev","›"));
     const body=el("div","rsgbody");body.hidden=!shOpenG.has(t);if(!body.hidden){h.setAttribute("aria-expanded","true");w.classList.add("open");}
-    h.onclick=()=>{body.hidden=!body.hidden;h.setAttribute("aria-expanded",String(!body.hidden));w.classList.toggle("open",!body.hidden);if(body.hidden)shOpenG.delete(t);else shOpenG.add(t);};
+    h.onclick=()=>{body.hidden=!body.hidden;h.setAttribute("aria-expanded",String(!body.hidden));w.classList.toggle("open",!body.hidden);if(body.hidden)shOpenG.delete(t);else{shOpenG.add(t);
+      // opened low on the screen: bring it up so what opened can be seen and tapped
+      requestAnimationFrame(()=>{const r=w.getBoundingClientRect(),vh=(window.visualViewport&&visualViewport.height)||innerHeight;
+        if(r.bottom>vh-12)w.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});}};
     w.append(h,body);b.append(w);
     return {body,sub:v=>{ts.textContent=v;}};
   }
