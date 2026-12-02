@@ -7287,7 +7287,7 @@ const top=el("div","top");
 
   /* ---------- phone notifications: chosen alerts pop up as regular phone notifications while the app is open or in the background ---------- */
   const PN_T=[["rq",'בקש"צ חדש ממתין לאישור',"reqs"],["mine",'הבקש"צ שהגשתי אושר או נדחה',"reqs"],["md","פנייה רפואית חדשה","med"],
-    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["ck","משימת סימון מהירה הושלמה (כולם סומנו)",""],["fb","משוב חדש על האפליקציה","",true]];
+    ["wp",'תקלה חדשה באמל"ח',"weapons"],["tk","משימה דחופה חדשה","tasks"],["vf",'תקלה חדשה בכלי (נמ"ר, טנק, רכב)',""],["wr","דיווח בלאי חדש","wear"],["si","חייל מילא פרטים אישיים בקישור","soldiers"],["gl","פער חדש דרך הקישור","gaps"],["ck","משימת סימון מהירה הושלמה (כולם סומנו)",""],["nu","משתמש חדש נרשם לאפליקציה","",1],["fb","משוב חדש על האפליקציה","",true]];
   function pnCfg(){let c=null;try{c=JSON.parse(localStorage.getItem("mp-pn")||"null");}catch(_){}c=c||{on:false,t:{}};PN_T.forEach(([k])=>{if(c.t[k]===undefined)c.t[k]=true;});return c;}
   function pnSave(c){try{localStorage.setItem("mp-pn",JSON.stringify(c));}catch(_){}try{pushSync();}catch(_){}}
   /* ---------- Push from the server (functions/index.js): this phone registers once, and the server notifies it even when the app is closed ---------- */
@@ -7305,7 +7305,7 @@ const top=el("div","top");
       const tok=await firebase.messaging().getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:reg});
       if(!tok){pushErr="לא התקבל מזהה מהשרת";return false;}
       const id=await sha(tok),u=myUnit(),c=pnCfg();
-      await fs.doc("pushTokens/"+id).set({token:tok,uid,unit:u?Object.assign({},u.path):null,depth:u?u.depth:0,on:!!c.on,t:c.t,at:Date.now(),dev:usDev()});
+      await fs.doc("pushTokens/"+id).set({token:tok,uid,unit:u?Object.assign({},u.path):null,depth:u?u.depth:0,on:!!c.on,t:c.t,at:Date.now(),dev:usDev(),adm:!!realAdmin});
       pushOn=true;try{localStorage.setItem("mp-push",id);}catch(_){}
       return true;
     }catch(e){console.warn("push",e);pushErr=String(e&&(e.code||e.message)||e);return false;}

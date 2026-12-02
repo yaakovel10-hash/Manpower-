@@ -114,3 +114,24 @@ exports.pushChkDone = functions.firestore.document("events/{id}").onUpdate(async
   const p = past(d.title);
   await send("ck", p ? "✓ כולם " + p : "✓ " + (d.title || "הסימון") + ": כולם סומנו", (d.ids || []).length + " מתוך " + (d.ids || []).length + " סומנו", "", d.unit, d.lastBy || null);
 });
+
+// a new account joined the app → only the developer's phones. The server checks the account itself, not the flag the phone sent
+const crypto = require("crypto");
+const DEV_HASH = "9fb43dd0e84efbf52e89473b7a160164aafe7744308a9c39555050be2578c7ce";
+const LVN = [["b", "חטיבה"], ["g", "גדוד"], ["p", "פלוגה"], ["m", "מחלקה"], ["k", "כיתה"]];
+exports.pushNewMember = functions.firestore.document("members/{id}").onCreate(async (snap, ctx) => {
+  const d = snap.data() || {};
+  const toks = await db.collection("pushTokens").where("adm", "==", true).get();
+  const uids = [...new Set(toks.docs.map(x => x.data().uid).filter(Boolean))];
+  const devs = [];
+  for (const u of uids) {
+    try { const r = await admin.auth().getUser(u);
+      if (r.emailVerified && r.email && crypto.createHash("sha256").update(r.email.toLowerCase()).digest("hex") === DEV_HASH) devs.push(u); } catch (_) {}
+  }
+  if (!devs.length) return;
+  let where = "";
+  if (d.unitId) { try { const u = (await db.doc("units/" + d.unitId).get()).data();
+    if (u && u.path) where = LV.slice(0, u.depth || 5).map(([k, n]) => u.path[k] ? n + " " + u.path[k] : "").filter(Boolean).join(" · "); } catch (_) {} }
+  const body = [d.name || "בלי שם", d.title && d.title !== "כללי" ? d.title : "", where].filter(Boolean).join(" · ");
+  for (const u of devs) await send("nu", "👤 משתמש חדש נרשם", body, "stats", null, null, { onlyUid: u });
+});
