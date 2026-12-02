@@ -660,6 +660,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // a role written into the name ("יוגב עמירב מכ") is not part of the name
   const ROLE_TOK={"מכ":'מ"כ',"ממ":'מ"מ',"סמל":"סמל","סמח":'סמ"ח',"סמפ":'סמ"פ',"מפ":'מ"פ',"רספ":'רס"פ',"רסל":'רס"ל',"קמנ":'קמ"ן'};
   const baseToks=n=>nameToks(n).filter(t=>!ROLE_TOK[t]);
+  /* a company / battalion role sits at that level, not inside a platoon: מ"פ in מחלקה 13 → פלוגה */
+  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
+  const roleLevel=r=>ROLE_LV[String(r||"").replace(/["״׳'\s]/g,"")]||0;
+  function unitForRole(u,role){const lv=roleLevel(role);if(!lv||!u)return null;const K=["b","g","p","m","k"];
+    if(!K.slice(lv).some(k=>u[k]))return null;const o=Object.assign({},u);K.slice(lv).forEach(k=>{o[k]="";});return o;}
   const roleInName=n=>{const t=nameToks(n).find(t=>ROLE_TOK[t]);return t?ROLE_TOK[t]:"";};
   const cleanName=memo(n=>String(n||"").replace(/\([^)]*\)/g," ").replace(/(^|\s)(מ["״׳']?כ|מ["״׳']?מ|סמל|סמ["״׳']?ח|סמ["״׳']?פ|מ["״׳']?פ|רס["״׳']?פ|רס["״׳']?ל|קמ["״׳']?ן)(?=\s|$)/g," ").replace(/\s+/g," ").trim());
   const sameName=(a,b)=>{const x=baseToks(a),y=baseToks(b);return x.length>=2&&x.length===y.length&&x.every(w=>y.includes(w));};
@@ -2029,6 +2034,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const num=$("deNum").value.trim();
     if(num&&vis(soldiers).some(x=>x.id!==s.id&&x.num===num))return showErr("deErr","כבר קיים חייל עם המספר האישי הזה.");
     const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:$("deSquad").value,phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
+    {const nu=unitForRole(s.unit,data.role);if(nu){data.unit=nu;data.squad="";setTimeout(()=>toast(data.role+" – הועבר מהמחלקה לרמת "+(roleLevel(data.role)===3?"הפלוגה":roleLevel(data.role)===2?"הגדוד":"החטיבה")),400);}}
     if(dePhotoData)data.photo=dePhotoData;
     const b=$("deSave");b.disabled=true;const ok=await patch("soldiers/"+s.id,data,"deErr");b.disabled=false;
     if(ok){if((s.pakal||"")!==data.pakal)try{crewFromPakal(s.id,data.pakal);}catch(_){}$("dEditForm").hidden=true;toast("הפרטים נשמרו");}
@@ -2492,7 +2498,12 @@ const top=el("div","top");
       const c=el("button","ghost","סגירה");c.type="button";c.style.marginTop="10px";c.onclick=closeSheet;b.append(c);},2500);
   }
   let linkDone=false,creatingMe=false,soldiersLoaded=false;
+  // soldiers who got a company / battalion role but still sit in a platoon: move them up (once per opening)
+  let roleSweepDone=false;
+  function roleSweep(){if(roleSweepDone||!soldiersLoaded||!me||asUser)return;roleSweepDone=true;
+    vis(soldiers).forEach(x=>{const nu=unitForRole(x.unit,x.role||roleInName(x.name));if(nu&&inScope(nu))patch("soldiers/"+x.id,{unit:nu,squad:""});});}
   async function ensureLink(){
+    try{roleSweep();}catch(e){console.warn("roles",e);}
     if(linkDone||!me||!soldiersLoaded)return;
     // the developer walks through other units and previews: never add or link him as a soldier automatically
     if(realAdmin||asUser){devSelfCheck();return;}
@@ -2504,7 +2515,7 @@ const top=el("div","top");
       if(soldiers.some(x=>x.id==="m-"+uid||x.memberId===uid||(me.pid&&x.num===me.pid)||(mt.length>=2&&!x.memberId&&(()=>{const st=nameToks(x.name||"");return st.length===mt.length&&mt.every(w=>st.includes(w));})())))return;
       const u=myUnit();if(!u||!u.path)return;
       creatingMe=true;
-      const ok=await write("soldiers/m-"+uid,{name:me.name||"מפקד",num:me.pid||"",phone:me.phone||"",squad:"",role:me.title||"מפקד",photo:"",unit:Object.assign({},u.path),memberId:uid,addedBy:uid,at:Date.now()});
+      const ok=await write("soldiers/m-"+uid,{name:me.name||"מפקד",num:me.pid||"",phone:me.phone||"",squad:"",role:me.title||"מפקד",photo:"",unit:unitForRole(u.path,me.title)||Object.assign({},u.path),memberId:uid,addedBy:uid,at:Date.now()});
       creatingMe=false;if(!ok)console.warn("could not add me to the list");
       return;
     }
