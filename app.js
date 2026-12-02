@@ -2895,7 +2895,7 @@ const top=el("div","top");
     if($("v-verify").hidden)return;
     $("vfDate").textContent=fmtToday();
     const W=vis(weapons).filter(w=>!$("vfUnstored").checked||!w.stored);
-    const tsel=$("vfType"),tv=tsel.value;tsel.textContent="";
+    const tsel=$("vfType"),tv=vfWant||tsel.value;vfWant="";tsel.textContent="";
     const tc={};W.forEach(w=>{const t=wType(w.type);tc[t]=(tc[t]||0)+1;});const types=Object.keys(tc).sort((a,b)=>(tc[b]-tc[a])||a.localeCompare(b,"he"));
     const oa=el("option",null,'כל הצל"מ ('+W.length+")");oa.value="*";tsel.append(oa);
     types.forEach(t=>{const o=el("option",null,t+" ("+W.filter(w=>wType(w.type)===t).length+")");o.value=t;tsel.append(o);});
@@ -2917,7 +2917,7 @@ const top=el("div","top");
       progress($("vfBar"),$("vfCount"),dn,W.length);
       return;
     }
-    tsel.value=pick;
+    tsel.value=pick;$("vfRen").hidden=pick==="*";
     $("vfBt").textContent=pick==="*"?'כל הצל"מ':pick;svgSet($("vfBic"),weaponIcon(pick==="*"?(types[0]||""):(W.find(w=>wType(w.type)===pick)||{}).type||""));
     const ty=tsel.value,sq=squadSelect($("vfSquad"));
     const ul=$("vfList"),ua=$("vfAway");ul.textContent="";ua.textContent="";
@@ -2956,9 +2956,29 @@ const top=el("div","top");
     progress($("vfBar"),$("vfCount"),list.filter(w=>marks.has(w.id)).length,list.length);
     $("vfEmpty").hidden=list.length>0;$("vfAwayH").hidden=!away.length;
   }
-  let vfTouched=false;
+  let vfTouched=false,vfWant="";
   addEventListener("hashchange",()=>{if(location.hash!=="#verify")vfTouched=false;});
   $("vfType").onchange=()=>{vfTouched=true;renderVerify();};
+  // rename a kind ("שחם" → "שח\"ם"): every item of that kind changes; a name that already exists merges them
+  $("vfRen").onclick=()=>{const old=$("vfType").value;if(!old||old==="*")return;
+    const L=vis(weapons).filter(w=>wType(w.type)===old),others=[...new Set(vis(weapons).map(w=>wType(w.type)))].filter(t=>t!==old).sort((a,b)=>a.localeCompare(b,"he"));
+    const b=sheet("שינוי שם הסוג");
+    {const u=L.reduce((n,w)=>n+wq(w),0);b.append(el("div","mini","השם ישתנה "+(u===1?"לפריט האחד":"לכל "+u+" הפריטים")+" מסוג \""+old+"\". אם תכתבו שם של סוג שכבר קיים, הפריטים יצטרפו אליו."));}
+    const Lb=el("label","f","השם החדש");const inp=el("input");inp.type="text";inp.maxLength=40;inp.value=old;inp.setAttribute("list","vfRenL");Lb.append(inp);b.append(Lb);
+    const dl=el("datalist");dl.id="vfRenL";others.forEach(t=>{const o=el("option");o.value=t;dl.append(o);});b.append(dl);
+    if(others.length){b.append(el("div","mini","או צירוף לסוג קיים:"));const ch=el("div","chips");others.slice(0,14).forEach(t=>{const c=el("button","chipbtn",t);c.type="button";c.onclick=()=>{inp.value=t;upd();};ch.append(c);});b.append(ch);}
+    const note=el("div","mini");note.style.fontWeight="600";b.append(note);
+    const upd=()=>{const n=wType(inp.value);note.textContent=n&&n!==old&&others.includes(n)?"⤷ יצורף ל\""+n+"\" ("+vis(weapons).filter(w=>wType(w.type)===n).length+" פריטים)":"";};inp.oninput=upd;
+    const er=el("p","err");er.hidden=true;
+    const sv=el("button","primary","שמירה");sv.type="button";
+    sv.onclick=async()=>{const n=wType(inp.value);if(!inp.value.trim()){er.hidden=false;er.textContent="כתבו שם.";return;}
+      if(n===old){closeSheet();return;}
+      sv.disabled=true;
+      try{const ops=L.map(w=>bt=>bt.update(fs.doc("weapons/"+w.id),{type:n}));
+        for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(f=>f(bt));await qc(bt.commit());}
+        L.forEach(w=>{w.type=n;});verW++;closeSheet();toast("השם שונה ל\""+n+"\"");vfWant=n;vfTouched=true;renderVerify();}
+      catch(e){console.warn(e);sv.disabled=false;er.hidden=false;er.textContent="השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
+    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;b.append(er,sv,cn);setTimeout(()=>{try{inp.focus();inp.select();}catch(_){}},250);};
   $("vfBack").onclick=()=>{$("vfType").value="";vfTouched=false;renderVerify();scrollTo({top:0});};$("vfSquad").onchange=renderVerify;$("vfWho").onchange=renderVerify;$("vfUnstored").onchange=renderVerify;
   $("vfReset").onclick=()=>{const ty=$("vfType").value;if(!ty)return;setMarks(rollKey("vf",ty),new Set());renderVerify();toast("הבדיקה אופסה");};
 

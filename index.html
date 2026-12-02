@@ -1876,6 +1876,7 @@ html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-bac
 .vfback b{font-family:var(--display);font-size:19px}
 .vfback small{color:var(--muted);font-size:12.5px}
 html.glass .vfcat,html.glass .vfback{background:var(--g-pane)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge)!important}
+.vfren{display:block;margin:-2px 2px 8px auto;font-size:13.5px}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2818,6 +2819,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
     <div class="rollhead" id="vfHead">
       <button class="vfback" type="button" id="vfBack"><span class="vfbk" aria-hidden="true">›</span><span class="vfbic" id="vfBic"></span><span class="vfbt"><b id="vfBt"></b><small>כל סוגי הצל"מ</small></span></button>
       <select id="vfType" hidden aria-hidden="true"></select>
+      <button class="linkbtn vfren" type="button" id="vfRen">✏️ שינוי שם הסוג</button>
       <label class="allday"><input type="checkbox" id="vfUnstored" checked> רק מה שלא מאופסן</label>
       <div class="wfilter vfsplit"><select id="vfSquad" aria-label="כיתה"></select><select id="vfWho" aria-label="חייל"></select><button class="ghost sm" type="button" id="vfReset">איפוס</button></div>
       <div class="progress"><span id="vfBar"></span></div>
@@ -3116,6 +3118,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=d624540248"></script>
+<script src="app.js?v=41bd9d3361"></script>
 </body>
 </html>
