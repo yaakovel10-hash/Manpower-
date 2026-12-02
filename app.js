@@ -2011,14 +2011,21 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";$("dePhone").value=s.phone||"";$("dePakal").value=s.pakal||"";
     dePhotoData=null;const pv=$("dePrev");pv.innerHTML="";pv.style.backgroundImage=s.photo?"url("+s.photo+")":"";pv.style.backgroundSize="cover";if(!s.photo)pv.innerHTML=personSvg;
     showErr("deErr","");f.hidden=false;f.scrollIntoView({block:"nearest"});
-    const dd=$("deDup");dd.textContent="";const cands=soldiers.filter(x=>x.id!==s.id&&sameUpTo(x.unit,s.unit,5)&&(sameName(x.name,s.name)||(s.num&&x.num===s.num)||nameToks(x.name).some(w=>nameToks(s.name).includes(w))));
+    const dd=$("deDup");dd.textContent="";
+    const nd=x=>(s.notDup||[]).includes(x.id)||(x.notDup||[]).includes(s.id);
+    const cands=soldiers.filter(x=>x.id!==s.id&&!nd(x)&&sameUpTo(x.unit,s.unit,5)&&(sameName(x.name,s.name)||(s.num&&x.num===s.num)||nameToks(x.name).some(w=>nameToks(s.name).includes(w))));
     dd.hidden=!cands.length;
-    if(cands.length){dd.append(el("strong",null,"איחוד עם רשומה כפולה"),el("span","mini","הצל\"מ, האירועים והבקש\"צים יועברו לרשומה הזו, והרשומה השנייה תימחק."));
-      const sel=el("select");sel.id="deDupSel";cands.forEach(x=>{const o=el("option",null,x.name+(x.num?" · "+x.num:"")+(x.memberId?" 📱":"")+" · "+weapons.filter(w=>w.owner===x.id).length+' אמל"ח');o.value=x.id;sel.append(o);});
-      const b=el("button","ghost sm","איחוד");b.type="button";
-      b.onclick=async()=>{const drop=soldiers.find(x=>x.id===sel.value);if(!drop)return;b.disabled=true;
-        try{await mergeSoldiers(s,drop);toast("הרשומות אוחדו");$("dEditForm").hidden=true;}catch(e){showErr("deErr",errMsg(e));b.disabled=false;}};
-      const r=el("div","inline");r.append(sel,b);dd.append(r);}
+    // one question per look-alike: same person (merge) or two different people (stop asking)
+    const info=x=>[x.num?"מ.א "+x.num:"",x.squad?"כיתה "+x.squad:"",weapons.filter(w=>w.owner===x.id).length+' אמל"ח',x.memberId?"📱 מחובר לאפליקציה":""].filter(Boolean).join(" · ");
+    cands.forEach(x=>{const q=el("div","dupq");
+      q.append(el("strong",null,"האם "+cleanName(s.name)+" ו"+cleanName(x.name)+" הם אותו אדם?"),el("span","mini",x.name+": "+info(x)));
+      const yes=el("button","ghost sm","כן, אותו אדם: איחוד");yes.type="button";
+      const no=el("button","ghost sm","לא, אנשים שונים");no.type="button";
+      yes.onclick=async()=>{yes.disabled=no.disabled=true;
+        try{await mergeSoldiers(s,x);toast("הרשומות אוחדו. הצל\"מ, האירועים והבקש\"צים עברו ל"+cleanName(s.name));$("dEditForm").hidden=true;}catch(e){showErr("deErr",errMsg(e));yes.disabled=no.disabled=false;}};
+      no.onclick=()=>{patch("soldiers/"+s.id,{notDup:(s.notDup||[]).concat([x.id])});patch("soldiers/"+x.id,{notDup:(x.notDup||[]).concat([s.id])});
+        s.notDup=(s.notDup||[]).concat([x.id]);q.remove();if(!dd.querySelector(".dupq"))dd.hidden=true;toast("סומן: אנשים שונים. לא נשאל שוב");};
+      const r=el("div","dupbtns");r.append(yes,no);q.append(r);dd.append(q);});
   };
   $("deCancel").onclick=()=>{$("dEditForm").hidden=true;};
   $("dePhoto").onchange=e=>{
