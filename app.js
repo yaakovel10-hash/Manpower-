@@ -6705,6 +6705,67 @@ const top=el("div","top");
     let pi=-1;for(let i=P.length-1;i>=0;i--){if(i!==ci&&endOf(i)<=nm){pi=i;break;}}
     return {P,ci,ni,pi,nm,m,endOf};
   }
+  /* ---------- long press on a button: a very short explanation of what it does ---------- */
+  const TIP_ID={
+    setBtn:"הגדרות: רובריקות, התראות, תצוגה, שחזור ומדריך",editMe:"שינוי השם, התפקיד או המסגרת שלך",logout:"יציאה מהחשבון בטלפון הזה",
+    bkOpen:"מחזיר חיילים ונתונים שנמחקו בטעות, מגיבוי בטלפון",openU:"פתיחת מסגרת חדשה (חטיבה עד כיתה) וקבלת קישור הצטרפות",
+    openSP:"מדביקים לו\"ז מהוואטסאפ והוא נקלט לבד",gcalBtn:"שולח את הלו\"ז ליומן Google שלך",gcalPull:"מביא אירועים מיומן Google ללו\"ז",
+    scSetBtn:"הגדרות הלוח: מקומות ותצוגה",abCfgBtn:"זמני ברירת מחדל לכל סוג היעדרות",atGear:"הוספת חייל וייבוא רשימה",
+    atLoc:"איפה המחלקה לפי שעות (אוטובוס, שטח…). מתחלף לבד",atReset:"מנקה את סימוני הנוכחות של היום",lstNew:"רשימה עם כותרת (מי קיבל, מי צריך…) לסימון שמות",
+    lstOld:"רשימות שנשמרו בעבר",atCmdT:"הצגה או הסתרה של המפקדים ברשימה",openZR:"דו\"ח: כל פריט עליו או מאופסן, לשליחה בוואטסאפ",
+    vfBack:"חזרה לכרטיסים של כל סוגי הצל\"מ",vfRen:"שינוי השם של הסוג לכל הפריטים. שם קיים = צירוף",vfReset:"מנקה את סימוני הבדיקה של הסוג הזה",
+    vfGear:"הוספת נשק וייבוא מ-PDF",vfBell:"פריטים עם תקלה או בלי חותם",editS:"מצב בחירה: מסמנים כמה חיילים, מוחקים או מעבירים מסגרת",
+    editW:"מצב בחירה: מסמנים כמה פריטים, מוחקים או מעבירים",openImp:"קליטת רשימת חיילים מקובץ, PDF או צילום מסך",openImpW:"קליטת טבלת החתמות מקובץ",
+    siNew:"פרטים שחיילים שלחו בקישור, מחכים לאישורך",gpLost:"דיווחים שחיילים שלחו בטופס, מחכים לטיפול",dEdit:"עריכת פרטי החייל או התמונה",
+    dMoreBtn:"כתובת, הורים, חירום ות\"ש",assignBtn:"החתמת החייל על פריט שכבר קיים",fFault:"כל הפריטים עם תקלה שלא תוקנה",fFree:"פריטים שאף אחד לא חתום עליהם",
+    wcStore:"מעבר בין \"עליו\" ל\"מאופסן\"",wrAllDone:"מסמן את כל הבלאי הפתוח כטופל",wrHistBtn:"בלאי שכבר טופל",tkMoreBtn:"תאריך יעד, אחראי והערה למשימה",
+    tkDoneBtn:"משימות שכבר בוצעו",tkClear:"מוחק את כל המשימות שסומנו כבוצעו",puHistBtn:"מענים שכבר רוצו",glAll:"מסמן שכל החיילים עומדים בהישג",
+    glEdit:"שינוי הכותרת, התאריך או מי צריך לעמוד בו",glOldBtn:"הישגים שהזמן שלהם עבר",trAll:"מסמן שכל החיילים עשו את האימון",ndReset:"מנקה את בדיקת הציוד של היום",
+    stRefresh:"טעינה מחדש של נתוני השימוש",obAuto:"נותן מספר ברזל לכל מי שאין לו",bulkFlip:"מתקן שם פרטי ומשפחה שהתהפכו",obImg:"שליחת הסידור כתמונה",
+    tsAdd:"טלפונים, הורים וכתובת לחייל",fbNew:"שליחת הערה או רעיון על האפליקציה",scPrev:"חודש קודם",scNext:"חודש הבא",abPrev:"יום קודם",abNext:"יום הבא",
+    prevM:"חודש קודם",nextM:"חודש הבא"};
+  function tipFor(b){
+    if(b.dataset.tip)return b.dataset.tip;
+    if(b.id&&TIP_ID[b.id])return TIP_ID[b.id];
+    const c=b.classList,t=(b.textContent||"").replace(/\s+/g," ").trim(),al=b.getAttribute("aria-label")||"";
+    if(c.contains("chkadd"))return "פותח רשימת שמות לסימון מהיר, למשל עלייה לאוטובוס. מופיע אצל כל המפקדים";
+    if(c.contains("wa"))return "שולח את מה שבמסך כהודעה מסודרת בוואטסאפ";
+    if(c.contains("bell")||c.contains("rbell"))return "מה מחכה לטיפול ברובריקה הזו";
+    if(c.contains("back"))return "חזרה למסך הקודם";
+    if(c.contains("edbtn"))return "תיקון מה שהוזן, בלי למחוק ולהזין מחדש";
+    if(c.contains("xdel")||c.contains("mdel")||/^(🗑\s*)?מחיק/.test(t))return "מחיקה. צריך ללחוץ פעמיים כדי שלא יימחק בטעות";
+    if(b.dataset.slink==="req")return "קישור שהחיילים מגישים בו בקש\"צ בלי אפליקציה";
+    if(b.dataset.slink==="wear")return "קישור שהחיילים מדווחים בו בלאי בלי אפליקציה";
+    if(b.dataset.slink==="info")return "קישור שהחיילים ממלאים בו פרטים אישיים בעצמם";
+    if(b.id==="gpLink")return "טופס לחיילים: מה שימלאו נוסף לבד לפערים";
+    if(c.contains("pencil")&&/הגדרות/.test(al))return "הגדרות של המסך הזה";
+    if(/^ביטול/.test(t))return "סגירה בלי לשמור";
+    if(/^(שמירת|שמירה|הוספה|הוספת הפריט|שליחת בקשה)/.test(t))return "שומר. כל המפקדים במסגרת יראו את זה";
+    if(/^\+/.test(t))return "הוספה של "+t.replace(/^\+\s*/,"").replace(/^הוספת\s*/,"")+". מתעדכן אצל כל המפקדים";
+    if(/^איפוס/.test(t))return "מנקה את הסימונים ומתחיל מחדש";
+    if(/^(סגירת|סיום)/.test(t))return "סוגר את החלון";
+    if(al&&al!==t)return al;
+    return "";
+  }
+  {let tipT=0,tipX=0,tipY=0,tipB=null,tipShown=0,bub=null;
+    const hide=()=>{if(bub){bub.remove();bub=null;}};
+    const show=b=>{const tx=tipFor(b);if(!tx)return false;hide();
+      bub=el("div","tipbub",tx);bub.setAttribute("role","tooltip");document.body.append(bub);
+      const r=b.getBoundingClientRect(),w=bub.offsetWidth,h=bub.offsetHeight,vw=innerWidth;
+      let x=Math.min(vw-w-10,Math.max(10,r.left+r.width/2-w/2)),y=r.top-h-10;if(y<10){y=r.bottom+10;bub.classList.add("below");}
+      bub.style.left=x+"px";bub.style.top=y+"px";bub.style.setProperty("--ax",Math.max(14,Math.min(w-14,r.left+r.width/2-x))+"px");
+      try{haptic(true);}catch(_){}
+      tipShown=Date.now();setTimeout(()=>{if(bub&&Date.now()-tipShown>=2800)hide();},3000);return true;};
+    // buttons that move with a long press (tiles, the bottom bar, roll rows, ordering) keep their own long press
+    const skip=n=>!!n.closest(".tabbar, .rollrow, .ocard, .lifting, [draggable=true]")||(!!n.closest("#homeTiles>.tile")&&!n.closest(".chkadd"));
+    document.addEventListener("pointerdown",e=>{hide();const b=e.target.closest("button, a.linkbtn, [data-tip]");if(!b||b.disabled||skip(b))return;
+      tipB=b;tipX=e.clientX;tipY=e.clientY;clearTimeout(tipT);tipT=setTimeout(()=>{if(tipB===b)show(b);},550);},true);
+    const cancel=()=>{clearTimeout(tipT);tipB=null;};
+    document.addEventListener("pointermove",e=>{if(tipB&&Math.hypot(e.clientX-tipX,e.clientY-tipY)>10)cancel();},true);
+    ["pointerup","pointercancel","scroll"].forEach(k=>document.addEventListener(k,cancel,true));
+    // the finger lifting after the explanation is not a tap
+    document.addEventListener("click",e=>{if(tipShown&&Date.now()-tipShown<900){e.preventDefault();e.stopPropagation();tipShown=0;}},true);
+    document.addEventListener("contextmenu",e=>{if(e.target.closest("button, a.linkbtn"))e.preventDefault();});}
   /* ---------- quick roll call: a short-lived check list on everyone's home screen ("עלייה לאוטובוס") ---------- */
   const CHK_PRE=["עלייה לאוטובוס","חזרה מהשטח","ספירת נשקים","קבלת ציוד"];
   const chkLive=()=>visRO(events).filter(x=>x.kind==="chk"&&(x.until||0)>Date.now()).sort((a,b)=>(b.at||0)-(a.at||0));

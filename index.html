@@ -1887,6 +1887,12 @@ html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-bac
 .vfback small{color:var(--muted);font-size:12.5px}
 html.glass .vfcat,html.glass .vfback{background:var(--g-pane)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge)!important}
 .vfren{display:block;margin:-2px 2px 8px auto;font-size:13.5px}
+.tipbub{position:fixed;z-index:9999;max-width:min(280px,calc(100vw - 20px));padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--fg) 92%,var(--bg));color:var(--bg);font-size:13.5px;font-weight:600;line-height:1.35;box-shadow:0 10px 28px -8px rgba(0,0,0,.5);pointer-events:none;animation:tipin .16s ease-out}
+.tipbub::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);border:7px solid transparent;border-top-color:color-mix(in srgb,var(--fg) 92%,var(--bg))}
+.tipbub.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:color-mix(in srgb,var(--fg) 92%,var(--bg))}
+@keyframes tipin{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+button,a.linkbtn{-webkit-touch-callout:none}
+@media (prefers-reduced-motion:reduce){.tipbub{animation:none}}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3128,6 +3134,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=8342d30f91"></script>
+<script src="app.js?v=9705eeb37b"></script>
 </body>
 </html>
