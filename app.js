@@ -2494,7 +2494,13 @@ const top=el("div","top");
         const sm=el("div","mini",nW?"חתום עליו "+nW+" פריטים, לכן רק אנתק אותו מהחשבון שלך":"יימחק מרשימת החיילים");sm.style.fontWeight="400";r.append(sm);
         r.onclick=async()=>{r.disabled=true;const ok=nW?await patch("soldiers/"+x.id,{memberId:""}):await remove("soldiers/"+x.id);
           sm.textContent=ok!==false?"✓ טופל":"לא הצליח, נסו שוב";if(ok===false)r.disabled=false;};
-        b.append(r);});
+        b.append(r);
+        // the other way round: this is my real unit, and the account moved by mistake
+        if(u){const h=el("button","rsact");h.type="button";h.style.marginTop="6px";h.append(el("span",null,"↩ זו המסגרת שלי: להחזיר את החשבון ל"+unitLabel(u)));
+          const hs=el("div","mini","החשבון יעבור לשם, ותצא מ"+unitLabel(home));hs.style.fontWeight="400";h.append(hs);
+          h.onclick=async()=>{h.disabled=true;try{await qc(fs.doc("members/"+uid).update({unitId:u.id}));me.unitId=u.id;viewSel=u.id;try{localStorage.setItem("viewUnit",u.id);}catch(_){}
+            closeSheet();toast("✓ חזרת ל"+unitLabel(u));setTimeout(()=>location.reload(),900);}catch(e){console.warn(e);h.disabled=false;hs.textContent="לא הצליח, נסו שוב";}};
+          b.append(h);}});
       const c=el("button","ghost","סגירה");c.type="button";c.style.marginTop="10px";c.onclick=closeSheet;b.append(c);},2500);
   }
   let linkDone=false,creatingMe=false,soldiersLoaded=false;
