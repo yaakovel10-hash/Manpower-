@@ -6922,7 +6922,7 @@ const top=el("div","top");
       if(me)prefsResetAcct();
       // keep this phone's push registration fresh (once a day, or when the unit changed)
       if(me&&pnCfg().on&&typeof Notification!=="undefined"&&Notification.permission==="granted"){let k="";try{k=localStorage.getItem("mp-push-at")||"";}catch(_){}
-        const want=todayKey()+"|"+(me.unitId||"")+"|"+(typeof FCM_VAPID_KEY!=="undefined"&&FCM_VAPID_KEY?1:0);if(k!==want||!pushOn)setTimeout(()=>pushRegister().then(ok=>{if(ok)try{localStorage.setItem("mp-push-at",want);}catch(_){}}),4000);}
+        const want=todayKey()+"|"+(me.unitId||"")+"|"+(typeof FCM_VAPID_KEY!=="undefined"&&FCM_VAPID_KEY?1:0)+"|2";if(k!==want||!pushOn)setTimeout(()=>pushRegister().then(ok=>{if(ok)try{localStorage.setItem("mp-push-at",want);}catch(_){}}),4000);}
       // let the opening animation finish before redrawing the cards
       {const left=1400-(performance.now()-vzAnimAt);if(vzAnimAt&&left>0){clearTimeout(vzWaitT);vzWaitT=setTimeout(renderTileData,left);return;}}
       {const sig=[verS,verW,verE,verR,dataVer,marksVer,curView(),homeClassic,todayKey(),Math.floor(Date.now()/60000),[...document.querySelectorAll("#homeTiles > .tile")].map(t=>t.hidden?0:1).join("")].join("|");
