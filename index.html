@@ -1852,7 +1852,7 @@ html.glass #homeTiles>.tile .chkadd{background:color-mix(in srgb,var(--accent) 1
 .chknew .chkplus{grid-row:1/3;width:36px;height:36px;border-radius:12px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:900;font-size:18px}
 .chknew span:not(.chkplus){font-weight:700}
 .chknew small{color:var(--muted);font-size:12.5px}
-html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-radius:24px}
+html.glass .chkcard:not(.alldone){background:linear-gradient(160deg,var(--g-pane),var(--g-pane-2))!important;border-radius:24px}
 @media (prefers-reduced-motion:reduce){.chkcard.alldone{animation:none}}
 .alrow[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:12px;transition:background .12s}
 .alrow[role=button]:active{background:color-mix(in srgb,var(--fg) 7%,transparent)}
@@ -1885,7 +1885,7 @@ html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-bac
 .vfback .vfbt{display:grid}
 .vfback b{font-family:var(--display);font-size:19px}
 .vfback small{color:var(--muted);font-size:12.5px}
-html.glass .vfcat,html.glass .vfback{background:var(--g-pane)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge)!important}
+html.glass .vfcat,html.glass .vfback{background:linear-gradient(160deg,var(--g-pane),var(--g-pane-2))!important;border:1px solid var(--g-edge)!important}
 .vfren{display:block;margin:-2px 2px 8px auto;font-size:13.5px}
 .tipbub{position:fixed;z-index:9999;max-width:min(280px,calc(100vw - 20px));padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--fg) 92%,var(--bg));color:var(--bg);font-size:13.5px;font-weight:600;line-height:1.35;box-shadow:0 10px 28px -8px rgba(0,0,0,.5);pointer-events:none;animation:tipin .16s ease-out}
 .tipbub::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);border:7px solid transparent;border-top-color:color-mix(in srgb,var(--fg) 92%,var(--bg))}
@@ -1911,6 +1911,11 @@ button,a.linkbtn{-webkit-touch-callout:none}
 .tourpick{display:flex!important;align-items:center;gap:12px;margin-top:8px;text-align:start}
 .tourpick .tpic{font-size:24px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);flex:none}
 @media (prefers-reduced-motion:reduce){.tourspot{animation:none;transition:none}.tourbub{transition:none}}
+/* speed: rows and cards out of view are not laid out or painted until they scroll near */
+ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:auto;contain-intrinsic-size:auto 76px}
+#homeTiles>.tile:nth-child(n+4),#homeDash .dcard:nth-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 230px}
+.req,.wrrow,.abrow,.glrow,.purow{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.wrap>section[hidden]{display:none!important}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1924,21 +1929,21 @@ html.glass{
   --g-pane:rgba(255,255,255,.52); --g-pane-2:rgba(255,255,255,.30); --g-edge:rgba(255,255,255,.75); --g-rim:rgba(60,70,40,.10);
   --g-lit:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.25);
   --g-drop:0 10px 30px -14px rgba(40,50,25,.30),0 2px 6px -2px rgba(40,50,25,.10);
-  --g-chrome:rgba(250,251,246,.58); --g-blur:saturate(1.9) blur(22px);
+  --g-chrome:rgba(250,251,246,.66); --g-blur:saturate(1.5) blur(14px);
   --g-f1:#bcd98a; --g-f2:#8fd0c6; --g-f3:#f2bf8f; --g-f4:#c6b8f0; --g-base:#eceee3;
   --surface-2:rgba(255,255,255,.45); --tile:transparent}
 @media (prefers-color-scheme:dark){html.glass:not([data-theme="light"]){
   --g-pane:rgba(255,255,255,.075); --g-pane-2:rgba(255,255,255,.03); --g-edge:rgba(255,255,255,.16); --g-rim:rgba(0,0,0,.35);
   --g-lit:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.05);
   --g-drop:0 14px 34px -14px rgba(0,0,0,.75),0 2px 6px -2px rgba(0,0,0,.4);
-  --g-chrome:rgba(26,32,22,.55);
+  --g-chrome:rgba(26,32,22,.64);
   --g-f1:#34501c; --g-f2:#0f4440; --g-f3:#4a3018; --g-f4:#2d2752; --g-base:#0b0f09;
   --surface-2:rgba(255,255,255,.07)}}
 html.glass[data-theme="dark"]{
   --g-pane:rgba(255,255,255,.075); --g-pane-2:rgba(255,255,255,.03); --g-edge:rgba(255,255,255,.16); --g-rim:rgba(0,0,0,.35);
   --g-lit:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.05);
   --g-drop:0 14px 34px -14px rgba(0,0,0,.75),0 2px 6px -2px rgba(0,0,0,.4);
-  --g-chrome:rgba(26,32,22,.55);
+  --g-chrome:rgba(26,32,22,.64);
   --g-f1:#34501c; --g-f2:#0f4440; --g-f3:#4a3018; --g-f4:#2d2752; --g-base:#0b0f09;
   --surface-2:rgba(255,255,255,.07)}
 html.glass body{background:var(--g-base)}
@@ -1974,7 +1979,7 @@ html.glass .tabbar a,html.glass .tabbar button{overflow:visible;min-width:0}
 html.glass .wrap{padding-bottom:calc(var(--tabh) + 44px + env(safe-area-inset-bottom,0px))}
 html.glass .toast{bottom:calc(var(--tabh) + 30px + env(safe-area-inset-bottom,0px))}
 html.glass .rsheet{background:rgba(10,14,8,.28)}
-html.glass .rscard{background:var(--g-chrome);-webkit-backdrop-filter:saturate(1.8) blur(30px);backdrop-filter:saturate(1.8) blur(30px);
+html.glass .rscard{background:var(--g-chrome);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);
   border:1px solid var(--g-edge);border-bottom:0;box-shadow:var(--g-lit),0 -20px 50px -10px rgba(0,0,0,.4);border-radius:30px 30px 0 0}
 html.glass .toast{background:color-mix(in srgb,var(--fg) 78%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 30px -10px rgba(0,0,0,.5);border-radius:22px}
@@ -2032,8 +2037,7 @@ html.glass button.ghost.emptycta{background-color:var(--accent)!important;backgr
 <script>(function(){var o={passive:false,capture:true},p=function(e){e.preventDefault();};
 ["gesturestart","gesturechange","gestureend"].forEach(function(t){addEventListener(t,p,o);});
 // two fingers on the screen: the browser never gets to zoom
-addEventListener("touchstart",function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},o);
-addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1||e.scale&&e.scale!==1)e.preventDefault();},o);
+// (pinch is blocked by touch-action on html/body; no page-wide touch listeners, so scrolling never waits for the app)
 addEventListener("dblclick",p,o);
 // a browser setting that forces zoom anyway (accessibility "force zoom"): snap back to normal size
 var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",function(){if(vp.scale>1.01){clearTimeout(t);t=setTimeout(function(){var m=document.querySelector('meta[name=viewport]');if(!m)return;var c=m.content;m.content=c+",minimum-scale=1";setTimeout(function(){m.content=c;},60);},250);}});}})();</script>
@@ -2048,7 +2052,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 #intro .inname{font-family:var(--display,inherit);font-weight:700;font-size:22px;letter-spacing:.02em;opacity:0;animation:inUp .7s .3s cubic-bezier(.2,.8,.2,1) both}
 #intro .inline{width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;animation:inUp .5s .45s ease both}
 #intro .inline b{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,transparent,#b9d08a,transparent);animation:inRun 1.1s .5s ease-in-out infinite}
-#intro.out{opacity:0;filter:blur(6px)}
+#intro.out{opacity:0}
 #intro.out .inmark{transform:scale(1.08);transition:transform .5s cubic-bezier(.4,0,.2,1)}
 @keyframes inMark{from{opacity:0;transform:scale(.82);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
 @keyframes inShine{to{transform:translateX(120%)}}
@@ -2066,8 +2070,8 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 </div>
 <script>(function(){var d=document.getElementById("intro"),t0=Date.now(),done=false;
   try{if(sessionStorage.getItem("mp-intro")){d.remove();return;}sessionStorage.setItem("mp-intro","1");}catch(e){}
-  window.introDone=function(){if(done||!d.isConnected)return;done=true;var w=Math.max(0,900-(Date.now()-t0));
-    setTimeout(function(){d.classList.add("out");setTimeout(function(){d.remove();},560);},w);};
+  window.introDone=function(){if(done||!d.isConnected)return;done=true;var w=Math.max(0,600-(Date.now()-t0));
+    setTimeout(function(){d.classList.add("out");setTimeout(function(){d.remove();},420);},w);};
   setTimeout(window.introDone,2600);})();</script>
 <div class="wrap">
   <!-- CONFIG MISSING -->
@@ -3152,6 +3156,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=cb176bf6cf"></script>
+<script src="app.js?v=98317457f0"></script>
 </body>
 </html>

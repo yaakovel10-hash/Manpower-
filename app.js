@@ -269,11 +269,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const ALL=["v-stats","v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
   // big lists of a screen you left are emptied (they're rebuilt when you come back), so the page stays light
   const HEAVY={"v-weapons":["listW"],"v-zr":["zrBox"],"v-verify":["vfList"],"v-soldiers":["listS"],"v-gaps":["gpS","gpW"],"v-reqs":["rqList"],"v-med":["mdList"]};
+  const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
   function show(ids){
     ALL.forEach(i=>{const hide=!ids.includes(i),el_=$(i);
       if(hide&&!el_.hidden&&HEAVY[i]){HEAVY[i].forEach(x=>{const n=$(x);if(n)n.textContent="";});}
-      if(!hide&&el_.hidden){el_.classList.remove("scrin");void el_.offsetWidth;el_.classList.add("scrin");}
-      el_.hidden=hide;});
+      const opening=!hide&&el_.hidden;el_.hidden=hide;
+      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:170,easing:"cubic-bezier(.2,.7,.2,1)"});}catch(_){}});
     try{tabsUpdate();}catch(_){}
     if(ids.includes("v-home"))try{renderTileData();}catch(_){}
     $("bootStatus").hidden=true;
@@ -5986,7 +5987,8 @@ const top=el("div","top");
   let shMoved=[],shObs=null;
   function sheet(title){
     let o=$("rsheet");
-    if(!o){o=el("div","rsheet");o.id="rsheet";o.hidden=true;o.addEventListener("click",e=>{if(e.target===o)closeSheet();});document.body.append(o);}
+    if(!o){o=el("div","rsheet");o.id="rsheet";o.hidden=true;o.addEventListener("click",e=>{if(e.target===o)closeSheet();});
+      o.addEventListener("touchmove",e=>{if(window.__shDragMove)window.__shDragMove(e);},{passive:false});document.body.append(o);}
     closeSheet();o.textContent="";
     const card=el("div","rscard");card.setAttribute("role","dialog");card.setAttribute("aria-label",title);
     const grip=el("div","rsgrip");const head=el("div","rshead");const h=el("b",null,title);const x=el("button","rsx","✕");x.type="button";x.setAttribute("aria-label","סגירה");x.onclick=closeSheet;
@@ -6000,11 +6002,11 @@ const top=el("div","top");
       const body=card.querySelector(".rsbody"),fromTop=e.target.closest(".rsgrip,.rshead"),inBody=body&&body.contains(e.target);
       if(!fromTop&&(!inBody||body.scrollTop>2||e.target.closest(NO)))return;
       st={card,body,y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:false,top:!!fromTop};},{passive:true});
-    document.addEventListener("touchmove",e=>{if(!st)return;const t=e.touches[0],dy=t.clientY-st.y,dx=t.clientX-st.x;
+    window.__shDragMove=e=>{if(!st)return;const t=e.touches[0],dy=t.clientY-st.y,dx=t.clientX-st.x;
       if(!st.on){if(Math.abs(dx)>Math.abs(dy)+4||dy<-4){st=null;return;}if(dy<8)return;if(!st.top&&st.body.scrollTop>2){st=null;return;}st.on=true;st.card.style.transition="none";st.card.style.animation="none";}
       st.dy=Math.max(0,dy);st.card.style.transform="translateY("+(st.dy<40?st.dy:40+(st.dy-40)*.92)+"px)";
       const o=$("rsheet");if(o)o.style.backgroundColor="rgba(0,0,0,"+Math.max(.05,.45-st.dy/900)+")";
-      if(e.cancelable)e.preventDefault();},{passive:false});
+      if(e.cancelable)e.preventDefault();};
     const end=()=>{if(!st)return;const s0=st;st=null;if(!s0.on)return;const v=s0.dy/Math.max(1,Date.now()-s0.t),o=$("rsheet");
       if(s0.dy>110||v>.6&&s0.dy>30){s0.card.style.transition="transform .2s cubic-bezier(.3,.7,.4,1)";s0.card.style.transform="translateY(110%)";
         setTimeout(()=>{closeSheet();s0.card.style.transform="";s0.card.style.transition="";if(o)o.style.backgroundColor="";},190);}
@@ -7300,7 +7302,7 @@ const top=el("div","top");
       const m=tab("#more",MORE_SVG,"עוד","",mo||(!anyAct&&!!h));m.removeAttribute("href");m.setAttribute("role","button");m.setAttribute("aria-haspopup","dialog");
       if(n)m.append(el("span","tb dot",""));m.onclick=e=>{e.preventDefault();if(mo)closeSheet();else openMore();};inner.append(m);}
     [...tabsEl.children].forEach(n=>{if(n!==tabsInd)n.remove();});tabsEl.append(inner);
-    tabsSlide();
+    requestAnimationFrame(()=>{try{tabsSlide();}catch(_){}}); // measured with the frame's own layout, not forcing an extra one
   }
   // the glass lozenge behind the active tab glides (and stretches a little, like a drop) to the tab you tapped
   let tabsInd=null,tabsIndX=null;
