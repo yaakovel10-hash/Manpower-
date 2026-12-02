@@ -1912,7 +1912,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!num&&!$("twNoNum").checked)return showErr("tErr","כתבו מספר, או סמנו \"אין מספר צ'\".");
     if(num&&weapons.some(w=>String(w.num||"").trim()===String(num).trim()&&wType(w.type)===wType(type)))return showErr("tErr","הנשק הזה כבר רשום. אפשר להחתים אותו מהרשימה למעלה.");
     const btn=e.submitter;if(btn)btn.disabled=true;
-    const ok=await write("weapons/"+newId(),{type,num,owner:curSoldier,unit:s.unit,addedBy:uid,at:Date.now()},"tErr");
+    const ok=await write("weapons/"+newId(),{type,num,qty:num?1:qtyOf("twNoNum"),owner:curSoldier,unit:s.unit,addedBy:uid,at:Date.now()},"tErr");
     if(btn)btn.disabled=false;if(ok)resetTW();
   };
   let editingPhone=null;
@@ -2433,7 +2433,7 @@ const top=el("div","top");
   function unitIdForPath(p){const u=units.find(x=>p&&sameUpTo(x.path,p,5));return u?u.id:null;}
   function openW(w){
     editingW=w?w.id:null;$("formW").hidden=false;$("openW").hidden=true;
-    $("wType").value=w?w.type:"";$("wNum").value=w?w.num:"";$("wNoNum").checked=!!w&&!String(w.num||"").trim();$("wNoNum").__sync&&$("wNoNum").__sync();fillOwnerSelect(w?w.owner:"",w);
+    $("wType").value=w?w.type:"";$("wNum").value=w?w.num:"";$("wNoNum").checked=!!w&&!String(w.num||"").trim();$("wNoNum").__sync&&$("wNoNum").__sync();if($("wNoNumQty"))$("wNoNumQty").value=String(w?wq(w):1);fillOwnerSelect(w?w.owner:"",w);
     unitOptions($("wUnit"),w?unitIdForPath(w.unit):undefined);
     $("wSave").textContent=w?"עדכון הנשק":"שמירת הנשק";showErr("wErr","");
     const dw=$("wDelWrap");dw.textContent="";dw.hidden=!w;
@@ -2457,7 +2457,7 @@ const top=el("div","top");
     const unit=s?s.unit:(pathOf($("wUnit").value)||(prevW&&prevW.unit));
     if(!unit)return showErr("wErr","בחרו מסגרת לנשק.");
     const btn=e.submitter;if(btn)btn.disabled=true;
-    const ok=editingW?await patch("weapons/"+editingW,{type,num,owner,ownerMember,ownerName,unit,prevOwnerName:(owner||ownerMember)?"":(()=>{const o=weapons.find(x=>x.id===editingW)||{};return ownerNameOf(o)||o.prevOwnerName||"";})()},"wErr"):await write("weapons/"+newId(),{type,num,owner,ownerMember,ownerName,unit,addedBy:uid,at:Date.now()},"wErr");
+    const ok=editingW?await patch("weapons/"+editingW,{type,num,qty:num?1:qtyOf("wNoNum"),owner,ownerMember,ownerName,unit,prevOwnerName:(owner||ownerMember)?"":(()=>{const o=weapons.find(x=>x.id===editingW)||{};return ownerNameOf(o)||o.prevOwnerName||"";})()},"wErr"):await write("weapons/"+newId(),{type,num,qty:num?1:qtyOf("wNoNum"),owner,ownerMember,ownerName,unit,addedBy:uid,at:Date.now()},"wErr");
     if(btn)btn.disabled=false;if(ok)resetW();
   };
 
@@ -2539,10 +2539,15 @@ const top=el("div","top");
     sel.value=free.some(w=>w.id===prev)?prev:"";$("mwAssignBtn").disabled=!free.length;
   }
   // "אין מספר צ'": items without a serial (e.g. batteries, pouches) can be added too
+  // items with no צ' number (סוללות, רצועות…) get a quantity instead: "סוללת ערמון ×2"
+  const wq=w=>Math.max(1,Math.round(+(w&&w.qty)||1));
+  const qtyOf=c=>{const q=$(c+"Qty");return q&&!q.closest("label").hidden?Math.max(1,Math.min(999,Math.round(+q.value)||1)):1;};
   [["wNum","wNoNum"],["mwNum","mwNoNum"],["twNum","twNoNum"]].forEach(([n,c])=>{const i=$(n),b=$(c);if(!i||!b)return;
-    const sync=()=>{i.disabled=b.checked;i.required=!b.checked;if(b.checked)i.value="";i.closest("label").classList.toggle("off",b.checked);};
+    let ql=$(c+"Qty");if(!ql){ql=el("input");ql.type="text";ql.id=c+"Qty";ql.maxLength=3;ql.value="1";ql.inputMode="numeric";ql.pattern="[0-9]*";ql.className="ltrin";
+      const L=el("label","f qtyf","כמות");L.append(ql,el("span","hint","כמה יחידות מהפריט הזה, למשל 2 סוללות"));b.closest("label").after(L);ql=ql;}
+    const sync=()=>{i.disabled=b.checked;i.required=!b.checked;if(b.checked)i.value="";i.closest("label").classList.toggle("off",b.checked);$(c+"Qty").closest("label").hidden=!b.checked;if(!b.checked)$(c+"Qty").value="1";};
     b.__sync=sync;b.onchange=()=>{sync();if(!b.checked)i.focus();};i.form.addEventListener("reset",()=>setTimeout(sync,0));sync();});
-  const numCell=w=>String(w.num||"").trim()?el("div","n2",w.num):el("div","n2 nonumtag","ללא מספר צ'");
+  const numCell=w=>String(w.num||"").trim()?el("div","n2",w.num):el("div","n2 nonumtag",wq(w)>1?"×"+wq(w)+" · ללא מספר צ'":"ללא מספר צ'");
   function resetMW(){showErr("mwFormErr","");$("mwFound").hidden=true;$("formMW").reset();$("formMW").hidden=true;$("openMW").hidden=false;}
   $("openMW").onclick=()=>{
     const n=unitOptions($("mwUnit"));$("mwUnitWrap").hidden=memberOk()||n<2;
@@ -2573,7 +2578,7 @@ const top=el("div","top");
     const btn=$("mwSave");btn.disabled=true;btn.textContent="שומר…";
     const slow=setTimeout(()=>showErr("mwFormErr","השמירה לוקחת זמן. בדקו שיש חיבור לאינטרנט."),8000);
     const ms=mySoldier();
-    const ok=await write("weapons/"+newId(),ms?{type,num,owner:ms.id,ownerMember:"",ownerName:"",unit:ms.unit,addedBy:uid,at:Date.now()}:{type,num,owner:"",ownerMember:uid,ownerName:(me&&me.name)||"",unit,addedBy:uid,at:Date.now()},"mwFormErr");
+    const ok=await write("weapons/"+newId(),ms?{type,num,qty:num?1:qtyOf("mwNoNum"),owner:ms.id,ownerMember:"",ownerName:"",unit:ms.unit,addedBy:uid,at:Date.now()}:{type,num,qty:num?1:qtyOf("mwNoNum"),owner:"",ownerMember:uid,ownerName:(me&&me.name)||"",unit,addedBy:uid,at:Date.now()},"mwFormErr");
     clearTimeout(slow);btn.disabled=false;btn.textContent="הוספת הפריט שלי";
     if(ok){resetMW();toast("הנשק נוסף לצל\"מ שלך");}
   };
@@ -2904,7 +2909,7 @@ const top=el("div","top");
         const b=el("button","vfcat"+(all?" all":"")+(L.length&&d===L.length?" done":""));b.type="button";
         const ic=el("div","vfic");svgSet(ic,all?weaponIcon(types[0]||""):weaponIcon(L[0].type));
         const p=el("div","vfp"),f=el("i");f.style.width=(L.length?d/L.length*100:0).toFixed(1)+"%";p.append(f);
-        b.append(ic,el("b",null,all?'כל הצל"מ':t),el("span","vfn",(L.length===1?"פריט אחד":L.length+" פריטים")+(d?" · "+d+" נבדקו":"")),p);
+        b.append(ic,el("b",null,all?'כל הצל"מ':t),el("span","vfn",(()=>{const u=L.reduce((n,w)=>n+wq(w),0);return u===1?"פריט אחד":u+" פריטים";})()+(d?" · "+d+" נבדקו":"")),p);
         if(L.length&&d===L.length)b.append(el("span","vfok","✓"));else if(fl){const x=el("span","vfflt","⚠ "+fl);x.title=fl+" עם תקלה";b.append(x);}
         b.onclick=()=>{vfTouched=true;tsel.value=all?"*":t;renderVerify();scrollTo({top:0});};cats.append(b);};
       types.forEach(t=>card(t,W.filter(w=>wType(w.type)===t)));
@@ -2939,8 +2944,9 @@ const top=el("div","top");
       const info=el("div","info"),who=o?o.name:"לא חתום";
       // all items: the type is the big line and the name is small; one type: the name is big
       const xn="";
-      if(ty==="*")info.append(el("div","n1",wType(w.type)+xn),el("div","n3",[who,w.num,o&&o.squad?"כיתה "+o.squad:""].filter(Boolean).join(" · ")));
-      else info.append(el("div","n1",who+xn),el("div","n3",[w.num,o&&o.squad?"כיתה "+o.squad:""].filter(Boolean).join(" · ")));
+      const qn=wq(w)>1?"×"+wq(w):"",nm=String(w.num||"").trim();
+      if(ty==="*")info.append(el("div","n1",wType(w.type)+(qn?" "+qn:"")),el("div","n3",[who,nm,o&&o.squad?"כיתה "+o.squad:""].filter(Boolean).join(" · ")));
+      else info.append(el("div","n1",who+(qn?" · "+qn:"")),el("div","n3",[nm,o&&o.squad?"כיתה "+o.squad:""].filter(Boolean).join(" · ")));
       {const of=openFaults(w);if(of.length){const d=el("div","faultline","⚠ "+of.map(f=>f.desc).join(" · "));d.title=d.textContent;info.append(d);}}inner.append(ic,info);
     };
     const vfLight=()=>{const m=getMarks(mk);progress($("vfBar"),$("vfCount"),list.filter(w=>m.has(w.id)).length,list.length);};
@@ -3981,12 +3987,12 @@ const top=el("div","top");
     $("zrSum").textContent=W.length?"עליו "+(W.length-st)+" · מאופסן "+st:"";
     const box=$("zrBox");box.textContent="";
     types.forEach(t=>{
-      box.append(el("h2","sec",t+" ("+G[t].length+")"));
+      box.append(el("h2","sec",t+" ("+G[t].reduce((n,w)=>n+wq(w),0)+")"));
       const ul=el("ul","list");
       G[t].sort((a,b)=>(own(a)||"ת").localeCompare(own(b)||"ת","he")).forEach(w=>{
         const li=el("li","zrrow");const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
         const info=el("div","info");const o=own(w);
-        info.append(el("div","n1",o||"לא חתום"),el("div","n2","\u2066"+(w.num||"ללא מספר")+"\u2069"+(openFaults(w).length?" · ⚠ תקלה":"")));
+        info.append(el("div","n1",(o||"לא חתום")+(wq(w)>1?" · ×"+wq(w):"")),el("div","n2","\u2066"+(w.num||"ללא מספר")+"\u2069"+(openFaults(w).length?" · ⚠ תקלה":"")));
         const sw=el("button","stsw");sw.type="button";sw.setAttribute("aria-pressed",String(!!w.stored));
         sw.setAttribute("aria-label",(w.stored?"מאופסן":"עליו")+" – לחצו לשינוי");
         sw.append(el("span","a","עליו"),el("span","b","מאופסן"),el("span","k"));
