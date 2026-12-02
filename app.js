@@ -6395,7 +6395,7 @@ const top=el("div","top");
   }
 
   /* ---------- action log: every change a commander makes (add / edit / delete), for the developer's usage screen ---------- */
-  const AL_SKIP=/^(actlog|usage|feedback|members|masters|config|unitTokens)\//;
+  const AL_SKIP=/^(actlog|usage|feedback|members|masters|config|unitTokens|pushTokens|pushTests)\//;
   const alPend=new Map();let alT=null,alOn=true;
   function alLabel(col,id,data){
     const d=Object.assign({},(col==="soldiers"?soldiers:col==="weapons"?weapons:col==="events"?events:col==="requests"?requests:col==="units"?units:[]).find(x=>x.id===id)||{},data||{});
@@ -6417,6 +6417,8 @@ const top=el("div","top");
     if(data&&col==="soldiers"&&Array.isArray(data.gaps)){const so=soldiers.find(x=>x.id===id)||{},old=so.gaps||[],nw=data.gaps;
       const add=nw.find(g=>g&&!old.some(o=>o&&o.id===g.id)),del=old.find(o=>o&&!nw.some(g=>g&&g.id===o.id));
       if(add)e.v.gapAdd=String(add.text||"").slice(0,80);if(del)e.v.gapDel=String(del.text||"").slice(0,80);}
+    if(data&&col==="events"){const mk=Object.keys(data).filter(k=>/^done\./.test(k)&&data[k]).map(k=>{const so=soldiers.find(x=>x.id===k.slice(5));return so?cleanName(so.name):"";}).filter(Boolean);
+      if(mk.length)e.v.marked=[...new Set([...(e.v.marked||[]),...mk])].slice(0,30);}
     if(data){if("status" in data)e.v.status=data.status;if("done" in data)e.v.done=data.done;if("fixed" in data)e.v.fixed=data.fixed;if("stored" in data)e.v.stored=data.stored;}
     if(op==="del")e.label=e.label||alLabel(col,id);
     clearTimeout(alT);alT=setTimeout(alFlush,12000);
@@ -6450,9 +6452,9 @@ const top=el("div","top");
       WB.commit=function(){const ops=this.__ops||[];const r=c0.apply(this,arguments);try{if(ops.length===1)alNote(...ops[0]);else if(ops.length)alBatch(ops);}catch(_){}return r;};}
   }
   /* how a log line reads */
-  const AL_COL={selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
+  const AL_COL={pushTokens:"רישום הטלפון להתראות",selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
-  const AL_EVK={orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_EVK={chk:"משימת סימון מהירה",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"רובריקות",start:"שעה",end:"שעה",absType:"סוג"};
   // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
   const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
@@ -6464,9 +6466,11 @@ const top=el("div","top");
     const times=e.n>1?" ("+e.n+" שינויים)":"";
     if(e.op==="batch"){const P=[];Object.entries(e.c||{}).forEach(([c,o])=>{const n=AL_COLS[c]||c;if(o.add)P.push("הוסיף "+o.add+" "+n);if(o.edit)P.push("עדכן "+o.edit+" "+n);if(o.del)P.push("מחק "+o.del+" "+n);});
       return (P.join(" · ")||"כמה שינויים")+" בבת אחת"+(fl?" · שינה: "+fl:"");}
+    if(e.col==="pushTokens")return e.op==="del"?"הסיר את הטלפון מההתראות":"רשם את הטלפון לקבלת התראות";
     if(e.op==="add")return "הוסיף "+(what||"פריט")+lab;
     if(e.op==="del")return "מחק "+(what||"פריט")+lab;
     const v=e.v||{};
+    if(v.marked&&v.marked.length)return "סימן ב"+(e.label||"משימת סימון")+": "+v.marked.slice(0,6).join(", ")+(v.marked.length>6?" ועוד "+(v.marked.length-6):"");
     if(v.gapAdd)return "רשם פער לחייל"+lab+" · "+v.gapAdd;
     if(v.gapDel)return "סגר פער של החייל"+lab+" · "+v.gapDel;
     if(v.status==="approved")return "אישר "+what+lab;
@@ -6492,7 +6496,36 @@ const top=el("div","top");
     L.forEach(e=>{const d=new Date(e.at),k=key(d);if(k!==lastDay){lastDay=k;box.append(el("div","alday",k===todayKey()?"היום":fmtG(k)));}
       const r=el("div","alrow al-"+e.op);r.append(icon(AL_ICON[e.op]||"list","alic"));
       const t=el("div","altx");if(showName)t.append(el("b",null,e.name||"?"));t.append(el("span",null,alText(e)));
-      r.append(t,el("span","alt",pad2(d.getHours())+":"+pad2(d.getMinutes())));box.append(r);});
+      r.append(t,el("span","alt",pad2(d.getHours())+":"+pad2(d.getMinutes())));
+      r.tabIndex=0;r.setAttribute("role","button");r.onclick=()=>alOpen(e);r.onkeydown=ev=>{if(ev.key==="Enter")alOpen(e);};
+      box.append(r);});
+  }
+  /* tap a log line: go to the thing that changed; if it can't be reached (deleted, another unit), show what is known */
+  const AL_GO={task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
+  function alTarget(e){
+    if(e.op==="batch"||e.op==="del"||!e.doc)return null;
+    const A={soldiers,weapons,events,requests,units}[e.col];const x=A&&A.find(z=>z.id===e.doc);
+    if(e.col==="soldiers")return x?()=>{location.hash="soldier-"+encodeURIComponent(x.id);}:null;
+    if(e.col==="weapons")return x?()=>{location.hash="weapons";setTimeout(()=>{try{openW(x);}catch(_){}},250);}:null;
+    if(e.col==="requests")return x?()=>{location.hash=x.kind==="med"?"med":"reqs";}:null;
+    if(e.col==="units")return mgr()?()=>{location.hash="units";}:null;
+    if(e.col==="selfInfo")return ()=>{location.hash="soldiers";};
+    if(e.col==="events"){if(!x)return null;const k=x.kind||e.kind;
+      if(k==="nmr"||k==="veh"||k==="tank")return ()=>{location.hash=k+"-"+x.id;};
+      if(k==="goal")return ()=>{location.hash="goal-"+x.id;};
+      if(k in AL_GO)return ()=>{location.hash=AL_GO[k];};
+      if(x.soldierId&&soldierById(x.soldierId))return ()=>{location.hash="soldier-"+encodeURIComponent(x.soldierId);};}
+    return null;
+  }
+  function alOpen(e){
+    const go=alTarget(e);if(go){closeSheet();setTimeout(go,60);return;}
+    const b=sheet("מה השתנה"),d=new Date(e.at);
+    const row=(k,v)=>{if(!v)return;const r=el("div","alkv");r.append(el("span","mini",k),el("b",null,v));b.append(r);};
+    row("פעולה",alText(e));row("מי",e.name);row("מתי",fmtG(key(d))+" · "+pad2(d.getHours())+":"+pad2(d.getMinutes()));
+    const what=e.col==="events"?AL_EVK[e.kind]:AL_COL[e.col];row("סוג",what);row("פריט",e.label);
+    const F=alFields(e);if(F.length)row("שדות ששונו",F.join(", "));
+    const v=e.v||{};if(v.marked)row("סומנו",v.marked.join(", "));if(v.gapAdd)row("פער",v.gapAdd);if(v.gapDel)row("פער שנסגר",v.gapDel);
+    b.append(el("div","mini",e.op==="del"?"הפריט נמחק, לכן אי אפשר לעבור אליו.":e.op==="batch"?"כמה שינויים בבת אחת, אין פריט אחד לעבור אליו.":e.col==="pushTokens"?"אין לזה דף באפליקציה.":"הפריט כבר לא קיים, או שהוא במסגרת שלא מוצגת עכשיו. אפשר להחליף מסגרת מוצגת במסך הבית ולנסות שוב."));
   }
   function openUserLog(m,L){
     const b=sheet("פעולות · "+(m.name||""));

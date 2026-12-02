@@ -1844,6 +1844,10 @@ html.glass #homeTiles>.tile .chkadd{background:color-mix(in srgb,var(--accent) 1
 .chknew small{color:var(--muted);font-size:12.5px}
 html.glass .chkcard:not(.alldone){background:var(--g-pane)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-radius:24px}
 @media (prefers-reduced-motion:reduce){.chkcard.alldone{animation:none}}
+.alrow[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:12px;transition:background .12s}
+.alrow[role=button]:active{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.alkv{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.alkv b{font-weight:600}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3082,6 +3086,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=c4ef6df396"></script>
+<script src="app.js?v=2b354bf2f0"></script>
 </body>
 </html>
