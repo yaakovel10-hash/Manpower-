@@ -3309,7 +3309,7 @@ const top=el("div","top");
   }
   /* IDF prayer times by General Staff order 34.0301 (section 12):
      שחרית between sunrise and 09:00 · מנחה from 12:30 (winter) / 13:30 (summer) until sunset · ערבית from half an hour after sunset until 23:30.
-     Weekday lengths as updated (שחרית 45, שני וחמישי 55, מנחה 20); lengths depend on the day; ערבית belongs to the coming day (the Jewish day starts at night). */
+     Lengths from the current table "זמני תפילות מטכ\"ליים" (Dec 2026). ערבית is the prayer of that evening, so it follows the day that starts at night. */
   function isDST(dt){try{const p=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jerusalem",timeZoneName:"shortOffset"}).formatToParts(new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),12));
     return /\+3/.test((p.find(x=>x.type==="timeZoneName")||{}).value||"");}catch(_){const m=dt.getMonth();return m>=3&&m<=9;}}
   function dayFlags(dt){const N=holidays(dt).map(x=>x.n),has=t=>N.some(n=>n.includes(t)),h=hmd(dt)||{},w=dt.getDay();
@@ -3317,18 +3317,27 @@ const top=el("div","top");
     return {w,shab:w===6,yt:holidays(dt).some(x=>x.yt),hm:has("חול המועד")||has("הושענא רבה"),rc:N.includes("ראש חודש"),chan:has("חנוכה –"),
       purim:N.includes("פורים"),av:has("תשעה באב"),yha:has("יום העצמאות"),yy:has("יום ירושלים"),rh,yk,
       fast:has("צום")||has("תענית")||has("תשעה באב"),
-      elul:!rh&&!yk&&(h.m==="Elul"||(h.m==="Tishri"&&h.d<=9))};}
+      elul:!rh&&!yk&&(h.m==="Elul"||(h.m==="Tishri"&&h.d<=9)),erh:N.includes("ערב ראש השנה"),eyk:N.includes("ערב יום כיפור"),
+      hms:has("חול המועד סוכות"),hr:N.includes("הושענא רבה"),st:N.includes("שמחת תורה"),hmp:has("חול המועד פסח"),pes:N.includes("פסח")||N.includes("שביעי של פסח")};}
   // 65 → "שעה ו־5 דקות", 120 → "שעתיים", 20 → "20 דקות"
   function durHe(m){const h=Math.floor(m/60),r=m%60;if(!h)return m+" דקות";
     const H=h===1?"שעה":h===2?"שעתיים":h+" שעות";return r===0?H:r===30?H+" וחצי":r===15?H+" ורבע":H+" ו־"+r+" דקות";}
   function prayTimes(dt,z){
-    const f=dayFlags(dt),nx=dayFlags(addD(dt,1)),hm2=x=>x?zhm(x):"—";
-    let sh=45;if(f.w===1||f.w===4)sh=55;if(f.rc||f.chan||f.yha||f.yy)sh=Math.max(sh,65);if(f.purim)sh=Math.max(sh,90);
-    if(f.shab||f.yt||f.hm||f.av)sh=Math.max(sh,120);if(f.rh||f.yk)sh=240;if(f.elul)sh+=30;
-    let mn=20;if(f.shab||(f.yt)||f.fast||f.rh)mn=30;if(f.yk)mn=120;
-    let ar=15;if(nx.shab||nx.yt||nx.hm||nx.yha||nx.yy)ar=30;if(nx.av)ar=45;if(nx.purim)ar=60;if(nx.rh)ar=75;if(nx.yk)ar=120;
+    const f=dayFlags(dt),nx=dayFlags(addD(dt,1)),hm2=x=>x?zhm(x):"—",mx=(a,b)=>Math.max(a,b);
+    // שחרית: Sun 45 · Mon 55 · Tue/Wed 45 · Thu 55 · Fri 45 · Shabbat/chag 2h
+    let sh=[45,55,45,45,55,45,120][f.w];if(f.shab||f.yt)sh=120;
+    if(f.rc||f.chan||f.yha||f.yy)sh=mx(sh,60);if(f.fast)sh=mx(sh,75);if(f.av)sh=mx(sh,120);if(f.purim||f.hmp)sh=mx(sh,90);
+    if(f.hms)sh=mx(sh,105);if(f.st)sh=mx(sh,150);if(f.hr)sh=mx(sh,180);if(f.rh||f.yk)sh=240;
+    if(f.erh)sh+=60;else if(f.elul)sh+=40;
+    // מנחה: 20 · Shabbat/chag 30 · fast 45 · Yom Kippur: מנחה + נעילה 2h (ערבית included)
+    let mn=20;if(f.shab||f.yt||f.eyk)mn=30;if(f.fast)mn=45;if(f.yk)mn=120;
+    // ערבית of this evening: 15 · entering Shabbat/chag 30 · leaving it 35 (with הבדלה)
+    const rest=f.shab||f.yt,nrest=nx.shab||nx.yt,leave=rest&&!nrest;
+    let ar=15;if(nrest)ar=30;if(leave)ar=35;
+    if(nx.chan)ar=leave?45:mx(ar,30);if(nx.purim)ar=60;if(nx.yha||nx.yy)ar=60;if(nx.av)ar=45;
+    if(nx.rh)ar=45;if(nx.pes&&!f.pes)ar=60;if(nx.st)ar=90;if(nx.yk)ar=120;if(f.yk)ar=0;
     const ev=z.set?new Date(+z.set+30*6e4):null;
-    return [["שחרית",hm2(z.rise),"09:00",sh],["מנחה",isDST(dt)?"13:30":"12:30",hm2(z.set),mn],["ערבית",hm2(ev),"23:30",ar]];
+    return [["שחרית",hm2(z.rise),"09:00",sh],[f.yk?"מנחה ונעילה":"מנחה",isDST(dt)?"13:30":"12:30",hm2(z.set),mn],["ערבית",hm2(ev),"23:30",ar]];
   }
   const isRest=dt=>dt.getDay()===6||holidays(dt).some(x=>x.yt);
   // sunrise/sunset style event: zenith in degrees (90.833 = sunrise/sunset), returns a Date or null
@@ -3374,7 +3383,7 @@ const top=el("div","top");
       if(rest&&!next){const r=el("div","shb");r.append(el("span",null,"✨ יציאת "+lbl(curS,curH)),el("b",null,zhm(z.tzeit)));li.append(r);}
       const g=el("div","zt");[["עלות השחר",z.dawn],["הנץ החמה (זריחה)",z.rise],["שקיעה",z.set],["צאת הכוכבים",z.tzeit]].forEach(([a,b])=>{const c=el("div");c.append(el("span",null,a),el("b",null,zhm(b)));g.append(c);});
       {const P=prayTimes(dt,z),r=el("div","shb prt");r.append(el("span",null,"🙏 זמן תפילה מטכ\"לי:"),el("b",null,durHe(P[0][3])));li.append(r);
-       li.append(el("div","zsub","מנחה "+durHe(P[1][3])+" · ערבית "+durHe(P[2][3])));}
+       li.append(el("div","zsub",P[1][0]+" "+durHe(P[1][3])+" · ערבית "+(P[2][3]?durHe(P[2][3]):"כלולה בנעילה")));}
       li.append(g,el("div","zloc","📍 "+z.nm+" · זמנים מחושבים, ייתכן הפרש של דקה"));
     }
     return (H.length||calCfg.z)?li:null;
