@@ -1945,6 +1945,9 @@ ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:a
 .mkbest .mkrow span.mkn{flex:1;min-width:0}
 .mkbest .mkcatbest{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px dashed var(--line);font-size:14.5px}
 .mkbest .mkcatbest:last-child{border-bottom:0}
+.mkcatsbtn{display:block;margin:8px auto 0}
+.mkcats{display:grid;gap:6px;margin:6px 0}
+.mkcatrow{display:flex;gap:6px;align-items:center}.mkcatrow input{flex:1;min-width:0}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2786,6 +2789,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
     <h2 class="sec">מ"כים מתרגלים</h2>
     <ul class="list mklist" id="mkList"></ul>
     <button class="ghost emptycta" type="button" id="mkPick">+ בחירת מ"כים מתרגלים</button>
+    <button class="linkbtn mkcatsbtn" type="button" id="mkCatsBtn">⚙︎ הקטגוריות שלי לדירוג</button>
     <div id="mkSum"></div>
   </section>
   <section id="v-tash" hidden>
@@ -3198,6 +3202,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=63b7616555"></script>
+<script src="app.js?v=d36ceb9b00"></script>
 </body>
 </html>

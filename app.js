@@ -5700,7 +5700,10 @@ const top=el("div","top");
   let mkPer="day",mkDay=null;
   const mkUnit=()=>unitById(viewUnitId());
   const mkCfg=()=>{const u=mkUnit();return u?visRO(events).find(x=>x.kind==="mkcfg"&&x.id==="mkcfg-"+u.id):null;};
-  const mkCats=()=>{const c=mkCfg();return c&&Array.isArray(c.cats)&&c.cats.length?c.cats:MK_CATS;};
+  // each commander rates by his own categories (saved on his account, so on every phone); otherwise the unit's, otherwise the default
+  const mkCats=()=>{if(me&&Array.isArray(me.mkCats)&&me.mkCats.length)return me.mkCats;const c=mkCfg();return c&&Array.isArray(c.cats)&&c.cats.length?c.cats:MK_CATS;};
+  // the summary covers every category someone rated, whoever's list it came from
+  const mkAllCats=R=>{const o=[...mkCats()];R.forEach(r=>r.E.forEach(x=>Object.keys(x.scores||{}).forEach(c=>{if(!o.includes(c))o.push(c);})));return o;};
   const mkTrainees=()=>{const c=mkCfg();return c?(c.ids||[]).map(id=>soldierById(id)).filter(Boolean):[];};
   const weekStart=k=>{const d=parseKey(k);d.setDate(d.getDate()-d.getDay());return key(d);};
   const mkKey=(per,k)=>per==="week"?weekStart(k):k;
@@ -5731,7 +5734,7 @@ const top=el("div","top");
     if(rated.length){box.append(el("h2","sec","סיכום "+(mkPer==="week"?"השבוע":"היום")));const b=el("div","mkbest");
       rated.forEach((r,i)=>{const row=el("div","mkrow"+(i===0?" top":""));row.append(el("span","mkrk",String(i+1)),el("span","mkn",r.s.name),el("b","mkavg","★ "+r.avg.toFixed(1)));b.append(row);});
       b.append(el("h3","sec",'הכי טוב בכל קטגוריה'));
-      mkCats().forEach(c=>{let best=null,bv=0;rated.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});
+      mkAllCats(rated).forEach(c=>{let best=null,bv=0;rated.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});
         if(best){const ln=el("div","mkcatbest");ln.append(el("span",null,c),el("b",null,cleanName(best.name)+" · ★"+bv.toFixed(1)));b.append(ln);}});
       const notes=[];rated.forEach(r=>r.E.forEach(x=>{if(x.sum)notes.push([r.s.name,x.sum]);}));
       if(notes.length){b.append(el("h3","sec","סיכומים"));notes.forEach(([nm,t])=>b.append(el("div","mini","• "+nm+": "+t)));}
@@ -5740,7 +5743,8 @@ const top=el("div","top");
   function mkOpen(so){const k=mkDay||todayKey(),id=mkEvalId(so.id,mkPer,k),cur=visRO(events).find(x=>x.id===id)||{};
     const sc=Object.assign({},cur.scores||{}),nt=Object.assign({},cur.notes||{});
     const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
-    mkCats().forEach(c=>{const w=el("div","mkcat"),h=el("div","mkch");h.append(el("b",null,c));const st=el("div","mkstars");
+    {const ed=el("button","linkbtn","⚙︎ הקטגוריות שלי");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
+    [...new Set([...mkCats(),...Object.keys(sc)])].forEach(c=>{const w=el("div","mkcat"),h=el("div","mkch");h.append(el("b",null,c));const st=el("div","mkstars");
       const draw=()=>[...st.children].forEach((x,i)=>{x.classList.toggle("on",i<(sc[c]||0));x.textContent=i<(sc[c]||0)?"★":"☆";});
       for(let i=1;i<=5;i++){const x=el("button",null,"☆");x.type="button";x.setAttribute("aria-label",i+" כוכבים ב"+c);x.onclick=()=>{sc[c]=sc[c]===i?0:i;draw();try{haptic(true);}catch(_){}};st.append(x);}
       draw();h.append(st);w.append(h);
@@ -5762,19 +5766,33 @@ const top=el("div","top");
       const L=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,so.name),el("span","mini",[so.role,so.squad?"כיתה "+so.squad:""].filter(Boolean).join(" · ")));
       const cb=el("input");cb.type="checkbox";cb.checked=sel.has(so.id);cb.onchange=()=>{cb.checked?sel.add(so.id):sel.delete(so.id);};L.append(tx,cb);list.append(L);});
     b.append(list);
-    const Lc=el("label","f","קטגוריות (שורה לכל קטגוריה)");const ta=el("textarea");ta.rows=5;ta.value=mkCats().join("\n");Lc.append(ta);b.append(Lc);
     const sv=el("button","primary","שמירה");sv.type="button";
-    sv.onclick=async()=>{const cats=ta.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12);sv.disabled=true;
-      const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:[...sel],cats:cats.length?cats:MK_CATS,by:uid,at:Date.now()});
+    sv.onclick=async()=>{sv.disabled=true;
+      const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:[...sel],cats:(c&&c.cats)||[],by:uid,at:Date.now()});
       sv.disabled=false;if(ok){closeSheet();renderMk();}};
     b.append(sv);}
+  // my own rating categories: add, rename, remove, reorder by retyping
+  function mkCatsOpen(after){const b=sheet("הקטגוריות שלי לדירוג");
+    b.append(el("div","mini","כל מפקד מדרג לפי הקטגוריות שלו. הן נשמרות בחשבון שלך, ומפקדים אחרים ממשיכים עם שלהם."));
+    let L=[...mkCats()];const box=el("div","mkcats");b.append(box);
+    const draw=()=>{box.textContent="";L.forEach((c,i)=>{const r=el("div","mkcatrow");const inp=el("input");inp.type="text";inp.maxLength=40;inp.value=c;inp.oninput=()=>{L[i]=inp.value;};
+      const x=el("button","xdel","✕");x.type="button";x.setAttribute("aria-label","הסרת "+c);x.onclick=()=>{L.splice(i,1);draw();};r.append(inp,x);box.append(r);});};
+    draw();
+    const add=el("button","ghost","+ קטגוריה");add.type="button";add.onclick=()=>{if(L.length>=15)return toast("עד 15 קטגוריות");L.push("");draw();const i=box.querySelectorAll("input");i[i.length-1].focus();};
+    const def=el("button","linkbtn","חזרה לקטגוריות ברירת המחדל");def.type="button";def.onclick=()=>{L=[...MK_CATS];draw();};
+    const sv=el("button","primary","שמירה");sv.type="button";
+    sv.onclick=async()=>{const C=[...new Set(L.map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean))];if(!C.length)return toast("צריך לפחות קטגוריה אחת");
+      sv.disabled=true;try{await qc(fs.doc("members/"+uid).update({mkCats:C}));me.mkCats=C;closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
+      catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
+    b.append(add,def,sv);}
   $("mkPick").onclick=mkPickOpen;
+  $("mkCatsBtn").onclick=()=>mkCatsOpen();
   document.querySelectorAll("#mkPer button").forEach(x=>x.onclick=()=>{mkPer=x.dataset.p;renderMk();});
   const mkStep=dir=>{const d=parseKey(mkDay||todayKey());d.setDate(d.getDate()+(mkPer==="week"?7:1)*dir);let k=key(d);if(k>todayKey())k=todayKey();mkDay=k===todayKey()?null:k;renderMk();};
   $("mkPrev").onclick=()=>mkStep(-1);$("mkNext").onclick=()=>mkStep(1);
   $("mkWa").onclick=()=>{const k=mkDay||todayKey(),R=mkRank(mkTrainees(),mkPer,k).filter(r=>r.n);if(!R.length){toast("עוד אין הערכות לשלוח");return;}
     const L=['*חניכת מ"כים – '+mkWhen()+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
-    L.push("","*הכי טוב בכל קטגוריה:*");mkCats().forEach(c=>{let best=null,bv=0;R.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});if(best)L.push("• "+c+": "+cleanName(best.name)+" ★"+bv.toFixed(1));});
+    L.push("","*הכי טוב בכל קטגוריה:*");mkAllCats(R).forEach(c=>{let best=null,bv=0;R.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});if(best)L.push("• "+c+": "+cleanName(best.name)+" ★"+bv.toFixed(1));});
     sendWA(L.join("\n"));};
   // on the soldier's own page: what he owes, with a shortcut to add one
   function punDetail(s){
