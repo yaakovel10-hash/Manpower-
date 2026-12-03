@@ -5145,7 +5145,9 @@ const top=el("div","top");
   $("obCrewWa").onclick=()=>{const d=obData(),byId=new Map(vis(soldiers).map(s=>[s.id,s]));
     const t=d.crews.map(c=>"*"+(c.name||"טנק")+"*\n"+CREW_SEATS.map(([k,n])=>n+": "+(c.s[k]&&byId.get(c.s[k])?cleanName(byId.get(c.s[k]).name):"—")).join("\n")).join("\n\n");
     sendWA("*צוותי טנקים* · "+(viewName()||"")+"\n\n"+t);};
-  function renderOrbat(){
+  // what is still locked here stays open for the developer, to try it out
+  function obDevUnlock(){if(!realAdmin)return;document.querySelectorAll("#obTabs button.locked, #obColMode button.locked").forEach(b=>{b.classList.remove("locked");b.removeAttribute("aria-disabled");b.textContent=b.textContent.replace(/^🔒\s*/,"");b.title="נעול לשאר המשתמשים";});}
+  function renderOrbat(){obDevUnlock();
     {const P=vis(soldiers);if(obArmor()){const d=obData(),n=d.crews.reduce((a,c)=>a+CREW_SEATS.filter(([k])=>c.s[k]&&P.some(s=>s.id===c.s[k])).length,0);$("cntOb").textContent=d.crews.length?n+"/"+d.crews.length*4+" בצוותים":"—";}
      else{const n=P.filter(s=>s.iron).length;$("cntOb").textContent=P.length?n+"/"+P.length+" ממוספרים":"—";}}
     if($("v-orbat").hidden)return;
@@ -5179,7 +5181,7 @@ const top=el("div","top");
       if(!$("bdOver").hidden)renderBoard();
       return;
     }else{
-      const m="regular"; // "staggered" is locked for now
+      const m=realAdmin&&d.cols.mode==="staggered"?"staggered":"regular"; // "staggered" is locked for now (open to the developer)
       document.querySelectorAll("#obColMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
       $("obColsBox").classList.toggle("staggered",m==="staggered");
       ["right","left"].forEach(key=>{d.cols[key]=d.cols[key].filter(id=>byId.has(id)&&!placed.has(id));d.cols[key].forEach(id=>placed.add(id));});
