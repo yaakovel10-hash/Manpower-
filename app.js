@@ -266,7 +266,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function pathOf(unitId){const u=unitById(unitId);return u?Object.assign({},u.path):null;}
 
   /* ---------- screens ---------- */
-  const ALL=["v-stats","v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
+  const ALL=["v-mk","v-stats","v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
   // big lists of a screen you left are emptied (they're rebuilt when you come back), so the page stays light
   const HEAVY={"v-weapons":["listW"],"v-zr":["zrBox"],"v-verify":["vfList"],"v-soldiers":["listS"],"v-gaps":["gpS","gpW"],"v-reqs":["rqList"],"v-med":["mdList"]};
   const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -311,6 +311,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(h==="fit"){show(["v-fit"]);renderFit();return;}
     {const fm=h.match(/^fitp-(.+)$/);if(fm){fpSid=decodeURIComponent(fm[1]);show(["v-fitp"]);renderFitCard();scrollTo({top:0});return;}}
     if(h==="pun"){show(["v-pun"]);renderPun();return;}
+    if(h==="mk"){show(["v-mk"]);renderMk();return;}
     if(h==="tasks"){show(["v-tasks"]);renderTasks();return;}
     if(h==="stats"){if(!realAdmin){location.hash="";return;}show(["v-stats"]);renderStats();return;}
     {const gm=h==="goals"?[0,null]:h.match(/^goal-([A-Za-z0-9]+)$/);if(gm){glOpen=gm[1]||null;show(["v-goals"]);renderGoals();scrollTo({top:0});return;}}
@@ -586,7 +587,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     document.addEventListener("pointerdown",e=>{if(nav.classList.contains("editing")&&!e.target.closest("#homeTiles"))exit();});
     addEventListener("hashchange",exit);
   }
-  const HIDEABLE=[["nmr",'נמ"ר',"tileNmr","setShowNmr"],["veh","רכב","tileVeh","setShowVeh"],["tank","טנק","tileTank","setShowTank"],["gaps","פערים","tileGaps","setShowGaps"],["orbat","מבנה וארגון לקרב","tileOrbat","setShowOrbat"],["reqs",'בקש"צים',"tileReqs","setShowReqs"],["med","רפואה","tileMed","setShowMed"],["fit","כושר","tileFit","setShowFit"],["pun","מענים","tilePun","setShowPun"],["tash",'ת"ש',"tileTash","setShowTash"],["tasks","משימות","tileTasks","setShowTasks"],["goals","הישגים נדרשים","tileGoals","setShowGoals"]];
+  const HIDEABLE=[["nmr",'נמ"ר',"tileNmr","setShowNmr"],["veh","רכב","tileVeh","setShowVeh"],["tank","טנק","tileTank","setShowTank"],["gaps","פערים","tileGaps","setShowGaps"],["orbat","מבנה וארגון לקרב","tileOrbat","setShowOrbat"],["reqs",'בקש"צים',"tileReqs","setShowReqs"],["med","רפואה","tileMed","setShowMed"],["fit","כושר","tileFit","setShowFit"],["pun","מענים","tilePun","setShowPun"],["mk",'חניכת מ"כים',"tileMk","setShowMk"],["tash",'ת"ש',"tileTash","setShowTash"],["tasks","משימות","tileTasks","setShowTasks"],["goals","הישגים נדרשים","tileGoals","setShowGoals"]];
   // default for a tile: the closest unit (own unit, then its parents) that set it; otherwise shown
   function unitTileDefault(k){
     let u=me&&me.unitId?unitById(me.unitId):null;
@@ -5500,7 +5501,7 @@ const top=el("div","top");
     renderMe();R("v-soldiers",renderS);R("v-weapons",renderW);
     if(curSoldier)R("v-soldier",renderDetail);
     if(!$("v-units").hidden)R("v-units",renderUnits);
-    R("v-mine",renderMine);R("v-attend",renderAttend);R("v-verify",renderVerify);R("v-sched",renderSched);R("v-absent",renderAbsent);R("v-wear",renderWear);R("v-nmr",renderNmr);R("v-nmrd",renderNmrD);R("v-gaps",renderGaps);R("v-orbat",renderOrbat);R("v-zr",renderZR);R("v-reqs",renderReqList);R("v-med",renderMedList);R("v-fit",renderFit);R("v-pun",renderPun);R("v-tasks",renderTasks);R("v-goals",renderGoals);R("v-tash",renderTash);R("v-fitp",renderFitCard);
+    R("v-mine",renderMine);R("v-attend",renderAttend);R("v-verify",renderVerify);R("v-sched",renderSched);R("v-absent",renderAbsent);R("v-wear",renderWear);R("v-nmr",renderNmr);R("v-nmrd",renderNmrD);R("v-gaps",renderGaps);R("v-orbat",renderOrbat);R("v-zr",renderZR);R("v-reqs",renderReqList);R("v-med",renderMedList);R("v-fit",renderFit);R("v-pun",renderPun);R("v-mk",renderMk);R("v-tasks",renderTasks);R("v-goals",renderGoals);R("v-tash",renderTash);R("v-fitp",renderFitCard);
     renderHomeCounts();try{renderOnboard();}catch(e){console.warn(e);}try{renderBoard();}catch(e){console.warn("board",e);}try{tabsUpdate();}catch(_){}
   }
   let choresT=null;
@@ -5694,6 +5695,87 @@ const top=el("div","top");
     if(stay.length){L.push("","*נשארים בשבת "+shortD(sat)+":*");stay.forEach(x=>{const s=soldierById(x.soldierId);L.push("• "+(s?s.name:"חייל"));});}
     sendWA(L.join("\n"));
   };
+  /* ---------- חניכת מ"כים: practicing squad leaders, rated 1–5 stars per category, daily or weekly ---------- */
+  const MK_CATS=["פיקוד ושליטה","מתן תדריך והוראות","מקצועיות","סדר ומשמעת","יחס לחיילים","דוגמה אישית","יוזמה ואחריות"];
+  let mkPer="day",mkDay=null;
+  const mkUnit=()=>unitById(viewUnitId());
+  const mkCfg=()=>{const u=mkUnit();return u?visRO(events).find(x=>x.kind==="mkcfg"&&x.id==="mkcfg-"+u.id):null;};
+  const mkCats=()=>{const c=mkCfg();return c&&Array.isArray(c.cats)&&c.cats.length?c.cats:MK_CATS;};
+  const mkTrainees=()=>{const c=mkCfg();return c?(c.ids||[]).map(id=>soldierById(id)).filter(Boolean):[];};
+  const weekStart=k=>{const d=parseKey(k);d.setDate(d.getDate()-d.getDay());return key(d);};
+  const mkKey=(per,k)=>per==="week"?weekStart(k):k;
+  const mkEvalId=(sid,per,k)=>"mkev-"+sid+"-"+per+"-"+mkKey(per,k);
+  const mkEvals=()=>visRO(events).filter(x=>x.kind==="mkev");
+  // a week counts its weekly evaluation and every daily one inside it
+  function mkScores(sid,per,k){const L=mkEvals().filter(x=>x.soldierId===sid);
+    if(per==="day")return L.filter(x=>x.per==="day"&&x.key===k);
+    const ws=weekStart(k),we=key(new Date(parseKey(ws).getTime()+6*864e5));return L.filter(x=>x.per==="week"?x.key===ws:(x.key>=ws&&x.key<=we));}
+  function mkAvg(E,cat){const v=[];E.forEach(x=>{const sc=x.scores||{};Object.keys(sc).forEach(c=>{if((!cat||c===cat)&&sc[c]>0)v.push(sc[c]);});});return {avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0,n:v.length};}
+  function mkRank(T,per,k){return T.map(so=>{const E=mkScores(so.id,per,k),a=mkAvg(E);return {s:so,E,avg:a.avg,n:a.n};}).sort((a,b)=>b.avg-a.avg||b.n-a.n);}
+  const starTxt=v=>"★".repeat(Math.round(v))+"☆".repeat(5-Math.round(v));
+  const mkWhen=()=>{const k=mkDay||todayKey();if(mkPer==="day")return k===todayKey()?"היום · "+fmtG(k):fmtG(k);const ws=weekStart(k),we=key(new Date(parseKey(ws).getTime()+6*864e5));return "שבוע "+shortD(ws)+"–"+shortD(we)+(ws===weekStart(todayKey())?" (השבוע)":"");};
+  function renderMk(){
+    const k=mkDay||todayKey(),T=mkTrainees(),R=mkRank(T,mkPer,k);
+    document.querySelectorAll("#mkPer button").forEach(b=>b.classList.toggle("on",b.dataset.p===mkPer));
+    $("mkWhen").textContent=mkWhen();$("mkNext").disabled=mkKey(mkPer,k)>=mkKey(mkPer,todayKey());
+    $("mkCount").textContent=T.length?R.filter(r=>r.n).length+"/"+T.length:"";
+    const done=R.filter(r=>r.n).length;$("cntMk").textContent=T.length?T.length+' מ"כים · '+done+" הוערכו היום":'בחירת מ"כים מתרגלים';
+    const ul=$("mkList");ul.textContent="";
+    $("mkPick").textContent=T.length?'✎ שינוי המ"כים המתרגלים':'+ בחירת מ"כים מתרגלים';
+    if(!T.length)ul.append(el("li","empty",'בוחרים חיילים מהמחלקה שמתרגלים פיקוד כמ"כים. אחר כך לוחצים על שם, ומדרגים בכוכבים לפי קטגוריות.'));
+    T.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{const E=mkScores(so.id,mkPer,k),a=mkAvg(E);
+      const li=el("li","tap");li.dataset.fid=so.id;const n=el("div","mkn");n.append(el("b",null,so.name),el("span","mini",E.length?(mkPer==="week"?E.length+" הערכות השבוע":"הוערך"+(E[0].byName?' ע"י '+E[0].byName:"")):"עוד לא הוערך — לחצו כדי להעריך"));
+      li.append(n,el("span","mkavg"+(a.n?"":" none"),a.n?"★ "+a.avg.toFixed(1):"—"));li.onclick=()=>mkOpen(so);ul.append(li);});
+    // the summary: who was best overall and in what
+    const box=$("mkSum");box.textContent="";const rated=R.filter(r=>r.n);
+    if(rated.length){box.append(el("h2","sec","סיכום "+(mkPer==="week"?"השבוע":"היום")));const b=el("div","mkbest");
+      rated.forEach((r,i)=>{const row=el("div","mkrow"+(i===0?" top":""));row.append(el("span","mkrk",String(i+1)),el("span","mkn",r.s.name),el("b","mkavg","★ "+r.avg.toFixed(1)));b.append(row);});
+      b.append(el("h3","sec",'הכי טוב בכל קטגוריה'));
+      mkCats().forEach(c=>{let best=null,bv=0;rated.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});
+        if(best){const ln=el("div","mkcatbest");ln.append(el("span",null,c),el("b",null,cleanName(best.name)+" · ★"+bv.toFixed(1)));b.append(ln);}});
+      const notes=[];rated.forEach(r=>r.E.forEach(x=>{if(x.sum)notes.push([r.s.name,x.sum]);}));
+      if(notes.length){b.append(el("h3","sec","סיכומים"));notes.forEach(([nm,t])=>b.append(el("div","mini","• "+nm+": "+t)));}
+      box.append(b);}
+  }
+  function mkOpen(so){const k=mkDay||todayKey(),id=mkEvalId(so.id,mkPer,k),cur=visRO(events).find(x=>x.id===id)||{};
+    const sc=Object.assign({},cur.scores||{}),nt=Object.assign({},cur.notes||{});
+    const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
+    mkCats().forEach(c=>{const w=el("div","mkcat"),h=el("div","mkch");h.append(el("b",null,c));const st=el("div","mkstars");
+      const draw=()=>[...st.children].forEach((x,i)=>{x.classList.toggle("on",i<(sc[c]||0));x.textContent=i<(sc[c]||0)?"★":"☆";});
+      for(let i=1;i<=5;i++){const x=el("button",null,"☆");x.type="button";x.setAttribute("aria-label",i+" כוכבים ב"+c);x.onclick=()=>{sc[c]=sc[c]===i?0:i;draw();try{haptic(true);}catch(_){}};st.append(x);}
+      draw();h.append(st);w.append(h);
+      const ni=el("input","mknote");ni.type="text";ni.maxLength=200;ni.placeholder="הערה (לא חובה)";ni.value=nt[c]||"";ni.oninput=()=>{nt[c]=ni.value.trim();};w.append(ni);b.append(w);});
+    const Ls=el("label","f",mkPer==="week"?"סיכום השבוע":"סיכום היום");const ta=el("textarea");ta.rows=3;ta.maxLength=600;ta.placeholder="מה היה טוב, מה לשפר";ta.value=cur.sum||"";Ls.append(ta);b.append(Ls);
+    const er=el("p","err");er.hidden=true;
+    const sv=el("button","primary","שמירה");sv.type="button";
+    sv.onclick=async()=>{const S={},N={};Object.keys(sc).forEach(c=>{if(sc[c]>0)S[c]=sc[c];});Object.keys(nt).forEach(c=>{if(nt[c])N[c]=nt[c];});
+      if(!Object.keys(S).length&&!ta.value.trim()){er.hidden=false;er.textContent="סמנו כוכבים לפחות בקטגוריה אחת.";return;}
+      sv.disabled=true;const ok=await write("events/"+id,{kind:"mkev",soldierId:so.id,unit:Object.assign({},so.unit),per:mkPer,key:mkKey(mkPer,k),scores:S,notes:N,sum:ta.value.trim(),by:uid,byName:(me&&me.name)||"",at:Date.now()});
+      sv.disabled=false;if(ok){closeSheet();toast("נשמר: "+cleanName(so.name)+(Object.keys(S).length?" ★"+mkAvg([{scores:S}]).avg.toFixed(1):""));renderMk();}};
+    b.append(er,sv);
+    if(cur.at){b.append(delBtn(async()=>{if(await remove("events/"+id)){closeSheet();renderMk();}},"🗑 מחיקת ההערכה"));}
+  }
+  function mkPickOpen(){const u=mkUnit();if(!u){toast("בחרו מסגרת");return;}
+    const c=mkCfg(),sel=new Set(c?c.ids||[]:[]);const b=sheet('מ"כים מתרגלים');
+    b.append(el("div","mini",'מסמנים את החיילים שמתרגלים פיקוד. אפשר לשנות בכל רגע.'));
+    const list=el("div","mkpick");vis(soldiers).slice().sort((a,c2)=>(a.squad||"ת").localeCompare(c2.squad||"ת")||(a.name||"").localeCompare(c2.name||"","he")).forEach(so=>{
+      const L=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,so.name),el("span","mini",[so.role,so.squad?"כיתה "+so.squad:""].filter(Boolean).join(" · ")));
+      const cb=el("input");cb.type="checkbox";cb.checked=sel.has(so.id);cb.onchange=()=>{cb.checked?sel.add(so.id):sel.delete(so.id);};L.append(tx,cb);list.append(L);});
+    b.append(list);
+    const Lc=el("label","f","קטגוריות (שורה לכל קטגוריה)");const ta=el("textarea");ta.rows=5;ta.value=mkCats().join("\n");Lc.append(ta);b.append(Lc);
+    const sv=el("button","primary","שמירה");sv.type="button";
+    sv.onclick=async()=>{const cats=ta.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12);sv.disabled=true;
+      const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:[...sel],cats:cats.length?cats:MK_CATS,by:uid,at:Date.now()});
+      sv.disabled=false;if(ok){closeSheet();renderMk();}};
+    b.append(sv);}
+  $("mkPick").onclick=mkPickOpen;
+  document.querySelectorAll("#mkPer button").forEach(x=>x.onclick=()=>{mkPer=x.dataset.p;renderMk();});
+  const mkStep=dir=>{const d=parseKey(mkDay||todayKey());d.setDate(d.getDate()+(mkPer==="week"?7:1)*dir);let k=key(d);if(k>todayKey())k=todayKey();mkDay=k===todayKey()?null:k;renderMk();};
+  $("mkPrev").onclick=()=>mkStep(-1);$("mkNext").onclick=()=>mkStep(1);
+  $("mkWa").onclick=()=>{const k=mkDay||todayKey(),R=mkRank(mkTrainees(),mkPer,k).filter(r=>r.n);if(!R.length){toast("עוד אין הערכות לשלוח");return;}
+    const L=['*חניכת מ"כים – '+mkWhen()+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
+    L.push("","*הכי טוב בכל קטגוריה:*");mkCats().forEach(c=>{let best=null,bv=0;R.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});if(best)L.push("• "+c+": "+cleanName(best.name)+" ★"+bv.toFixed(1));});
+    sendWA(L.join("\n"));};
   // on the soldier's own page: what he owes, with a shortcut to add one
   function punDetail(s){
     let box=$("dPun");if(!box){box=el("div","pdbox");box.id="dPun";$("dStatus").after(box);}
@@ -5867,6 +5949,7 @@ const top=el("div","top");
     absent:{n:"היעדרויות",go:"absent",scr:["v-absent"]},
     fit:{n:"כושר",go:"fit",scr:["v-fit","v-fitp"],hide:"fit"},
     pun:{n:"מענים",go:"pun",scr:["v-pun"],hide:"pun"},
+    mk:{n:'חניכת מ"כים',go:"mk",scr:["v-mk"],hide:"mk"},
     tasks:{n:"משימות",go:"tasks",scr:["v-tasks"],hide:"tasks"},
     goals:{n:"הישגים נדרשים",go:"goals",scr:["v-goals"],hide:"goals"},
     tash:{n:'ת"ש',go:"tash",scr:["v-tash"],hide:"tash"},
@@ -5875,7 +5958,7 @@ const top=el("div","top");
     tank:{n:"טנק",go:"tank",scr:[],hide:"tank"},
     orbat:{n:"מבנה וארגון לקרב",go:"orbat",scr:["v-orbat"],hide:"orbat"}
   };
-  const TILE_RUB={attend:"attend",verify:"verify",reqs:"reqs",med:"med",gaps:"gaps",wear:"wear",sched:"sched",absent:"absent",fit:"fit",pun:"pun",tasks:"tasks",goals:"goals",tash:"tash",nmr:"nmr",veh:"veh",tank:"tank",orbat:"orbat"};
+  const TILE_RUB={attend:"attend",verify:"verify",reqs:"reqs",med:"med",gaps:"gaps",wear:"wear",sched:"sched",absent:"absent",fit:"fit",pun:"pun",mk:"mk",tasks:"tasks",goals:"goals",tash:"tash",nmr:"nmr",veh:"veh",tank:"tank",orbat:"orbat"};
   const secRub=id=>(id==="v-nmr"||id==="v-nmrd")?vk:Object.keys(RUB).find(k=>RUB[k].scr.includes(id))||"home";
   const muted=r=>{try{return localStorage.getItem("amute:"+r)==="1";}catch(_){return false;}};
   const setMuted=(r,v)=>{try{localStorage.setItem("amute:"+r,v?"1":"0");}catch(_){}};
@@ -6573,7 +6656,7 @@ const top=el("div","top");
   /* how a log line reads */
   const AL_COL={pushTokens:"רישום הטלפון להתראות",selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
-  const AL_EVK={chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_EVK={mkev:"הערכת מ\"כ מתרגל",mkcfg:"מ\"כים מתרגלים",chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"כרטיסיות",start:"שעה",end:"שעה",absType:"סוג"};
   // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
   const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
@@ -6620,7 +6703,7 @@ const top=el("div","top");
       box.append(r);});
   }
   /* tap a log line: go to the thing that changed; if it can't be reached (deleted, another unit), show what is known */
-  const AL_GO={task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
+  const AL_GO={task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",mkev:"mk",mkcfg:"mk",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
   let alFocusId=null;
   // show the unit the item belongs to (the developer may be looking at another one)
   function alShowUnit(u){if(!u||!mgr()||inView(u))return;
@@ -7045,6 +7128,8 @@ const top=el("div","top");
     if(k==="gaps"){const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),g=S.filter(s=>sNotes(s).length).length,w=vis(weapons).filter(x=>(x.notes||"").trim()).length;
       if(!g&&!w)return {empty:"אין פערים פתוחים",lab:"חיילים עם פערים"};
       return {n:g,lab:"חיילים עם פערים",segs:[[g,"warn","עם פער"],[S.length-g,"ok","בלי"]],note:w?pl(w,'פריט אמל"ח אחד','פריטי אמל"ח')+" עם הערה":""};}
+    if(k==="mk"){const T=mkTrainees(),R=mkRank(T,"day",todayKey());if(!T.length)return {empty:'לא נבחרו מ"כים מתרגלים',lab:'מ"כים מתרגלים'};
+      const done=R.filter(r=>r.n).length;return {n:T.length,lab:'מ"כים מתרגלים',segs:[[done,"ok","הוערכו היום"],[T.length-done,"warn","עוד לא"]],note:R[0]&&R[0].n?"הכי טוב היום: "+cleanName(R[0].s.name)+" ★"+R[0].avg.toFixed(1):""};}
     if(k==="pun"){const O=punOpen();if(!O.length)return {empty:"אין מענים פתוחים",lab:"חיילים עם מענים"};
       const c=ty=>O.filter(x=>x.ptype===ty).length;
       return {n:new Set(O.map(x=>x.soldierId)).size,lab:"חיילים עם מענים",segs:[[c("hours"),"warn","שעות"],[c("day"),"sand","ימים"],[c("shabbat"),"bad","שבתות"],[c("other"),"steel","אחר"]]};}
