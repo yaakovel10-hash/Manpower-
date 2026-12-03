@@ -4594,6 +4594,16 @@ const top=el("div","top");
   }
   // a day of measurements: one card per soldier, tap to see every category
   const ftOpenCards=new Set();
+  // one result, by hand: fix a typo or fill something the import didn't have (sprints, a late soldier)
+  function fitEditOne(x,s){const t=x.mtype||fitActs().get(x.act)||"count",v=(x.results||{})[s.id],has=!(v==null||v==="");
+    const F=t==="pass"?[{k:"v",l:"תוצאה",t:"sel",o:[["","—"],["1","עבר"],["0","לא עבר"]]}]
+      :[{k:"v",l:t==="time"?"זמן (דקות:שניות)":"תוצאה",ph:t==="time"?"למשל 12:30":"מספר",h:"משאירים ריק כדי למחוק את התוצאה"}];
+    editSheet((x.act===FIT_PASS?"עבר / לא עבר":x.act)+" · "+s.name,{v:t==="pass"?(has?String(+v):""):(has?fmtFit(+v,t):"")},F,
+      async V=>{const raw=String(V.v||"").trim();
+        if(!raw)return patch("events/"+x.id,{["results."+s.id]:FV().delete()});
+        const val=t==="pass"?+raw:parseFit(raw,t);return patch("events/"+x.id,{["results."+s.id]:val});},
+      {check:V=>{const raw=String(V.v||"").trim();if(!raw||t==="pass")return "";return parseFit(raw,t)==null?(t==="time"?"זמן לא תקין. כותבים למשל 12:30":"מספר לא תקין"):"";}});
+    setTimeout(()=>{const i=document.querySelector(".rsbody input");if(i){i.inputMode=t==="time"?"decimal":"decimal";i.focus();}},250);}
   function renderFitDay(d,X){
     const A=fitActs();
     $("ftDTitle").textContent="מבחן כושר";$("ftDSub").textContent=" · "+fmtG(d);
@@ -4623,6 +4633,7 @@ const top=el("div","top");
       L.forEach(({s,v},i)=>{const li=el("li","ftrank");const has=!(v==null||v==="");
         li.append(el("span","rk",has&&t!=="pass"?String(i+1):""),withPk(el("span","nm",s.name),s));
         if(t==="pass"&&has)li.append(el("span","ftpass "+(+v?"ok":"no"),+v?"עבר":"לא עבר"));else li.append(el("b","rv",has?fmtFit(+v,t):"—"));
+        li.classList.add("tap");li.onclick=e=>{if(e.target.closest("a"))return;fitEditOne(x,s);};
         ul.append(li);});
       return;}
     S.forEach(s=>{const li=el("li","ftcard tap"+(ftOpenCards.has(d+s.id)?" open":""));
@@ -4634,7 +4645,11 @@ const top=el("div","top");
       li.append(top);
       const grid=el("div","ftcats");
       acts.filter(x=>x.act!==FIT_PASS).forEach(x=>{const v=(x.results||{})[s.id];const t=x.mtype||A.get(x.act)||"count";
-        const c=el("div","ftcat"+(x.act===FIT_SCORE?" sc":""));c.append(el("span",null,x.act),el("b",null,v==null||v===""?"—":fmtFit(+v,t)));grid.append(c);});
+        const c=el("button","ftcat"+(x.act===FIT_SCORE?" sc":""));c.type="button";c.setAttribute("aria-label","עריכת "+x.act+" של "+s.name);
+        c.append(el("span",null,x.act),el("b",null,v==null||v===""?"—":fmtFit(+v,t)));c.onclick=()=>fitEditOne(x,s);grid.append(c);});
+      {const pc2=el("button","ftcat ftpe");pc2.type="button";pc2.append(el("span",null,"עבר / לא עבר"),el("b",null,pv===1?"עבר":pv===0?"לא עבר":"—"));
+        if(pass){pc2.onclick=()=>fitEditOne(pass,s);grid.append(pc2);}}
+      grid.append(el("div","ftedhint","לחיצה על תוצאה מתקנת אותה או ממלאת אותה ידנית"));
       li.append(grid);
       li.onclick=e=>{if(e.target.closest("a,button"))return;const k=d+s.id;ftOpenCards.has(k)?ftOpenCards.delete(k):ftOpenCards.add(k);li.classList.toggle("open");};
       ul.append(li);});
