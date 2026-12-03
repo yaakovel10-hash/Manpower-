@@ -472,6 +472,34 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* ---------- home ---------- */
   $("viewUnit").onchange=()=>{viewSel=$("viewUnit").value;try{localStorage.setItem("viewUnit",viewSel);}catch(_){}
     closeCard&&closeCard();lastSigReset();renderAll();};
+  function openViewPick(){const vs=$("viewUnit"),cur=curView(),b=sheet("מסגרת מוצגת");
+    const pickU=id=>{vs.value=id;closeSheet();vs.onchange();};
+    const top=el("div","vptop");
+    const mine=me&&me.unitId&&unitById(me.unitId);
+    if(mine){const m=el("button","vpbig"+(cur===mine.id?" on":""));m.type="button";m.append(el("b",null,"המסגרת שלי"),el("span",null,unitLabel(mine)));m.onclick=()=>pickU(mine.id);top.append(m);}
+    const al=el("button","vpbig"+(cur==="*"?" on":""));al.type="button";al.append(el("b",null,"כל המסגרות"),el("span",null,units.length+" מסגרות"));al.onclick=()=>pickU("*");top.append(al);
+    b.append(top);
+    const q=el("input");q.type="search";q.placeholder="חיפוש מסגרת…";q.className="vpq";if(units.length>8)b.append(q);
+    const box=el("div","vpbox");b.append(box);
+    const draw=()=>{box.textContent="";const t=q.value.trim();
+      const U=units.filter(u=>!t||unitLabel(u).includes(t));
+      // battalion → company → platoons
+      const G=new Map();U.forEach(u=>{const p=u.path||{},gk=(p.b||"")+"\u0001"+(p.g||"");if(!G.has(gk))G.set(gk,{p,list:[]});G.get(gk).list.push(u);});
+      [...G.values()].sort((a,c)=>pathKey(a.p).localeCompare(pathKey(c.p),"he")).forEach(({p,list})=>{
+        const sec=el("div","vpsec");sec.append(el("div","vph",unitText(p,2)||"ללא מסגרת"));
+        const C=new Map();list.forEach(u=>{const k=(u.path||{}).p||"";if(!C.has(k))C.set(k,[]);C.get(k).push(u);});
+        [...C.entries()].sort((a,c)=>a[0].localeCompare(c[0],"he")).forEach(([pk,L])=>{
+          const card=el("div","vpco");const self=L.find(u=>u.depth<=3);
+          const hd=el(self?"button":"div","vpcoh"+(self&&cur===self.id?" on":""),pk?lvText("p",pk,L[0].path):"ללא פלוגה");if(self){hd.type="button";hd.onclick=()=>pickU(self.id);}
+          card.append(hd);
+          const ch=el("div","chips");
+          L.filter(u=>u.depth>3).sort((a,c)=>pathKey(a.path).localeCompare(pathKey(c.path),"he")).forEach(u=>{
+            const nm=LV.slice(3,u.depth).map(k=>lvText(k,u.path[k],u.path)).join(" · ");
+            const c=el("button","chipbtn"+(cur===u.id?" on":""),nm+(me&&u.id===me.unitId?" · שלי":""));c.type="button";c.onclick=()=>pickU(u.id);ch.append(c);});
+          if(ch.children.length)card.append(ch);sec.append(card);});
+        box.append(sec);});
+      if(!U.length)box.append(el("div","mini","לא נמצא."));};
+    q.oninput=draw;draw();}
   function renderMe(){
     if(asUser)try{asUserBanner();}catch(_){}
     if(!me&&!mgr())return;
@@ -490,6 +518,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         const o=el("option",null,unitLabel(u)+(me&&u.id===me.unitId?" (שלי)":""));o.value=u.id;vs.append(o);});
       vs.value=cur;
       $("meUnit").textContent=cur==="*"?"מוצגות כל המסגרות":"מוצג: "+unitLabel(unitById(cur));
+      // the native list got long and messy: a button opens a picker grouped by battalion → company
+      let vb=$("viewBtn");if(!vb){vb=el("button","viewbtn");vb.type="button";vb.id="viewBtn";vs.after(vb);vs.hidden=true;vb.onclick=openViewPick;}
+      const cu=cur==="*"?null:unitById(cur);vb.textContent="";
+      vb.append(el("b",null,cu?unitText(cu.path,cu.depth).split(" · ").slice(-2).join(" · "):"כל המסגרות"),el("span",null,cu&&cu.depth>2?unitText(cu.path,2):""),el("i",null,"›"));
     }
   }
   function counts(){
