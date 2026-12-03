@@ -7108,7 +7108,7 @@ const top=el("div","top");
     const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(mins||20)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
     if(ok){try{renderChk();}catch(_){}toast("נפתח: "+title);}return ok;}
   {const QF=["עלייה לאוטובוס","ירידה מהאוטובוס","ספירה"],b=$("qfBtn");
-    let fan=null,tm=null,sel=-1,bd=null,px=0,py=0;
+    let fan=null,tm=null,sel=-1,bd=null,px=0,py=0,mv=false;
     const close=()=>{clearTimeout(tm);tm=null;if(fan){fan.remove();fan=null;}if(bd){bd.remove();bd=null;}};
     const pick=(x,y)=>{if(!fan)return;sel=-1;fan.querySelectorAll(".qo").forEach(o=>{const r=o.getBoundingClientRect();const on=x>=r.left-14&&x<=r.right+14&&y>=r.top-5&&y<=r.bottom+5;o.classList.toggle("on",on);if(on)sel=+o.dataset.i;});};
     const open=()=>{tm=null;try{haptic(true);}catch(_){}
@@ -7117,13 +7117,13 @@ const top=el("div","top");
       const dot=el("div","qdot");dot.style.left=px+"px";dot.style.top=py+"px";fan.append(dot);
       // a short column right beside the finger, its middle at the finger's height (to the side that has room)
       const toLeft=px>innerWidth/2,O=QF.map((t,i)=>{const o=el("div","qo",t);o.dataset.i=i;fan.append(o);return o;});
-      const w=Math.max(...O.map(o=>o.offsetWidth)),h=O[0].offsetHeight,g=8,H=O.length*h+(O.length-1)*g;
-      let x=toLeft?px-30-w:px+30;x=Math.min(innerWidth-w-8,Math.max(8,x));
+      const w=Math.max(...O.map(o=>o.offsetWidth)),h=O[0].offsetHeight,g=10,H=O.length*h+(O.length-1)*g;
+      let x=toLeft?px+28-w:px-28;x=Math.min(innerWidth-w-8,Math.max(8,x));
       let y=Math.min(innerHeight-H-8,Math.max(8,py-H/2));
       O.forEach((o,i)=>{o.style.width=w+"px";o.style.left=x+"px";o.style.top=(y+i*(h+g))+"px";});};
-    if(b){b.addEventListener("pointerdown",e=>{sel=-1;px=e.clientX;py=e.clientY;try{b.setPointerCapture(e.pointerId);}catch(_){}tm=setTimeout(open,230);});
-      b.addEventListener("pointermove",e=>{if(fan)pick(e.clientX,e.clientY);});
-      b.addEventListener("pointerup",e=>{const was=!!fan;if(fan)pick(e.clientX,e.clientY);const i=sel;close();
+    if(b){b.addEventListener("pointerdown",e=>{sel=-1;mv=false;px=e.clientX;py=e.clientY;try{b.setPointerCapture(e.pointerId);}catch(_){}tm=setTimeout(open,230);});
+      b.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>8)mv=true;if(fan&&mv)pick(e.clientX,e.clientY);});
+      b.addEventListener("pointerup",e=>{const was=!!fan;if(fan&&mv)pick(e.clientX,e.clientY);const i=sel;close();
         if(!was){openChkNew();return;}if(i>=0)chkCreate(QF[i],20);});
       b.addEventListener("pointercancel",close);b.addEventListener("contextmenu",e=>e.preventDefault());}}
   function openChkNew(){
