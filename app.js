@@ -7485,7 +7485,7 @@ const top=el("div","top");
     const dn=el("button","primary","סיום");dn.type="button";dn.onclick=()=>{closeSheet();setTimeout(openMore,150);};b.append(dn);}
   function openMore(){
     const b=sheet("כל הכרטיסיות");document.body.classList.add("moreopen");tabsSig="";tabsUpdate();
-    b.append(el("div","rsnote","לחיצה ארוכה על כרטיסייה וגרירה אל הסרגל למטה מחליפה את מה שיש שם."));
+    b.append(el("div","rsnote","לחיצה ארוכה וגרירה: על כרטיסייה אחרת משנה את הסדר כאן, אל הסרגל למטה מחליפה את מה שיש שם."));
     navPicker(b,"more");
     // tabs that are only here (nothing to show on the home screen right now): put them on the home screen
     {const T=navTiles(),pins=homePins(),off=T.filter(t=>t.classList.contains("tdempty")||pins.includes(t.getAttribute("href").slice(1)));
@@ -7496,7 +7496,6 @@ const top=el("div","top");
         w.append(ch);b.append(w);}}
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
-    lk("☰ סידור הכרטיסיות כאן",openMoreOrder);
     lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("👆 מדריך: איך עושים",()=>{closeSheet();setTimeout(openTours,250);});
     b.append(ex);
   }
@@ -7547,6 +7546,8 @@ const top=el("div","top");
       if(!drag){if(tm&&Math.hypot(x-sx,y-sy)>9){clearTimeout(tm);tm=null;}return;}
       ghost.style.transform="translate("+(x-38)+"px,"+(y-44)+"px)";
       const t=document.elementFromPoint(x,y);let s=t&&t.closest(".nzs[data-i],.tabbar [data-i]");
+      // over another card in the grid: drop it there (reorders "עוד")
+      if(!s&&t){const m=t.closest(".morei");if(m&&m!==a)s=m;}
       // anywhere else on the bar: the first empty slot, if there is one
       if(!s&&t&&t.closest(".tabbar")){const L=navList();if(L.length<NAV_MAX)s=document.querySelector('.tabbar [data-i="'+L.length+'"]');}
       if(over!==s){if(over)over.classList.remove("over");over=s;if(s)s.classList.add("over");}};
@@ -7557,7 +7558,11 @@ const top=el("div","top");
         if(zone.isConnected)zone.scrollIntoView({block:"nearest",behavior:"smooth"});move(x,y);},420);};
     const end=()=>{
       if(drag){a.__sup=true;setTimeout(()=>{a.__sup=false;},450);
-        if(over){navPlace(k,+over.dataset.i);redraw();toast("✓ "+(a.querySelector(".moret")||{}).textContent+" בסרגל");}}
+        if(over&&over.classList.contains("morei")){const g=a.parentNode,K=[...g.querySelectorAll(".morei")].map(x=>x.dataset.k).filter(x=>x!==k),i=K.indexOf(over.dataset.k),
+            after=[...g.children].indexOf(a)<[...g.children].indexOf(over);K.splice(after?i+1:i,0,k);
+          if(after)over.after(a);else over.before(a);
+          if(previewing())PV.moreOrder=K;else prefWrite({moreOrder:K}).catch(e=>toast(errMsg(e)));}
+        else if(over){navPlace(k,+over.dataset.i);redraw();toast("✓ "+(a.querySelector(".moret")||{}).textContent+" בסרגל");}}
       clean();};
     a.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;start(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
     a.addEventListener("touchmove",e=>{if(drag)e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
