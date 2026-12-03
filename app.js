@@ -7304,7 +7304,7 @@ const top=el("div","top");
       document.querySelectorAll("#homeTiles > .tile").forEach(t=>{if(t.hidden)return;const k=(t.getAttribute("href")||"").slice(1);tdDraw(t,k);
         // a card with nothing to show steps aside (it's still under "עוד")
         {const bt=homeBrigade(),core=k==="attend"||(k==="tank"&&bt==="armor")||(k==="nmr"&&bt==="inf");
-          t.classList.toggle("tdempty",!core&&(!!t.querySelector(".tdok")||!t.querySelector(":scope > .td")));}
+          t.classList.toggle("tdempty",!core&&!homePins().includes(k)&&(!!t.querySelector(".tdok")||!t.querySelector(":scope > .td")));}
         // most relevant first: topics with something open, by importance; then the rest by importance
         if(tileManual())t.style.order="";else if(k!=="attend"){const n=TILE_RUB[k]?alertN(TILE_RUB[k]):0;t.style.order=String((n?0:100)+topicPri(k));}});
       {const E=[...document.querySelectorAll("#homeTiles > .tile.tdempty")].filter(t=>!t.hidden).map(t=>(t.querySelector(".t")||{}).textContent).filter(Boolean),x=$("tdEmptyNote");
@@ -7323,6 +7323,10 @@ const top=el("div","top");
     if(!v)return vis1.slice(0,NAV_MAX);
     return v.filter(k=>vis1.includes(k)).slice(0,NAV_MAX);
   }
+  // tabs pinned to the home screen even when they have nothing to show right now
+  function homePins(){const P=prefSrc();if(P&&Array.isArray(P.homePins))return P.homePins;try{return JSON.parse(localStorage.getItem("homePins")||"[]")||[];}catch(_){return [];}}
+  function homePinSave(v){try{localStorage.setItem("homePins",JSON.stringify(v));}catch(_){}
+    if(previewing()){PV.homePins=v;}else if(me){me.homePins=v;try{qc(fs.doc("members/"+uid).update({homePins:v})).catch(e=>console.warn(e));}catch(_){}}tdSig="";try{renderTileData();}catch(_){}}
   function navSave(v){try{localStorage.setItem("navTabs",JSON.stringify(v));}catch(_){}
     if(previewing()){PV.navTabs=v;}else if(me){me.navTabs=v;try{qc(fs.doc("members/"+uid).update({navTabs:v})).catch(e=>console.warn(e));}catch(_){}}tabsUpdate();}
   function navSettings(b){
@@ -7335,6 +7339,13 @@ const top=el("div","top");
     const b=sheet("כל הכרטיסיות");document.body.classList.add("moreopen");tabsSig="";tabsUpdate();
     b.append(el("div","rsnote","לחיצה ארוכה על כרטיסייה וגרירה אל הסרגל למטה מחליפה את מה שיש שם."));
     navPicker(b,"more");
+    // tabs that are only here (nothing to show on the home screen right now): put them on the home screen
+    {const T=navTiles(),pins=homePins(),off=T.filter(t=>t.classList.contains("tdempty")||pins.includes(t.getAttribute("href").slice(1)));
+      if(off.length){const w=el("div","homepin");w.append(el("b",null,"במסך הבית"),el("div","mini","כרטיסיות בלי נתונים כרגע מופיעות רק כאן. לחיצה מוסיפה אותן למסך הבית, לחיצה נוספת מחזירה."));
+        const ch=el("div","chips");off.forEach(t=>{const k=t.getAttribute("href").slice(1),on=homePins().includes(k),nm=(t.querySelector(".t")||{}).textContent||k;
+          const c=el("button","chipbtn"+(on?" on":""),(on?"✓ ":"+ ")+nm);c.type="button";
+          c.onclick=()=>{const v=homePins().filter(x=>x!==k);if(!on)v.push(k);homePinSave(v);toast(on?nm+" – רק בעוד":nm+" – נוסף למסך הבית");closeSheet();setTimeout(openMore,150);};ch.append(c);});
+        w.append(ch);b.append(w);}}
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
     lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("👆 מדריך: איך עושים",()=>{closeSheet();setTimeout(openTours,250);});
