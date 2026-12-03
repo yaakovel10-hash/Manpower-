@@ -1,4 +1,4 @@
-// Drawn icons instead of emoji, across the whole app: any emoji that lands on screen is swapped for a small drawing.
+// Drawn icons instead of the app's own emoji. Emoji a user typed (not one of the app's) are left as written.
 // Drawings: Phosphor Icons (MIT, phosphoricons.com).
 (function(){
   "use strict";
@@ -11,12 +11,12 @@
   function svgFor(m){
     var ch=Array.from(m)[0];if(KEEP[ch])return null;
     var e=M[ch],k=e&&(typeof e==="string"?e:e[0]),c=e&&typeof e!=="string"?e[1]:null;
-    if(!k)return "";
+    if(!k)return null; // an emoji a commander typed himself stays as he wrote it
     var s=document.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 256 256");s.setAttribute("class","ei");s.setAttribute("aria-hidden","true");s.setAttribute("focusable","false");
     if(c)s.style.color=c;
     var p=document.createElementNS(NS,"path");p.setAttribute("d",P[k]);p.setAttribute("fill","currentColor");p.setAttribute("style","fill:currentColor;stroke:none");s.appendChild(p);return s;
   }
-  function strip(t){return t.replace(RE,function(m){return KEEP[Array.from(m)[0]]?m:"";}).replace(/^\s+/,function(w){return w;}).replace(/ {2,}/g," ");}
+  function strip(t){return t.replace(RE,function(m){var c=Array.from(m)[0];return KEEP[c]||!M[c]?m:"";}).replace(/^\s+/,function(w){return w;}).replace(/ {2,}/g," ");}
   function inSkip(n){for(var p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){if(SKIP[p.nodeName])return 1;if(STRIP[p.nodeName])return 2;if(p.isContentEditable)return 1;}return 0;}
   function doText(t){
     var v=t.data;if(!v||!TEST.test(v))return;
