@@ -7328,7 +7328,7 @@ const top=el("div","top");
       if(!g&&!w)return {empty:"אין פערים פתוחים",lab:"חיילים עם פערים"};
       return {n:g,lab:"חיילים עם פערים",segs:[[g,"warn","עם פער"],[S.length-g,"ok","בלי"]],note:w?pl(w,'פריט אמל"ח אחד','פריטי אמל"ח')+" עם הערה":""};}
     if(k==="mk"){const T=mkTrainees(),R=mkRank(T,"day",todayKey());if(!T.length)return {empty:'לא נבחרו מ"כים מתרגלים',lab:'מ"כים מתרגלים'};
-      const done=R.filter(r=>r.n).length;return {n:T.length,lab:'מ"כים מתרגלים',segs:[[done,"ok","הוערכו היום"],[T.length-done,"warn","עוד לא"]],note:R[0]&&R[0].n?"הכי טוב היום: "+cleanName(R[0].s.name)+" ★"+R[0].avg.toFixed(1):""};}
+      const done=R.filter(r=>r.n).length;return {n:T.length,lab:'מ"כים מתרגלים',segs:[[done,"ok","הוערכו היום"],[T.length-done,"warn","עוד לא"]],note:R[0]&&R[0].n?"הכי טוב: "+cleanName(R[0].s.name)+" ★"+R[0].avg.toFixed(1):""};}
     if(k==="pun"){const O=punOpen();if(!O.length)return {empty:"אין מענים פתוחים",lab:"חיילים עם מענים"};
       const c=ty=>O.filter(x=>x.ptype===ty).length;
       return {n:new Set(O.map(x=>x.soldierId)).size,lab:"חיילים עם מענים",segs:[[c("hours"),"warn","שעות"],[c("day"),"sand","ימים"],[c("shabbat"),"bad","שבתות"],[c("other"),"steel","אחר"]]};}
