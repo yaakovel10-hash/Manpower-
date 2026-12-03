@@ -132,9 +132,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   let showPk=false;try{showPk=localStorage.getItem("mp-showpk")==="1";}catch(_){}
   function pkSpan(s){return showPk&&s&&s.pakal?el("span","pktag",s.pakal):null;}
   const withPk=(node,s)=>{const p=pkSpan(s);if(p)node.append(" ",p);return node;};
-  function sLink(name,sid){
+  function sLink(name,sid,noPk){
     const a=el("a","slink",name);
-    if(sid&&showPk){const so=soldierById(sid);if(so)withPk(a,so);}
+    if(sid&&showPk&&!noPk){const so=soldierById(sid);if(so)withPk(a,so);}
     if(sid){a.href="#soldier-"+sid;a.addEventListener("pointerdown",e=>e.stopPropagation());a.onclick=e=>{e.stopPropagation();};}
     return a;
   }
@@ -3885,7 +3885,7 @@ const top=el("div","top");
     const li=el("li","wrrow"+(wrOpen===x.id?" open":""));li.dataset.fid=x.id;
     const ic=el("div","wricon");svgSet(ic,SHIRT_SVG);
     const info=el("div","info");info.append(el("div","n1",x.item||"בלאי"));
-    const n3=el("div","n3");n3.append(s?sLink(s.name,s.id):(x.ownerName||"—"));if(x.via==="link"){n3.append(el("span","linkreq","📱 מהקישור"));}
+    const n3=el("div","n3");n3.append(s?sLink(s.name,s.id,true):(x.ownerName||"—"));if(x.via==="link"){n3.append(el("span","linkreq","📱 מהקישור"));}
     n3.append(" · "+(hist?"טופל "+fmtG(key(new Date(x.doneAt||x.at))):"נפתח "+fmtG(key(new Date(x.at)))));info.append(n3);
     if(x.why)info.append(el("div","n3 why",x.why));
     li.append(ic,info);
