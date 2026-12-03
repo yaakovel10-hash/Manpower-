@@ -28,7 +28,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* Layout prefs (card order and visibility, bottom tabs, home pins, חניכה categories) come in layers:
      your own choice → defaults of your unit (nearest unit up the chain that set one) → the app default.
      The developer, while showing another unit, edits that unit's defaults instead of his own. */
-  const PREF_K=["tileOrder","tileManual","tiles","hide","navTabs","homePins","mkCats"];
+  const PREF_K=["tileOrder","tileManual","tiles","hide","navTabs","homePins","mkCats","moreOrder"];
   const defUnit=()=>{if(!realAdmin||asUser)return null;const cv=typeof curView==="function"?curView():null;if(!cv||cv==="*"||(me&&cv===me.unitId))return null;return unitById(cv)||null;};
   function unitDefs(u){const o={};if(!u)return o;
     units.filter(x=>x.defs&&x.depth<=u.depth&&sameUpTo(x.path,u.path,x.depth)).sort((a,b)=>a.depth-b.depth).forEach(x=>Object.assign(o,x.defs));return o;}
@@ -7467,6 +7467,22 @@ const top=el("div","top");
     navPicker(g.body,"set",()=>g.sub(sum()));
   }
   const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  // the order of the cards inside "עוד" (your own, or the shown unit's default for the developer)
+  function moreOrder(){const P=prefSrc();return P&&Array.isArray(P.moreOrder)?P.moreOrder:[];}
+  function moreSorted(T){const O=moreOrder();if(!O.length)return T;const ix=t=>{const i=O.indexOf(t.getAttribute("href").slice(1));return i<0?999:i;};
+    return T.map((t,i)=>[t,i]).sort((a,b)=>ix(a[0])-ix(b[0])||a[1]-b[1]).map(x=>x[0]);}
+  function openMoreOrder(){const T=moreSorted(navTiles());let K=T.map(t=>t.getAttribute("href").slice(1));
+    const nm=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;};
+    const b=sheet("סידור הכרטיסיות ב\"עוד\"");b.append(el("div","mini","החצים מזיזים כרטיסייה למעלה או למטה. נשמר מיד."));
+    const ul=el("ul","mord");b.append(ul);
+    const save=()=>{if(previewing())PV.moreOrder=K.slice();else prefWrite({moreOrder:K.slice()}).catch(e=>toast(errMsg(e)));};
+    const draw=()=>{ul.textContent="";K.forEach((k,i)=>{const li=el("li");li.append(el("span","mn",String(i+1)),el("b",null,nm(k)));
+      const up=el("button","ghost sm","↑"),dn=el("button","ghost sm","↓");up.type=dn.type="button";up.disabled=!i;dn.disabled=i===K.length-1;
+      up.setAttribute("aria-label","למעלה");dn.setAttribute("aria-label","למטה");
+      up.onclick=()=>{[K[i-1],K[i]]=[K[i],K[i-1]];save();draw();};dn.onclick=()=>{[K[i+1],K[i]]=[K[i],K[i+1]];save();draw();};
+      li.append(up,dn);ul.append(li);});};
+    draw();
+    const dn=el("button","primary","סיום");dn.type="button";dn.onclick=()=>{closeSheet();setTimeout(openMore,150);};b.append(dn);}
   function openMore(){
     const b=sheet("כל הכרטיסיות");document.body.classList.add("moreopen");tabsSig="";tabsUpdate();
     b.append(el("div","rsnote","לחיצה ארוכה על כרטיסייה וגרירה אל הסרגל למטה מחליפה את מה שיש שם."));
@@ -7480,6 +7496,7 @@ const top=el("div","top");
         w.append(ch);b.append(w);}}
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
+    lk("☰ סידור הכרטיסיות כאן",openMoreOrder);
     lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("👆 מדריך: איך עושים",()=>{closeSheet();setTimeout(openTours,250);});
     b.append(ex);
   }
@@ -7491,7 +7508,7 @@ const top=el("div","top");
     navSave(v.slice(0,NAV_MAX));}
   function navPicker(host,mode,onChange){
     const g=el("div","moregrid"),h=location.hash.replace("#",""),set=mode==="set";
-    const T=navTiles(),nameOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;},
+    const T=moreSorted(navTiles()),nameOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;},
       svgOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k),sv=t&&t.querySelector("svg:not(.ei)");return sv?sv.outerHTML:"";};
     let sel=null;
     const zw=el("div","navzone"),zone=el("div","nzrow"),lab=el("div","nzlab");
