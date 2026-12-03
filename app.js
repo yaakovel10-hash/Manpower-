@@ -5754,8 +5754,9 @@ const top=el("div","top");
       b.append(el("h3","sec",'הכי טוב בכל קטגוריה'));
       mkAllCats(rated).forEach(c=>{let best=null,bv=0;rated.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});
         if(best){const ln=el("div","mkcatbest");ln.append(el("span",null,c),el("b",null,cleanName(best.name)+" · ★"+bv.toFixed(1)));b.append(ln);}});
-      const notes=[];rated.forEach(r=>r.E.forEach(x=>{if(x.sum)notes.push([r.s.name,x.sum]);}));
-      if(notes.length){b.append(el("h3","sec","סיכומים"));notes.forEach(([nm,t])=>b.append(el("div","mini","• "+nm+": "+t)));}
+      const notes=rated.map(r=>{const k1=[],i1=[];r.E.forEach(x=>{(x.keep||(x.sum?[x.sum]:[])).forEach(t=>k1.push(t));(x.improve||[]).forEach(t=>i1.push(t));});return [r.s.name,k1,i1];}).filter(x=>x[1].length||x[2].length);
+      if(notes.length){b.append(el("h3","sec","שימור ושיפור"));notes.forEach(([nm,k1,i1])=>{const d=el("div","mkki");d.append(el("b",null,nm));
+        k1.forEach(t=>d.append(el("div","mini","👍 "+t)));i1.forEach(t=>d.append(el("div","mini","🔧 "+t)));b.append(d);});}
       box.append(b);}
   }
   function mkOpen(so){const k=mkDay||todayKey(),id=mkEvalId(so.id,mkPer,k),cur=visRO(events).find(x=>x.id===id)||{};
@@ -5767,12 +5768,15 @@ const top=el("div","top");
       for(let i=1;i<=5;i++){const x=el("button",null,"☆");x.type="button";x.setAttribute("aria-label",i+" כוכבים ב"+c);x.onclick=()=>{sc[c]=sc[c]===i?0:i;draw();try{haptic(true);}catch(_){}};st.append(x);}
       draw();h.append(st);w.append(h);
       const ni=el("input","mknote");ni.type="text";ni.maxLength=200;ni.placeholder="הערה (לא חובה)";ni.value=nt[c]||"";ni.oninput=()=>{nt[c]=ni.value.trim();};w.append(ni);b.append(w);});
-    const Ls=el("label","f",mkPer==="week"?"סיכום השבוע":"סיכום היום");const ta=el("textarea");ta.rows=3;ta.maxLength=600;ta.placeholder="מה היה טוב, מה לשפר";ta.value=cur.sum||"";Ls.append(ta);b.append(Ls);
+    // the end of the evaluation: 2 שימור, 2 שיפור
+    const two=(t,ph,vals)=>{const w=el("div","mk2");w.append(el("b",null,t));const I=[0,1].map(i=>{const x=el("input");x.type="text";x.maxLength=160;x.placeholder=ph+" "+(i+1);x.value=(vals||[])[i]||"";w.append(x);return x;});b.append(w);return I;};
+    const keepI=two("2 שימור","מה לשמר",cur.keep||(cur.sum&&!cur.keep?[cur.sum]:[])),impI=two("2 שיפור","מה לשפר",cur.improve);
     const er=el("p","err");er.hidden=true;
     const sv=el("button","primary","שמירה");sv.type="button";
     sv.onclick=async()=>{const S={},N={};Object.keys(sc).forEach(c=>{if(sc[c]>0)S[c]=sc[c];});Object.keys(nt).forEach(c=>{if(nt[c])N[c]=nt[c];});
-      if(!Object.keys(S).length&&!ta.value.trim()){er.hidden=false;er.textContent="סמנו כוכבים לפחות בקטגוריה אחת.";return;}
-      sv.disabled=true;const ok=await write("events/"+id,{kind:"mkev",soldierId:so.id,unit:Object.assign({},so.unit),per:mkPer,key:mkKey(mkPer,k),scores:S,notes:N,sum:ta.value.trim(),by:uid,byName:(me&&me.name)||"",at:Date.now()});
+      const keep=keepI.map(x=>x.value.trim()).filter(Boolean),improve=impI.map(x=>x.value.trim()).filter(Boolean);
+      if(!Object.keys(S).length&&!keep.length&&!improve.length){er.hidden=false;er.textContent="סמנו כוכבים לפחות בקטגוריה אחת.";return;}
+      sv.disabled=true;const ok=await write("events/"+id,{kind:"mkev",soldierId:so.id,unit:Object.assign({},so.unit),per:mkPer,key:mkKey(mkPer,k),scores:S,notes:N,keep,improve,sum:"",by:uid,byName:(me&&me.name)||"",at:Date.now()});
       sv.disabled=false;if(ok){closeSheet();toast("נשמר: "+cleanName(so.name)+(Object.keys(S).length?" ★"+mkAvg([{scores:S}]).avg.toFixed(1):""));renderMk();}};
     b.append(er,sv);
     if(cur.at){b.append(delBtn(async()=>{if(await remove("events/"+id)){closeSheet();renderMk();}},"🗑 מחיקת ההערכה"));}
@@ -5812,6 +5816,8 @@ const top=el("div","top");
   $("mkWa").onclick=()=>{const k=mkDay||todayKey(),R=mkRank(mkTrainees(),mkPer,k).filter(r=>r.n);if(!R.length){toast("עוד אין הערכות לשלוח");return;}
     const L=['*חניכת מ"כים – '+mkWhen()+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
     L.push("","*הכי טוב בכל קטגוריה:*");mkAllCats(R).forEach(c=>{let best=null,bv=0;R.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});if(best)L.push("• "+c+": "+cleanName(best.name)+" ★"+bv.toFixed(1));});
+    const KI=R.map(r=>{const k1=[],i1=[];r.E.forEach(x=>{(x.keep||[]).forEach(t=>k1.push(t));(x.improve||[]).forEach(t=>i1.push(t));});return [r.s.name,k1,i1];}).filter(x=>x[1].length||x[2].length);
+    if(KI.length){L.push("","*שימור ושיפור:*");KI.forEach(([nm,k1,i1])=>{L.push(nm+":");k1.forEach(t=>L.push("  👍 "+t));i1.forEach(t=>L.push("  🔧 "+t));});}
     sendWA(L.join("\n"));};
   // on the soldier's own page: what he owes, with a shortcut to add one
   function punDetail(s){
