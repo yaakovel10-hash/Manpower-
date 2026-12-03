@@ -7108,16 +7108,18 @@ const top=el("div","top");
     const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(mins||20)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
     if(ok){try{renderChk();}catch(_){}toast("נפתח: "+title);}return ok;}
   {const QF=["עלייה לאוטובוס","ירידה מהאוטובוס","ספירה"],b=$("qfBtn");
-    let fan=null,tm=null,sel=-1;
-    const close=()=>{clearTimeout(tm);tm=null;if(fan){fan.remove();fan=null;}};
+    let fan=null,tm=null,sel=-1,bd=null,px=0,py=0;
+    const close=()=>{clearTimeout(tm);tm=null;if(fan){fan.remove();fan=null;}if(bd){bd.remove();bd=null;}};
     const pick=(x,y)=>{if(!fan)return;sel=-1;fan.querySelectorAll(".qo").forEach(o=>{const r=o.getBoundingClientRect();const on=x>=r.left-14&&x<=r.right+14&&y>=r.top-5&&y<=r.bottom+5;o.classList.toggle("on",on);if(on)sel=+o.dataset.i;});};
     const open=()=>{tm=null;try{haptic(true);}catch(_){}fan=el("div","qfan");
       // the first option sits closest to the finger
       QF.map((t,i)=>{const o=el("div","qo",t);o.dataset.i=i;return o;}).reverse().forEach(o=>fan.append(o));
       fan.append(el("div","qh","גוררים לאפשרות ועוזבים"));document.body.append(fan);
-      const r=b.getBoundingClientRect(),w=Math.max(200,fan.offsetWidth);fan.style.width=w+"px";
-      fan.style.left=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2))+"px";fan.style.top=Math.max(8,r.top-fan.offsetHeight-10)+"px";};
-    if(b){b.addEventListener("pointerdown",e=>{sel=-1;try{b.setPointerCapture(e.pointerId);}catch(_){}tm=setTimeout(open,230);});
+      // the whole screen blurs; the options open right above the finger, not above the button
+      bd=el("div","qfbd");document.body.insertBefore(bd,fan);
+      const w=Math.max(210,fan.offsetWidth);fan.style.width=w+"px";
+      fan.style.left=Math.min(innerWidth-w-12,Math.max(12,px-w/2))+"px";fan.style.top=Math.max(8,py-fan.offsetHeight-28)+"px";};
+    if(b){b.addEventListener("pointerdown",e=>{sel=-1;px=e.clientX;py=e.clientY;try{b.setPointerCapture(e.pointerId);}catch(_){}tm=setTimeout(open,230);});
       b.addEventListener("pointermove",e=>{if(fan)pick(e.clientX,e.clientY);});
       b.addEventListener("pointerup",e=>{const was=!!fan;if(fan)pick(e.clientX,e.clientY);const i=sel;close();
         if(!was){openChkNew();return;}if(i>=0)chkCreate(QF[i],20);});
