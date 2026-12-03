@@ -3975,11 +3975,25 @@ const top=el("div","top");
     }
     return li;
   }
+  // "2 מחסניות", "מחסנית x2", "מעיל" → [name, qty]; then group by type (singular/plural treated as one)
+  function wearQty(t){t=String(t||"").trim();let q=1,m;
+    if((m=t.match(/^(\d+)\s*(?:x|×|\*)?\s+(.+)$/i))){q=+m[1];t=m[2];}
+    else if((m=t.match(/^(.+?)\s*(?:x|×|\*)\s*(\d+)$/i))||(m=t.match(/^(.+?)\s+(\d+)$/))){t=m[1];q=+m[2];}
+    return [t.trim(),Math.max(1,q||1)];}
+  const wearStem=t=>t.replace(/["'׳״.,()\-]/g,"").replace(/\s+/g," ").trim().split(" ").map(w=>w.replace(/(יות|ות|ים|ית|ה)$/,"")).join(" ");
+  function wearSummary(L){const G=new Map();
+    L.forEach(x=>{const [nm,q]=wearQty(x.item);if(!nm)return;const k=wearStem(nm);if(!G.has(k))G.set(k,{n:0,names:new Map()});const g=G.get(k);g.n+=q;g.names.set(nm,(g.names.get(nm)||0)+q);});
+    // show the plural form someone used when there are several, else the most used form
+    return [...G.values()].map(g=>{const N=[...g.names.entries()].sort((a,b)=>b[1]-a[1]);let nm=N[0][0];
+      if(g.n>1){const pl=N.find(([w])=>/(ים|ות)$/.test(w));if(pl)nm=pl[0];}return [g.n,nm];}).sort((a,b)=>b[0]-a[0]||a[1].localeCompare(b[1],"he"));}
   function renderWear(){
     const all=wearEv(),open=all.filter(x=>x.status!=="done").sort((a,b)=>(b.at||0)-(a.at||0)),done=all.filter(x=>x.status==="done").sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
     $("cntWr").textContent=open.length?open.length+" פתוחים":"אין בלאי פתוח";
     if($("v-wear").hidden)return;
     $("wrCount").textContent=open.length||"";
+    {let sm=$("wrSum");if(!sm){sm=el("div","wrsum");sm.id="wrSum";$("wrList").before(sm);}sm.textContent="";
+      const S=wearSummary(open);sm.hidden=!S.length;
+      if(S.length){sm.append(el("div","wrsh","סיכום לפי סוג"));const ch=el("div","wrsc");S.forEach(([n,nm])=>{const c=el("span","wrsi");c.append(el("b",null,String(n)),el("span",null,nm));ch.append(c);});sm.append(ch);}}
     const ul=$("wrList");ul.textContent="";open.forEach(x=>ul.append(wearRow(x,false)));
     $("wrEmpty").hidden=open.length>0;$("wrAllDone").disabled=!open.length;
     const hb=$("wrHistBtn");hb.textContent=(wrHist?"▾ ":"▸ ")+"היסטוריית בלאי ("+done.length+")";hb.setAttribute("aria-expanded",String(wrHist));hb.hidden=!done.length;
@@ -4120,6 +4134,7 @@ const top=el("div","top");
     const L=["*בלאי פתוח"+(viewName()?" – "+viewName():"")+"*",waDate(Date.now()),""];
     open.forEach((x,i)=>{const s=x.soldierId&&soldiers.find(z=>z.id===x.soldierId);
       L.push((i+1)+". "+(x.item||"בלאי")+" – "+(s?s.name:(x.ownerName||"ללא שם"))+(x.why?" ("+x.why+")":""));});
+    {const S=wearSummary(open);if(S.length){L.push("","*סיכום לפי סוג*");S.forEach(([n,nm])=>L.push(n+" "+nm));}}
     L.push("","סה\"כ "+open.length+" פריטים");
     sendWA(L.join("\n"));
   };
