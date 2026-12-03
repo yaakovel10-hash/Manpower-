@@ -6371,7 +6371,7 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser,v=>setAsUser(v));
         shAct(B,'👁 תצוגה כמ"פ',()=>setAsUser(true,"up"));
         shAct(B,"📅 הפעלת שירות היומן של Google (פעם אחת)",()=>{open("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project="+encodeURIComponent(FIREBASE_CONFIG.projectId),"_blank");});}
       stSearchIndex(b,srch);
@@ -6946,6 +6946,23 @@ const top=el("div","top");
       const go=el("button","primary","יאללה, סיור");go.type="button";go.onclick=()=>{welcomeOpen=false;closeSheet();setTimeout(()=>tourStart("welcome"),300);};
       const later=el("button","ghost","אחר כך");later.type="button";later.onclick=()=>{welcomeOpen=false;closeSheet();toast("הסיור תמיד זמין ב-☰ עוד ← מדריך");};
       w.append(go,later);},1800);}
+  /* developer: walk through what a new commander sees, without signing out. Nothing is saved */
+  function demoFirstRun(){closeSheet();const steps=[
+      ["v-login","1/3 · מסך ההתחברות: כאן המפקד נכנס עם Google אחרי שלחץ על קישור ההצטרפות."],
+      ["v-setup","2/3 · הצטרפות: שם, מספר אישי ותפקיד. בהדמיה אי אפשר לשמור כלום."],
+      [null,"3/3 · עכשיו האפליקציה תיפתח כמו בפעם הראשונה: מסך פתיחה, הצעת סיור ובקשת התראות."]];
+    let i=0;document.body.classList.add("demo");const bar=el("div","demobar");document.body.append(bar);
+    const end=()=>{document.body.classList.remove("demo");bar.remove();try{route();}catch(_){}};
+    const draw=()=>{const [v,tx]=steps[i];bar.textContent="";bar.append(el("b",null,"🧪 הדמיית כניסה ראשונה"),el("span",null,tx));
+      const nx=el("button","primary sm",i<steps.length-1?"הבא ›":"להפעלה");nx.type="button";
+      nx.onclick=()=>{if(i<steps.length-1){i++;draw();return;}
+        try{sessionStorage.removeItem("mp-intro");sessionStorage.setItem("mp-demo","1");localStorage.removeItem("mp-welcome");localStorage.removeItem("mp-pnask2");}catch(_){}
+        location.hash="";location.reload();};
+      const x=el("button","ghost sm","יציאה");x.type="button";x.onclick=end;const r=el("div","demobtns");r.append(x,nx);bar.append(r);
+      if(v){try{if(v==="v-setup"){$("uName").value="";$("uPid").value="";}show([v]);}catch(e){console.warn(e);}scrollTo({top:0});}};
+    draw();}
+  // after the reload of the simulation: one round of the first-run things, then back to normal
+  {let d=null;try{d=sessionStorage.getItem("mp-demo");}catch(_){}if(d)setTimeout(()=>{try{sessionStorage.removeItem("mp-demo");}catch(_){}},60000);}
   function openTours(){const b=sheet("מדריך: איך עושים");
     b.append(el("div","mini","בוחרים משימה, והמדריך מראה על המסך עצמו איפה ללחוץ, צעד אחרי צעד."));
     TOURS.forEach(t=>{const x=el("button","rsact tourpick");x.type="button";x.append(el("span","tpic",t.ic));const tx=el("span","rstx");tx.append(el("b",null,t.t),el("span","mini",t.sub));x.append(tx);
@@ -7766,7 +7783,8 @@ const top=el("div","top");
     try{const t=+localStorage.getItem("mp-pnask2")||0;if(t&&Date.now()-t<3*864e5)return;}catch(_){return;}
     const iosWeb=/iP(hone|ad|od)/.test(navigator.userAgent)&&!usPwa();
     if(!iosWeb&&!pnSupported())return;
-    const c=pnCfg();if(!iosWeb&&c.on&&Notification.permission==="granted")return;
+    let demo=false;try{demo=!!sessionStorage.getItem("mp-demo");}catch(_){}
+    const c=pnCfg();if(!demo&&!iosWeb&&c.on&&Notification.permission==="granted")return;
     {const o=$("rsheet");if(o&&!o.hidden)return void setTimeout(pnAsk,4000);} // don't cover something already open
     try{localStorage.setItem("mp-pnask2",String(Date.now()));}catch(_){}
     if(iosWeb||Notification.permission==="denied"){
