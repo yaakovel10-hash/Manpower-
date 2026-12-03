@@ -5823,7 +5823,8 @@ const top=el("div","top");
   const mkUnit=()=>unitById(viewUnitId());
   const mkCfg=()=>{const u=mkUnit();return u?visRO(events).find(x=>x.kind==="mkcfg"&&x.id==="mkcfg-"+u.id):null;};
   // each commander rates by his own categories (saved on his account, so on every phone); otherwise the unit's, otherwise the default
-  const mkCats=()=>{const P=prefSrc();if(P&&Array.isArray(P.mkCats)&&P.mkCats.length)return P.mkCats;const c=mkCfg();return c&&Array.isArray(c.cats)&&c.cats.length?c.cats:MK_CATS;};
+  // one set of categories for the whole platoon: whoever changes it, every commander rates the trainees by it
+  const mkCats=()=>{const c=mkCfg();if(c&&Array.isArray(c.cats)&&c.cats.length)return c.cats;const P=prefSrc();if(P&&Array.isArray(P.mkCats)&&P.mkCats.length)return P.mkCats;return MK_CATS;};
   // the summary covers every category someone rated, whoever's list it came from
   const mkAllCats=R=>{const o=[...mkCats()];R.forEach(r=>r.E.forEach(x=>Object.keys(x.scores||{}).forEach(c=>{if(!o.includes(c))o.push(c);})));return o;};
   const mkTrainees=()=>{const c=mkCfg();return c?(c.ids||[]).map(id=>soldierById(id)).filter(Boolean):[];};
@@ -5866,7 +5867,7 @@ const top=el("div","top");
   function mkOpen(so){const k=mkDay||todayKey(),id=mkEvalId(so.id,mkPer,k),cur=visRO(events).find(x=>x.id===id)||{};
     const sc=Object.assign({},cur.scores||{}),nt=Object.assign({},cur.notes||{});
     const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
-    {const ed=el("button","linkbtn","⚙︎ הקטגוריות שלי");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
+    {const ed=el("button","linkbtn","⚙︎ קטגוריות לדירוג");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
     [...new Set([...mkCats(),...Object.keys(sc)])].forEach(c=>{const w=el("div","mkcat"),h=el("div","mkch");h.append(el("b",null,c));const st=el("div","mkstars");
       const draw=()=>[...st.children].forEach((x,i)=>{x.classList.toggle("on",i<(sc[c]||0));x.textContent=i<(sc[c]||0)?"★":"☆";});
       for(let i=1;i<=5;i++){const x=el("button",null,"☆");x.type="button";x.setAttribute("aria-label",i+" כוכבים ב"+c);x.onclick=()=>{sc[c]=sc[c]===i?0:i;draw();try{haptic(true);}catch(_){}};st.append(x);}
@@ -5898,8 +5899,8 @@ const top=el("div","top");
       sv.disabled=false;if(ok){closeSheet();renderMk();}};
     b.append(sv);}
   // my own rating categories: add, rename, remove, reorder by retyping
-  function mkCatsOpen(after){const b=sheet("הקטגוריות שלי לדירוג");
-    b.append(el("div","mini","כל מפקד מדרג לפי הקטגוריות שלו. הן נשמרות בחשבון שלך, ומפקדים אחרים ממשיכים עם שלהם."));
+  function mkCatsOpen(after){const b=sheet("קטגוריות לדירוג");
+    b.append(el("div","mini","הקטגוריות משותפות לכל מפקדי המחלקה: שינוי כאן מתעדכן אצל כולם, לכל המ\"כים המתרגלים."));
     let L=[...mkCats()];const box=el("div","mkcats");b.append(box);
     const draw=()=>{box.textContent="";L.forEach((c,i)=>{const r=el("div","mkcatrow");const inp=el("input");inp.type="text";inp.maxLength=40;inp.value=c;inp.oninput=()=>{L[i]=inp.value;};
       const x=el("button","xdel","✕");x.type="button";x.setAttribute("aria-label","הסרת "+c);x.onclick=()=>{L.splice(i,1);draw();};r.append(inp,x);box.append(r);});};
@@ -5908,7 +5909,8 @@ const top=el("div","top");
     const def=el("button","linkbtn","חזרה לקטגוריות ברירת המחדל");def.type="button";def.onclick=()=>{L=[...MK_CATS];draw();};
     const sv=el("button","primary","שמירה");sv.type="button";
     sv.onclick=async()=>{const C=[...new Set(L.map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean))];if(!C.length)return toast("צריך לפחות קטגוריה אחת");
-      sv.disabled=true;try{await prefWrite({mkCats:C});closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
+      sv.disabled=true;try{const u=mkUnit(),c=mkCfg();if(!u)throw new Error("no unit");
+        const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c&&c.ids)||[],cats:C,by:uid,at:Date.now()});if(!ok){sv.disabled=false;return;}closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
       catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
     b.append(add,def,sv);}
   $("d1Btn").onclick=d1Open;
