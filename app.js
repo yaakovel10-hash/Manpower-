@@ -2759,17 +2759,19 @@ const top=el("div","top");
     const C=vis(soldiers).filter(s=>isCmdSoldier(s)&&sqOk(s,sq,true)).sort((a,b)=>rankIx(a.role)-rankIx(b.role)||(a.name||"").localeCompare(b.name||"","he"));
     const row=s=>{const r=awayInfo(s.id),here=!r&&m.has(s.id);return {s,here,why:r?r.tag:(m.has(s.id)?"":"לא סומן")};};
     return {S:S.map(row),C:C.map(row)};}
+  const d1Mark=x=>{const em=zStyleFor((unitById(viewUnitId())||{}).path)==="emoji";return x.here?(em?"✅":"נמצא"):(em?"❌":"לא נמצא")+(x.why?" ("+x.why+")":"");};
   function d1Open(){const {S,C}=d1Data(),A=[...S,...C],n=A.filter(x=>x.here).length;
     const b=sheet('דו"ח 1');
     b.append(el("div","mini","לפי הסימון בנוכחות: מי שסומן = נמצא. מי שלא סומן או שיש לו בקש\"צ / היעדרות = לא נמצא, עם הסיבה."));
     const top=el("div","d1top");top.append(el("b",null,n+"/"+A.length),el("span","mini","נמצאים"));b.append(top);
     const sec=(t,L)=>{if(!L.length)return;b.append(el("h3","d1h",t));const ul=el("div","d1list");
-      L.forEach(x=>{const r=el("div","d1row"+(x.here?" ok":" no"));r.append(el("span","d1n",x.s.name),el("span","d1p",x.s.num||"—"),el("span","d1s",x.here?"✅ נמצא":"❌ לא נמצא"+(x.why?" ("+x.why+")":"")));ul.append(r);});b.append(ul);};
+      L.forEach(x=>{const r=el("div","d1row"+(x.here?" ok":" no"));r.append(el("span","d1n",x.s.name),el("span","d1p",x.s.num||"—"),el("span","d1s",d1Mark(x)));ul.append(r);});b.append(ul);};
     sec("חיילים",S);sec("מפקדים",C);
     const wa=el("button","primary","שליחה בוואטסאפ");wa.type="button";
     wa.onclick=()=>{const L=['*דו"ח 1'+(viewName()?" – "+viewName():"")+"*",waDate(Date.now())+" · "+new Date().toTimeString().slice(0,5),"נמצאים: "+n+"/"+A.length,""];
-      let i=0;const out=(t,X)=>{if(!X.length)return;L.push("*"+t+":*");X.forEach(x=>L.push((++i)+". "+x.s.name+" | "+(x.s.num||"-")+" | "+(x.here?"נמצא ✅":"לא נמצא ❌"+(x.why?" ("+x.why+")":""))));L.push("");};
+      let i=0;const out=(t,X)=>{if(!X.length)return;L.push("*"+t+":*");X.forEach(x=>L.push((++i)+". "+x.s.name+" | "+(x.s.num||"-")+" | "+d1Mark(x)));L.push("");};
       out("חיילים",S);out("מפקדים",C);sendWA(L.join("\n").trim());};
+    // same choice as the דוח צ: ✅ / ❌ (default) or words
     const cn=el("button","ghost","סגירה");cn.type="button";cn.onclick=closeSheet;b.append(wa,cn);}
   function renderAttend(){
     if($("v-attend").hidden)return;
@@ -4056,7 +4058,7 @@ const top=el("div","top");
   function zStyleFor(path){
     if(path){const own=units.filter(u=>u.zStyle&&sameUpTo(path,u.path,u.depth)).sort((a,b)=>b.depth-a.depth)[0];if(own)return own.zStyle;}
     try{const l=localStorage.getItem("zStyle");if(l)return l;}catch(_){}
-    return isRatak(path)?"emoji":"text";
+    return "emoji"; // ✅ / ❌ unless the unit chose words
   }
   const isRatak=u=>!!u&&/^א['׳"]?$/.test(String(u.p||"").replace(/^פלוגה\s*/,"").trim())&&/רתק/.test(String(u.m||""));
   $("vfWa").onclick=()=>{
@@ -6385,9 +6387,9 @@ const top=el("div","top");
       shAct(b,'📋 דו"ח צל"מ',goHash("zreport"));
       {// דוח צ in WhatsApp: words or ✅ / ❌, for the unit on screen
         const cv=curView();let u=cv&&cv!=="*"?unitById(cv):null;if(!u)u=me&&me.unitId&&unitById(me.unitId);
-        shSec(b,'דוח צ בוואטסאפ'+(u?" · "+lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path):""));
+        shSec(b,'דוח צ ודו"ח 1 בוואטסאפ'+(u?" · "+lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path):""));
         const cur=zStyleFor(u&&u.path),row=el("div","zstyle");
-        [["text","עליו / מאופסן","משה - 4518922. עליו"],["emoji","✅ / ❌","משה - 4518922 ✅"]].forEach(([k,t,ex])=>{
+        [["emoji","✅ / ❌","משה - 4518922 ✅"],["text","במילים","משה - 4518922. עליו / נמצא"]].forEach(([k,t,ex])=>{
           const o=el("button","zopt"+(cur===k?" on":""));o.type="button";o.setAttribute("aria-pressed",String(cur===k));o.append(el("b",null,t),el("span","mini ltrx",ex));
           o.onclick=async()=>{row.querySelectorAll(".zopt").forEach(x=>{x.classList.toggle("on",x===o);x.setAttribute("aria-pressed",String(x===o));});
             let ok=false;if(u&&mgr()){try{await fs.doc("units/"+u.id).update({zStyle:k});u.zStyle=k;ok=true;}catch(e){console.warn(e);}}
