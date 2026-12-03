@@ -2753,6 +2753,24 @@ const top=el("div","top");
   const isMe=s=>!!me&&(s.memberId===uid||(!!me.pid&&s.num===me.pid)||sameName(s.name,me.name||""));
   const CMD_ORDER=['מג"ד','סמג"ד','מ"פ','סמ"פ','מ"מ','סמל','מ"כ','כללי'],rankIx=r=>{const i=CMD_ORDER.indexOf(r);return i<0?99:i;};
   const isCmdSoldier=s=>!!s.memberId||(!!s.role&&s.role!=="חייל")||isMe(s);
+  /* דו"ח 1: everyone with personal number and נמצא / לא נמצא (with the reason when known), from the attendance marks, to WhatsApp */
+  function d1Data(){const sq=squadSelect($("atSquad")),m=getMarks(rollKey("att"));
+    const S=vis(soldiers).filter(s=>!isCmdSoldier(s)&&sqOk(s,sq)).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||(a.name||"").localeCompare(b.name||"","he"));
+    const C=vis(soldiers).filter(s=>isCmdSoldier(s)&&sqOk(s,sq,true)).sort((a,b)=>rankIx(a.role)-rankIx(b.role)||(a.name||"").localeCompare(b.name||"","he"));
+    const row=s=>{const r=awayInfo(s.id),here=!r&&m.has(s.id);return {s,here,why:r?r.tag:(m.has(s.id)?"":"לא סומן")};};
+    return {S:S.map(row),C:C.map(row)};}
+  function d1Open(){const {S,C}=d1Data(),A=[...S,...C],n=A.filter(x=>x.here).length;
+    const b=sheet('דו"ח 1');
+    b.append(el("div","mini","לפי הסימון בנוכחות: מי שסומן = נמצא. מי שלא סומן או שיש לו בקש\"צ / היעדרות = לא נמצא, עם הסיבה."));
+    const top=el("div","d1top");top.append(el("b",null,n+"/"+A.length),el("span","mini","נמצאים"));b.append(top);
+    const sec=(t,L)=>{if(!L.length)return;b.append(el("h3","d1h",t));const ul=el("div","d1list");
+      L.forEach(x=>{const r=el("div","d1row"+(x.here?" ok":" no"));r.append(el("span","d1n",x.s.name),el("span","d1p",x.s.num||"—"),el("span","d1s",x.here?"✅ נמצא":"❌ לא נמצא"+(x.why?" ("+x.why+")":"")));ul.append(r);});b.append(ul);};
+    sec("חיילים",S);sec("מפקדים",C);
+    const wa=el("button","primary","שליחה בוואטסאפ");wa.type="button";
+    wa.onclick=()=>{const L=['*דו"ח 1'+(viewName()?" – "+viewName():"")+"*",waDate(Date.now())+" · "+new Date().toTimeString().slice(0,5),"נמצאים: "+n+"/"+A.length,""];
+      let i=0;const out=(t,X)=>{if(!X.length)return;L.push("*"+t+":*");X.forEach(x=>L.push((++i)+". "+x.s.name+" | "+(x.s.num||"-")+" | "+(x.here?"נמצא ✅":"לא נמצא ❌"+(x.why?" ("+x.why+")":""))));L.push("");};
+      out("חיילים",S);out("מפקדים",C);sendWA(L.join("\n").trim());};
+    const cn=el("button","ghost","סגירה");cn.type="button";cn.onclick=closeSheet;b.append(wa,cn);}
   function renderAttend(){
     if($("v-attend").hidden)return;
     $("atDate").textContent=fmtToday();try{locDraw();}catch(e){console.warn(e);}
@@ -5785,6 +5803,7 @@ const top=el("div","top");
       sv.disabled=true;try{await qc(fs.doc("members/"+uid).update({mkCats:C}));me.mkCats=C;closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
       catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
     b.append(add,def,sv);}
+  $("d1Btn").onclick=d1Open;
   $("mkPick").onclick=mkPickOpen;
   $("mkCatsBtn").onclick=()=>mkCatsOpen();
   document.querySelectorAll("#mkPer button").forEach(x=>x.onclick=()=>{mkPer=x.dataset.p;renderMk();});

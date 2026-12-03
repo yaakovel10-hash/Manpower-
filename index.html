@@ -1948,6 +1948,13 @@ ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:a
 .mkcatsbtn{display:block;margin:8px auto 0}
 .mkcats{display:grid;gap:6px;margin:6px 0}
 .mkcatrow{display:flex;gap:6px;align-items:center}.mkcatrow input{flex:1;min-width:0}
+.d1top{display:flex;align-items:baseline;gap:8px;margin:6px 0}.d1top b{font-family:var(--hero);font-size:40px;line-height:1}
+.d1h{font-size:15px;margin:12px 0 4px}
+.d1list{display:grid;gap:4px}
+.d1row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n s" "p s";column-gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line)}
+.d1row .d1n{grid-area:n;font-weight:700}.d1row .d1p{grid-area:p;color:var(--muted);font-size:13px;direction:ltr;text-align:right}
+.d1row .d1s{grid-area:s;align-self:center;font-size:13.5px;font-weight:700;white-space:nowrap}
+.d1row.ok .d1s{color:var(--ok)}.d1row.no .d1s{color:var(--danger)}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2866,6 +2873,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
       <p class="mini" id="atHint">מקריאים שם ולוחצים על השורה כשהחייל נמצא. לחיצה נוספת מבטלת.</p>
     </div>
     <div class="lstbar" id="lstBar">
+      <button class="ghost sm" type="button" id="d1Btn">📋 דו"ח 1</button>
       <button class="ghost sm" type="button" id="lstNew">📝 יצירת רשימה</button>
       <button class="ghost sm" type="button" id="lstOld">🕘 היסטוריית רשימות</button>
     </div>
@@ -3202,6 +3210,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=d36ceb9b00"></script>
+<script src="app.js?v=9e65504c8d"></script>
 </body>
 </html>
