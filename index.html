@@ -1916,6 +1916,9 @@ ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:a
 #homeTiles>.tile:nth-child(n+4),#homeDash .dcard:nth-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 230px}
 .req,.wrrow,.abrow,.glrow,.purow{content-visibility:auto;contain-intrinsic-size:auto 120px}
 .wrap>section[hidden]{display:none!important}
+.dcard.dtap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.dcard.dtap:active{transform:scale(.985)}
+.dcard .dgo{margin-inline-start:auto;font-size:12.5px;font-weight:600;color:var(--accent)}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3156,6 +3159,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=98317457f0"></script>
+<script src="app.js?v=8b812c04e8"></script>
 </body>
 </html>

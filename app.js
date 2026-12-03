@@ -6976,6 +6976,10 @@ const top=el("div","top");
       D.append(c);}
     // 2. today: a running schedule when there is one (what's on now, how long left, what's next), then the most useful facts
     {const c=card("היום"),L=[];let sched=false;
+      // the whole card opens the לו"ז (its rows that lead elsewhere keep their own target)
+      c.classList.add("dtap");c.setAttribute("role","link");c.tabIndex=0;c.querySelector(".dhead").append(el("span","dgo",'לו"ז ›'));
+      c.addEventListener("click",e=>{if(e.target.closest("button")&&!e.target.closest(".drun"))return;location.hash="sched";});
+      c.addEventListener("keydown",e=>{if(e.key==="Enter")location.hash="sched";});
       try{const R=schedRun(t),{P,ci,ni,pi,nm,endOf}=R;
         if(P.length&&(ci>=0||ni>=0)){sched=true;const box=el("button","drun");box.type="button";box.onclick=()=>{location.hash="sched";};
           if(pi>=0){const r=el("div","drprev");r.append(el("span","drt",P[pi].start),el("span","drn",P[pi].title));box.append(r);}
