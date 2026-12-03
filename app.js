@@ -2773,8 +2773,12 @@ const top=el("div","top");
       out("חיילים",S);out("מפקדים",C);sendWA(L.join("\n").trim());};
     // same choice as the דוח צ: ✅ / ❌ (default) or words
     const cn=el("button","ghost","סגירה");cn.type="button";cn.onclick=closeSheet;b.append(wa,cn);}
+  let chkOff=new Set();
   function renderAttend(){
     if($("v-attend").hidden)return;
+    {let bx=$("atChkBox");if(!bx){bx=el("div","atchk");bx.id="atChkBox";$("lstBar").after(bx);}bx.textContent="";
+      const x=chkLive().find(z=>!chkOff.has(z.id));document.body.classList.toggle("chkmode",!!x);
+      if(x){bx.append(chkCard(x,renderAttend));const bk=el("button","ghost sm","חזרה לרשימת החיילים");bk.type="button";bk.onclick=()=>{chkOff.add(x.id);renderAttend();};bx.append(bk);}}
     $("atDate").textContent=fmtToday();try{locDraw();}catch(e){console.warn(e);}
     const sq=squadSelect($("atSquad"));
     const L=curList();document.body.classList.toggle("listmode",!!L);
@@ -7061,6 +7065,24 @@ const top=el("div","top");
   const chkLeft=x=>{const m=Math.max(0,Math.ceil(((x.until||0)-Date.now())/60000));return m>=60?Math.floor(m/60)+" ש׳"+(m%60?" "+m%60+" ד׳":""):m+" ד׳";};
   const shortName=n=>{const t=String(n||"").trim().split(/\s+/);return t.length>2?t[0]+" "+t[t.length-1]:t.join(" ");};
   let chkT=0;
+  function chkCard(x,re){const ids=(x.ids||[]).filter(id=>soldierById(id)),done=x.done||{};const n=ids.filter(id=>done[id]).length,all=ids.length&&n===ids.length;
+      const c=el("div","chkcard"+(all?" alldone":""));
+      if(all){const ok=el("div","chkok");ok.append(el("span","chkv","✓"),el("b",null,"כולם "+chkPast(x.title)),el("span","mini",n+" מתוך "+ids.length+" · נסגר בעוד "+chkLeft(x)));c.append(ok);
+        const cl=el("button","linkbtn","סגירה");cl.type="button";cl.onclick=()=>patch("events/"+x.id,{until:Date.now()});c.append(cl);return c;}
+      const hd=el("div","chkhd");hd.append(el("b",null,x.title),el("span","chkcnt",n+"/"+ids.length));c.append(hd);
+      const bar=el("div","chkbar"),f=el("i");f.style.width=(ids.length?n/ids.length*100:0).toFixed(1)+"%";bar.append(f);c.append(bar);
+      c.append(el("div","mini","מסמנים מי ש"+chkPast(x.title)+" · נשאר "+chkLeft(x)+(x.addedByName?' · פתח: '+x.addedByName:"")));
+      const g=el("div","chkgrid");
+      ids.map(id=>soldierById(id)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{
+        const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,shortName(so.name)));
+        b.onclick=async()=>{b.classList.toggle("on");b.firstChild.textContent=b.classList.contains("on")?"✓":"";
+          const o={lastBy:uid};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))re();};
+        g.append(b);});
+      c.append(g);
+      const ft=el("div","chkft");
+      const all1=el("button","linkbtn","כולם ✓");all1.type="button";all1.onclick=()=>{const o={lastBy:uid};ids.forEach(id=>{if(!done[id])o["done."+id]=Date.now();});if(Object.keys(o).length>1)patch("events/"+x.id,o);};
+      const end=el("button","linkbtn danger","ביטול");end.type="button";end.onclick=()=>patch("events/"+x.id,{until:Date.now()});
+      ft.append(all1,end);c.append(ft);return c;}
   function renderChk(){
     let box=$("chkBox");const G=$("homeTiles");if(!G)return;
     if(!box){box=el("div","chkbox");box.id="chkBox";G.before(box);}
@@ -7069,24 +7091,7 @@ const top=el("div","top");
     // clean up old ones I opened (an hour after they ended)
     visRO(events).filter(x=>x.kind==="chk"&&x.addedBy===uid&&(x.until||0)<Date.now()-36e5).forEach(x=>remove("events/"+x.id));
     clearTimeout(chkT);if(L.length)chkT=setTimeout(()=>{try{renderChk();}catch(_){}},30000);
-    L.forEach(x=>{const ids=(x.ids||[]).filter(id=>soldierById(id)),done=x.done||{};const n=ids.filter(id=>done[id]).length,all=ids.length&&n===ids.length;
-      const c=el("div","chkcard"+(all?" alldone":""));
-      if(all){const ok=el("div","chkok");ok.append(el("span","chkv","✓"),el("b",null,"כולם "+chkPast(x.title)),el("span","mini",n+" מתוך "+ids.length+" · נסגר בעוד "+chkLeft(x)));c.append(ok);
-        const cl=el("button","linkbtn","סגירה");cl.type="button";cl.onclick=()=>patch("events/"+x.id,{until:Date.now()});c.append(cl);box.append(c);return;}
-      const hd=el("div","chkhd");hd.append(el("b",null,x.title),el("span","chkcnt",n+"/"+ids.length));c.append(hd);
-      const bar=el("div","chkbar"),f=el("i");f.style.width=(ids.length?n/ids.length*100:0).toFixed(1)+"%";bar.append(f);c.append(bar);
-      c.append(el("div","mini","מסמנים מי ש"+chkPast(x.title)+" · נשאר "+chkLeft(x)+(x.addedByName?' · פתח: '+x.addedByName:"")));
-      const g=el("div","chkgrid");
-      ids.map(id=>soldierById(id)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{
-        const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,shortName(so.name)));
-        b.onclick=async()=>{b.classList.toggle("on");b.firstChild.textContent=b.classList.contains("on")?"✓":"";
-          const o={lastBy:uid};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))renderChk();};
-        g.append(b);});
-      c.append(g);
-      const ft=el("div","chkft");
-      const all1=el("button","linkbtn","כולם ✓");all1.type="button";all1.onclick=()=>{const o={lastBy:uid};ids.forEach(id=>{if(!done[id])o["done."+id]=Date.now();});if(Object.keys(o).length>1)patch("events/"+x.id,o);};
-      const end=el("button","linkbtn danger","ביטול");end.type="button";end.onclick=()=>patch("events/"+x.id,{until:Date.now()});
-      ft.append(all1,end);c.append(ft);box.append(c);});
+    L.forEach(x=>box.append(chkCard(x,renderChk)));
     // the way in: a small "+ סימון מהיר" on the soldiers card
     {const t=document.querySelector('#homeTiles > .tile[href="#attend"]');if(t){let b=t.querySelector(".chkadd");
       if(!canWrite()||L.length){if(b)b.remove();}
@@ -7106,7 +7111,7 @@ const top=el("div","top");
     if(!P.length){toast("אין אף אחד ברשימה");return false;}
     const unit=writeUnit();if(!unit){toast("בחרו קודם מסגרת מוצגת במסך הראשי");return false;}
     const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(mins||20)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
-    if(ok){try{renderChk();}catch(_){}toast("נפתח: "+title);}return ok;}
+    if(ok){try{renderChk();renderAttend();}catch(_){}toast("נפתח: "+title);}return ok;}
   {const QF=["עלייה לאוטובוס","ירידה מהאוטובוס","ספירה"],b=$("qfBtn");
     let fan=null,tm=null,sel=-1,bd=null,px=0,py=0,mv=false;
     const close=()=>{clearTimeout(tm);tm=null;if(fan){fan.remove();fan=null;}if(bd){bd.remove();bd=null;}};
@@ -7145,7 +7150,7 @@ const top=el("div","top");
       const unit=writeUnit();if(!unit){er.hidden=false;er.textContent="בחרו קודם מסגרת מוצגת במסך הראשי.";return;}
       go.disabled=true;
       const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(+du.value)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
-      go.disabled=false;if(ok){closeSheet();renderChk();}};
+      go.disabled=false;if(ok){closeSheet();renderChk();try{renderAttend();}catch(_){}}};
     const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
     b.append(er,go,cn);
   }
