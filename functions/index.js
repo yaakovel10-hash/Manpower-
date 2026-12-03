@@ -99,7 +99,10 @@ exports.pushSelfInfo = functions.firestore.document("selfInfo/{id}").onCreate(as
 exports.pushTest = functions.firestore.document("pushTests/{id}").onCreate(async snap => {
   const d = snap.data();
   let r = { n: 0, ok: 0, fail: 0, err: "" };
-  try { r = await send("test", "🔔 התראת בדיקה", "אם רואים את זה, ההתראות מהשרת עובדות בטלפון הזה", "", null, null, { onlyUid: d.to, force: true }); }
+  // the developer can write his own notification; without a title it's a test
+  const title = typeof d.title === "string" && d.title.trim() ? d.title.trim().slice(0, 80) : "🔔 התראת בדיקה";
+  const body = typeof d.title === "string" && d.title.trim() ? String(d.body || "").slice(0, 300) : "אם רואים את זה, ההתראות מהשרת עובדות בטלפון הזה";
+  try { r = await send("test", title, body, "", null, null, { onlyUid: d.to, force: true }); }
   catch (e) { r.err = String(e && (e.code || e.message) || e); }
   await snap.ref.update({ done: true, n: r.n, ok: r.ok, fail: r.fail, err: r.err || "" });
 });

@@ -7796,12 +7796,19 @@ const top=el("div","top");
     const live=c.on&&perm==="granted";
     if(live)PN_T.forEach(([k,n,,adm])=>{if(adm&&!isAdmin)return;shTog(b,n,"",c.t[k],v=>{c.t[k]=v;pnSave(c);});});
     if(live&&!pushOn)b.append(el("div","mini","אם האפליקציה סגורה לגמרי, ההתראות לא יגיעו. מה שהצטבר יופיע בפעמון בפתיחה הבאה."));
-    if(isAdmin&&!previewing()){const x=el("button","rsact","🔔 שליחת התראת בדיקה מהשרת");x.type="button";x.onclick=openPushTest;b.append(x);
+    if(isAdmin&&!previewing()){const x=el("button","rsact","🔔 שליחת התראה למי שבוחרים");x.type="button";x.onclick=openPushTest;b.append(x);
       b.append(el("div","mini","רק לך: בוחרים מפקד (או את עצמך), והשרת שולח לטלפון שלו התראה, גם כשהאפליקציה סגורה."));}
   }
   /* admin only: send a real server push to one commander's phones, to see that it arrives */
   async function openPushTest(){
-    const b=sheet("התראת בדיקה");const st=el("div","mini","טוען את הטלפונים הרשומים…");b.append(st);
+    const b=sheet("שליחת התראה");
+    // what the notification says (empty = a test notification)
+    const cm=el("div","pncompose");const ti=el("input");ti.type="text";ti.maxLength=60;ti.placeholder="כותרת, למשל: מסדר בעוד 10 דקות";
+    const bo=el("textarea");bo.rows=2;bo.maxLength=240;bo.placeholder="תוכן ההתראה (לא חובה)";
+    const L1=el("label","f","כותרת");L1.append(ti);const L2=el("label","f","תוכן");L2.append(bo);cm.append(L1,L2,el("div","mini","בלי כותרת נשלחת התראת בדיקה."));b.append(cm);
+    const st=el("div","mini","טוען את הטלפונים הרשומים…");b.append(st);
+    const pick=new Set();let sendBtn=null;const upd=()=>{if(sendBtn){sendBtn.disabled=!pick.size;sendBtn.textContent=pick.size?"שליחה ל-"+(pick.size===1?"אחד":pick.size):"בוחרים למי לשלוח";}};
+    const rowsById={};
     let snap;try{snap=await fs.collection("pushTokens").get();}catch(e){console.warn(e);st.textContent=e&&e.code==="permission-denied"?"אין הרשאה לקרוא את רשימת הטלפונים. צריך להוסיף כלל ב-Firestore Rules (ראו בהודעה מ-Claude).":"לא הצלחתי לטעון. בדקו חיבור ונסו שוב.";return;}
     const by={};snap.forEach(d=>{const x=d.data();if(!x.uid)return;(by[x.uid]=by[x.uid]||[]).push(x);});
     // everyone who has an account, not only the registered phones: the others get the reason
@@ -7812,7 +7819,9 @@ const top=el("div","top");
     const seen=id=>{const t=MB[id]&&MB[id].lastSeen;return t&&t.toMillis?t.toMillis():typeof t==="number"?t:t&&t.seconds?t.seconds*1000:0;};
     ids.sort((a,c)=>(a===uid?-1:c===uid?1:(!!by[c]-!!by[a])||(seen(c)-seen(a))));
     const nReg=ids.filter(id=>by[id]).length;
-    st.textContent=nReg+" מתוך "+ids.length+" רשומים להתראות. לחיצה על מי שרשום שולחת לו התראת בדיקה. אצל השאר כתוב למה הוא לא מקבל.";
+    st.textContent=nReg+" מתוך "+ids.length+" רשומים להתראות. מסמנים למי לשלוח ולוחצים שליחה. אצל מי שלא רשום כתוב למה הוא לא מקבל.";
+    {const r=el("div","pnallrow");const all=el("button","linkbtn","בחירת כל הרשומים");all.type="button";
+      all.onclick=()=>{const on=pick.size<ids.filter(id=>by[id]).length;ids.forEach(id=>{if(!by[id])return;on?pick.add(id):pick.delete(id);const x=rowsById[id];if(x)x.classList.toggle("on",on);});all.textContent=on?"ביטול הבחירה":"בחירת כל הרשומים";upd();};r.append(all);b.append(r);}
     const why=id=>{const m=MB[id]||{},sn=seen(id),ago1=sn?" · נראה "+ago(sn):"";
       if(!sn)return "לא נכנס לאפליקציה מאז שנרשם";
       if(!m.pnPerm)return "עוד לא פתח את הגרסה החדשה של האפליקציה"+ago1;
@@ -7831,15 +7840,25 @@ const top=el("div","top");
       if(!L.length){if(id!==uid){x.style.opacity=".8";x.style.cursor="default";}else{x.onclick=async()=>{x.disabled=true;sm.textContent="רושם את הטלפון…";
         if(await pushRegister()){openPushTest();}else{x.disabled=false;sm.textContent="✗ הרישום לא הצליח: "+(pushErr||"שגיאה לא ידועה")+". לחצו לנסות שוב.";}};
         sm.textContent+=" · לחצו כדי לרשום אותו עכשיו";}b.append(x);return;}
-      x.onclick=async()=>{x.disabled=true;sm.textContent="שולח…";
-        try{const ref=await fs.collection("pushTests").add({to:id,by:uid,at:Date.now()});
+      rowsById[id]=x;x.classList.add("pnpick");x.prepend(el("span","pnck",""));
+      x.onclick=()=>{pick.has(id)?pick.delete(id):pick.add(id);x.classList.toggle("on",pick.has(id));upd();};
+      x.__send=async()=>{sm.textContent="שולח…";const title=ti.value.trim(),body=bo.value.trim();
+        try{const ref=await fs.collection("pushTests").add(Object.assign({to:id,by:uid,at:Date.now()},title?{title,body}:{}));
           let un=null;const tm=setTimeout(()=>{if(un)un();sm.textContent="השרת לא ענה תוך 20 שניות. יכול להיות שהפונקציה pushTest עוד לא הועלתה.";x.disabled=false;},20000);
-          un=ref.onSnapshot(d=>{const r=d.data()||{};if(!r.done)return;clearTimeout(tm);un();x.disabled=false;
+          un=ref.onSnapshot(d=>{const r=d.data()||{};if(!r.done)return;clearTimeout(tm);un();
             sm.textContent=r.ok?"✓ נשלח ל-"+(r.ok===1?"טלפון אחד":r.ok+" טלפונים")+(r.fail?" · "+r.fail+" נכשלו (כנראה הסירו את האפליקציה)":"")+". אם לא קפצה התראה, בדקו שההתראות מותרות בהגדרות הטלפון."
               :r.n?"✗ השליחה נכשלה: "+(r.err||"שגיאה לא ידועה"):"✗ אין טלפון רשום";},e=>{console.warn(e);});
-        }catch(e){console.warn(e);x.disabled=false;sm.textContent=e&&e.code==="permission-denied"?"השליחה נחסמה. צריך להוסיף את הכלל של pushTests ב-Firestore Rules.":"השליחה לא הצליחה. נסו שוב.";}};
+        }catch(e){console.warn(e);sm.textContent=e&&e.code==="permission-denied"?"השליחה נחסמה. צריך להוסיף את הכלל של pushTests ב-Firestore Rules.":"השליחה לא הצליחה. נסו שוב.";}};
       b.append(x);});
+    sendBtn=el("button","primary sticky-send");sendBtn.type="button";
+    sendBtn.onclick=async()=>{if(!pick.size)return;if(ti.value.trim()&&!confirmTwice(sendBtn))return;
+      const L=[...pick];pick.clear();Object.values(rowsById).forEach(x=>x.classList.remove("on"));upd();
+      for(const id of L){const x=rowsById[id];if(x&&x.__send)await x.__send();}
+      toast("נשלח ל-"+L.length);};
+    b.append(sendBtn);upd();
   }
+  // a message to people needs a second tap, so nothing goes out by mistake
+  function confirmTwice(btn){if(btn.dataset.armed){delete btn.dataset.armed;return true;}btn.dataset.armed="1";const t=btn.textContent;btn.textContent="לשלוח? לחצו שוב";setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=t;}},3500);return false;}
 
 
   /* ---------- הישגים נדרשים: what every soldier must reach by a date, and who already does ---------- */
