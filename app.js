@@ -6049,7 +6049,7 @@ const top=el("div","top");
     const S=vis(soldiers).filter(s=>!isCmdSoldier(s));
     {// soldiers: today's attendance started but not finished, soldiers with no squad
       const m=getMarks(rollKey("att"));
-      if(m.size){const un=S.filter(s=>!awayInfo(s.id)&&!m.has(s.id)).length;if(un)add("attend","warn",(un===1?"חייל אחד "+hereWord()+" עוד לא סומן":un+" חיילים "+hereWord()+" עוד לא סומנו")+" היום","הנוכחות התחילה ולא הושלמה",goHash("attend"));}
+      if(m.size){const un=S.filter(s=>!awayInfo(s.id)&&!m.has(s.id)).length;if(false&&un)add("attend","warn",(un===1?"חייל אחד "+hereWord()+" עוד לא סומן":un+" חיילים "+hereWord()+" עוד לא סומנו")+" היום","הנוכחות התחילה ולא הושלמה",goHash("attend"));}
       dupPairs().forEach(([a,b])=>add("attend","warn","שני חיילים בשם "+cleanName(a.name),(a.num&&b.num?"מספר אישי "+a.num+" / "+b.num:"רק שם אחד בלי שם משפחה")+" · אותו אדם?",()=>openDup(a,b)));
       // soldiers without a squad: not worth an alert (asked to drop it)
     }
