@@ -5824,7 +5824,7 @@ const top=el("div","top");
   const mkCfg=()=>{const u=mkUnit();return u?visRO(events).find(x=>x.kind==="mkcfg"&&x.id==="mkcfg-"+u.id):null;};
   // each commander rates by his own categories (saved on his account, so on every phone); otherwise the unit's, otherwise the default
   // one set of categories for the whole platoon: whoever changes it, every commander rates the trainees by it
-  const mkCats=()=>{const c=mkCfg();if(c&&Array.isArray(c.cats)&&c.cats.length)return c.cats;const P=prefSrc();if(P&&Array.isArray(P.mkCats)&&P.mkCats.length)return P.mkCats;return MK_CATS;};
+  const mkCats=()=>{const c=mkCfg();if(c&&Array.isArray(c.cats)&&c.cats.length)return c.cats;const P=prefSrc();if(P&&Array.isArray(P.mkCats)&&P.mkCats.length)return P.mkCats;return [];};
   // the summary covers every category someone rated, whoever's list it came from
   const mkAllCats=R=>{const o=[...mkCats()];R.forEach(r=>r.E.forEach(x=>Object.keys(x.scores||{}).forEach(c=>{if(!o.includes(c))o.push(c);})));return o;};
   const mkTrainees=()=>{const c=mkCfg();return c?(c.ids||[]).map(id=>soldierById(id)).filter(Boolean):[];};
@@ -5868,6 +5868,8 @@ const top=el("div","top");
     const sc=Object.assign({},cur.scores||{}),nt=Object.assign({},cur.notes||{});
     const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
     {const ed=el("button","linkbtn","⚙︎ קטגוריות לדירוג");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
+    if(!mkCats().length&&!Object.keys(sc).length){const ad=el("button","primary","+ הוספת קטגוריות לדירוג");ad.type="button";ad.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};
+      b.append(el("div","mini","עוד לא נקבעו קטגוריות לדירוג במחלקה."),ad);}
     [...new Set([...mkCats(),...Object.keys(sc)])].forEach(c=>{const w=el("div","mkcat"),h=el("div","mkch");h.append(el("b",null,c));const st=el("div","mkstars");
       const draw=()=>[...st.children].forEach((x,i)=>{x.classList.toggle("on",i<(sc[c]||0));x.textContent=i<(sc[c]||0)?"★":"☆";});
       for(let i=1;i<=5;i++){const x=el("button",null,"☆");x.type="button";x.setAttribute("aria-label",i+" כוכבים ב"+c);x.onclick=()=>{sc[c]=sc[c]===i?0:i;draw();try{haptic(true);}catch(_){}};st.append(x);}
@@ -5906,13 +5908,12 @@ const top=el("div","top");
       const x=el("button","xdel","✕");x.type="button";x.setAttribute("aria-label","הסרת "+c);x.onclick=()=>{L.splice(i,1);draw();};r.append(inp,x);box.append(r);});};
     draw();
     const add=el("button","ghost","+ קטגוריה");add.type="button";add.onclick=()=>{if(L.length>=15)return toast("עד 15 קטגוריות");L.push("");draw();const i=box.querySelectorAll("input");i[i.length-1].focus();};
-    const def=el("button","linkbtn","חזרה לקטגוריות ברירת המחדל");def.type="button";def.onclick=()=>{L=[...MK_CATS];draw();};
     const sv=el("button","primary","שמירה");sv.type="button";
     sv.onclick=async()=>{const C=[...new Set(L.map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean))];if(!C.length)return toast("צריך לפחות קטגוריה אחת");
       sv.disabled=true;try{const u=mkUnit(),c=mkCfg();if(!u)throw new Error("no unit");
         const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c&&c.ids)||[],cats:C,by:uid,at:Date.now()});if(!ok){sv.disabled=false;return;}closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
       catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
-    b.append(add,def,sv);}
+    if(!L.length)box.append(el("div","mini","עוד אין קטגוריות. לוחצים \"+ קטגוריה\" ומוסיפים את מה שרוצים לדרג."));b.append(add,sv);}
   $("d1Btn").onclick=d1Open;
   $("mkPick").onclick=mkPickOpen;
   $("mkCatsBtn").onclick=()=>mkCatsOpen();
