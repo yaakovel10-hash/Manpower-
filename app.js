@@ -5840,7 +5840,13 @@ const top=el("div","top");
   function mkRank(T,per,k){return T.map(so=>{const E=mkScores(so.id,per,k),a=mkAvg(E);return {s:so,E,avg:a.avg,n:a.n};}).sort((a,b)=>b.avg-a.avg||b.n-a.n);}
   const starTxt=v=>"★".repeat(Math.round(v))+"☆".repeat(5-Math.round(v));
   const mkWhen=()=>{const k=mkDay||todayKey();if(mkPer==="day")return k===todayKey()?"היום · "+fmtG(k):fmtG(k);const ws=weekStart(k),we=key(new Date(parseKey(ws).getTime()+6*864e5));return "שבוע "+shortD(ws)+"–"+shortD(we)+(ws===weekStart(todayKey())?" (השבוע)":"");};
+  // categories someone already set for himself become the platoon's shared ones (once, when none are shared yet)
+  let mkMig=false;
+  function mkMigrate(){if(mkMig||previewing())return;const u=mkUnit(),c=mkCfg();if(!u||!me||!Array.isArray(me.mkCats)||!me.mkCats.length)return;
+    if(c&&Array.isArray(c.cats)&&c.cats.length){mkMig=true;return;}
+    mkMig=true;write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c&&c.ids)||[],cats:me.mkCats.slice(),by:uid,at:Date.now()}).catch(()=>{mkMig=false;});}
   function renderMk(){
+    try{mkMigrate();}catch(_){}
     const k=mkDay||todayKey(),T=mkTrainees(),R=mkRank(T,mkPer,k);
     document.querySelectorAll("#mkPer button").forEach(b=>b.classList.toggle("on",b.dataset.p===mkPer));
     $("mkWhen").textContent=mkWhen();$("mkNext").disabled=mkKey(mkPer,k)>=mkKey(mkPer,todayKey());
