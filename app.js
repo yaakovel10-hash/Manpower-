@@ -7150,7 +7150,7 @@ const top=el("div","top");
       const unit=writeUnit();if(!unit){er.hidden=false;er.textContent="בחרו קודם מסגרת מוצגת במסך הראשי.";return;}
       go.disabled=true;
       const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(+du.value)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
-      go.disabled=false;if(ok){closeSheet();renderChk();try{renderAttend();}catch(_){}}};
+      go.disabled=false;if(ok){closeSheet();renderChk();location.hash="attend";setTimeout(()=>{try{renderAttend();}catch(_){}},80);}};
     const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
     b.append(er,go,cn);
   }
