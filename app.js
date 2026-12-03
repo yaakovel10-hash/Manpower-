@@ -25,7 +25,24 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const previewing=()=>realAdmin&&asUser;
   // while previewing as a regular commander, personal layout settings start from the defaults and are not saved
   const PV={};
-  const prefSrc=()=>previewing()?PV:me;
+  /* Layout prefs (card order and visibility, bottom tabs, home pins, חניכה categories) come in layers:
+     your own choice → defaults of your unit (nearest unit up the chain that set one) → the app default.
+     The developer, while showing another unit, edits that unit's defaults instead of his own. */
+  const PREF_K=["tileOrder","tileManual","tiles","hide","navTabs","homePins","mkCats"];
+  const defUnit=()=>{if(!realAdmin||asUser)return null;const cv=typeof curView==="function"?curView():null;if(!cv||cv==="*"||(me&&cv===me.unitId))return null;return unitById(cv)||null;};
+  function unitDefs(u){const o={};if(!u)return o;
+    units.filter(x=>x.defs&&x.depth<=u.depth&&sameUpTo(x.path,u.path,x.depth)).sort((a,b)=>a.depth-b.depth).forEach(x=>Object.assign(o,x.defs));return o;}
+  const prefSrc=()=>{if(previewing())return PV;const du=defUnit();if(du)return unitDefs(du);
+    if(!me)return me;const D=unitDefs(myUnit());if(!Object.keys(D).length)return me;
+    const o=Object.assign({},me);PREF_K.forEach(k=>{if(o[k]==null&&D[k]!=null)o[k]=D[k];});return o;};
+  // save prefs where they belong (yours, or the shown unit's defaults when the developer edits them)
+  function prefWrite(o){const du=defUnit();
+    if(du){const up={};Object.keys(o).forEach(k=>{up["defs."+k]=o[k];});du.defs=du.defs||{};Object.keys(o).forEach(k=>{const p=k.split(".");if(p.length>1){du.defs[p[0]]=Object.assign({},du.defs[p[0]],{[p[1]]:o[k]});}else du.defs[k]=o[k];});
+      if(!defToast){defToast=1;toast("נשמר כברירת מחדל של "+unitLabel(du));setTimeout(()=>{defToast=0;},4000);}
+      return qc(fs.doc("units/"+du.id).update(up));}
+    if(!me)return Promise.resolve();Object.keys(o).forEach(k=>{const p=k.split(".");if(p.length>1)me[p[0]]=Object.assign({},me[p[0]],{[p[1]]:o[k]});else me[k]=o[k];});
+    return qc(fs.doc("members/"+uid).update(o));}
+  let defToast=0;
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   const pvMe=m=>asUser&&m&&pvUnitId()?Object.assign({},m,{unitId:pvUnitId(),realUnitId:m.unitId}):m;
@@ -471,7 +488,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
 
   /* ---------- home ---------- */
   $("viewUnit").onchange=()=>{viewSel=$("viewUnit").value;try{localStorage.setItem("viewUnit",viewSel);}catch(_){}
-    closeCard&&closeCard();lastSigReset();renderAll();};
+    closeCard&&closeCard();lastSigReset();renderAll();try{applyTileOrder();tabsUpdate();tdSig="";renderTileData();}catch(_){}
+    {const du=defUnit();if(du)toast("מעכשיו שינויי סידור יישמרו כברירת מחדל של "+unitLabel(du));}};
   function openViewPick(){const vs=$("viewUnit"),cur=curView(),b=sheet("מסגרת מוצגת");
     const pickU=id=>{vs.value=id;closeSheet();vs.onchange();};
     const top=el("div","vptop");
@@ -564,7 +582,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const enter=()=>{nav.classList.add("editing");haptic(true);};
     const exit=()=>{if(!nav.classList.contains("editing"))return;nav.classList.remove("editing");
       const ord=[...nav.querySelectorAll(":scope > .tile")].map(tileKey);
-      if(previewing()){PV.tileOrder=ord;PV.tileManual=true;}else if(me){me.tileOrder=ord;me.tileManual=true;qc(fs.doc("members/"+uid).update({tileOrder:ord,tileManual:true})).catch(e=>toast(errMsg(e)));}};
+      if(previewing()){PV.tileOrder=ord;PV.tileManual=true;}else prefWrite({tileOrder:ord,tileManual:true}).catch(e=>toast(errMsg(e)));};
     nav.addEventListener("contextmenu",e=>e.preventDefault());
     nav.addEventListener("click",e=>{if(nav.classList.contains("editing")||nav.dataset.justLp){e.preventDefault();e.stopPropagation();}},true);
     // drag: a floating copy follows the finger; the real tile stays in the grid as a placeholder
@@ -2748,7 +2766,7 @@ const top=el("div","top");
   HIDEABLE.forEach(([k,,t,c])=>{$(c).onchange=()=>{if(!me)return;const show=$(c).checked;
     const P=prefSrc(),hid=(P.hide||[]).filter(x=>x!==k);
     P.hide=hid;P.tiles=Object.assign({},P.tiles,{[k]:show});$(t).hidden=!show;if(previewing())return;
-    qc(fs.doc("members/"+uid).update({hide:hid,["tiles."+k]:show})).catch(e=>toast(errMsg(e)));};});
+    prefWrite({hide:hid,["tiles."+k]:show}).catch(e=>toast(errMsg(e)));};});
   $("setBtn").onclick=()=>{const p=$("setPanel");p.hidden=!p.hidden;$("setBtn").setAttribute("aria-expanded",String(!p.hidden));};
   function haptic(on){
     if(!hapOn())return;
@@ -5790,7 +5808,7 @@ const top=el("div","top");
   const mkUnit=()=>unitById(viewUnitId());
   const mkCfg=()=>{const u=mkUnit();return u?visRO(events).find(x=>x.kind==="mkcfg"&&x.id==="mkcfg-"+u.id):null;};
   // each commander rates by his own categories (saved on his account, so on every phone); otherwise the unit's, otherwise the default
-  const mkCats=()=>{if(me&&Array.isArray(me.mkCats)&&me.mkCats.length)return me.mkCats;const c=mkCfg();return c&&Array.isArray(c.cats)&&c.cats.length?c.cats:MK_CATS;};
+  const mkCats=()=>{const P=prefSrc();if(P&&Array.isArray(P.mkCats)&&P.mkCats.length)return P.mkCats;const c=mkCfg();return c&&Array.isArray(c.cats)&&c.cats.length?c.cats:MK_CATS;};
   // the summary covers every category someone rated, whoever's list it came from
   const mkAllCats=R=>{const o=[...mkCats()];R.forEach(r=>r.E.forEach(x=>Object.keys(x.scores||{}).forEach(c=>{if(!o.includes(c))o.push(c);})));return o;};
   const mkTrainees=()=>{const c=mkCfg();return c?(c.ids||[]).map(id=>soldierById(id)).filter(Boolean):[];};
@@ -5875,7 +5893,7 @@ const top=el("div","top");
     const def=el("button","linkbtn","חזרה לקטגוריות ברירת המחדל");def.type="button";def.onclick=()=>{L=[...MK_CATS];draw();};
     const sv=el("button","primary","שמירה");sv.type="button";
     sv.onclick=async()=>{const C=[...new Set(L.map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean))];if(!C.length)return toast("צריך לפחות קטגוריה אחת");
-      sv.disabled=true;try{await qc(fs.doc("members/"+uid).update({mkCats:C}));me.mkCats=C;closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
+      sv.disabled=true;try{await prefWrite({mkCats:C});closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
       catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
     b.append(add,def,sv);}
   $("d1Btn").onclick=d1Open;
@@ -6396,7 +6414,7 @@ const top=el("div","top");
         B.append(el("div","rssub","כרטיסיות שמופיעות"));
         HIDEABLE.forEach(([k,n,,c])=>shTog(B,n,"",tileShown(k),v=>{$(c).checked=v;$(c).onchange();alertsRefresh();g.sub(hsum());}));
         shTog(B,"סידור אוטומטי לפי חשיבות","מה שדורש טיפול עולה למעלה. גרירה של כרטיסייה מכבה את זה ושומרת את הסדר שלך",!tileManual(),v=>{
-          if(previewing())PV.tileManual=!v;else if(me){me.tileManual=!v;qc(fs.doc("members/"+uid).update({tileManual:!v})).catch(e=>toast(errMsg(e)));}
+          if(previewing())PV.tileManual=!v;else prefWrite({tileManual:!v}).catch(e=>toast(errMsg(e)));
           if(v){applyTileOrder();}tdSig="";renderTileData();});
         B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על כרטיסייה וגרירה למקום החדש."));}
       navSettings(b);
@@ -7440,9 +7458,9 @@ const top=el("div","top");
   // tabs pinned to the home screen even when they have nothing to show right now
   function homePins(){const P=prefSrc();if(P&&Array.isArray(P.homePins))return P.homePins;try{return JSON.parse(localStorage.getItem("homePins")||"[]")||[];}catch(_){return [];}}
   function homePinSave(v){try{localStorage.setItem("homePins",JSON.stringify(v));}catch(_){}
-    if(previewing()){PV.homePins=v;}else if(me){me.homePins=v;try{qc(fs.doc("members/"+uid).update({homePins:v})).catch(e=>console.warn(e));}catch(_){}}tdSig="";try{renderTileData();}catch(_){}}
+    if(previewing()){PV.homePins=v;}else{try{prefWrite({homePins:v}).catch(e=>console.warn(e));}catch(_){}}tdSig="";try{renderTileData();}catch(_){}}
   function navSave(v){try{localStorage.setItem("navTabs",JSON.stringify(v));}catch(_){}
-    if(previewing()){PV.navTabs=v;}else if(me){me.navTabs=v;try{qc(fs.doc("members/"+uid).update({navTabs:v})).catch(e=>console.warn(e));}catch(_){}}tabsUpdate();}
+    if(previewing()){PV.navTabs=v;}else{try{prefWrite({navTabs:v}).catch(e=>console.warn(e));}catch(_){}}tabsUpdate();}
   function navSettings(b){
     const sum=()=>{const n=navList().length;return n?n+" מתוך "+NAV_MAX:"רק מסך ראשי";};
     const g=shGroup(b,"🧭 סרגל ניווט תחתון",sum());
