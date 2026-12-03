@@ -7101,6 +7101,27 @@ const top=el("div","top");
   // "עלייה לאוטובוס" → "עלו לאוטובוס" for the done line; otherwise "סומנו"
   const chkPast=t=>{t=String(t||"");const M=[[/^עלייה ל/,"עלו ל"],[/^חזרה /,"חזרו "],[/^קבלת /,"קיבלו "],[/^הגעה ל?/,"הגיעו "],[/^ספירת /,"נספרו ב"]];for(const [r,v] of M)if(r.test(t))return t.replace(r,v);return "סומנו";};
   const canWrite=()=>!!(me&&(memberOk()||isAdmin||isMaster))&&!asUser;
+  // quick roll call in one gesture: hold the button, slide to an option, let go (a plain tap opens the full form)
+  async function chkCreate(title,mins){const S=vis(soldiers),P=S.filter(x=>!awayInfo(x.id));
+    if(!P.length){toast("אין אף אחד ברשימה");return false;}
+    const unit=writeUnit();if(!unit){toast("בחרו קודם מסגרת מוצגת במסך הראשי");return false;}
+    const ok=await write("events/"+newId(),{kind:"chk",title,ids:P.map(x=>x.id),done:{},until:Date.now()+(mins||20)*60000,unit,addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()});
+    if(ok){try{renderChk();}catch(_){}toast("נפתח: "+title);}return ok;}
+  {const QF=["עלייה לאוטובוס","ירידה מהאוטובוס","ספירה"],b=$("qfBtn");
+    let fan=null,tm=null,sel=-1;
+    const close=()=>{clearTimeout(tm);tm=null;if(fan){fan.remove();fan=null;}};
+    const pick=(x,y)=>{if(!fan)return;sel=-1;fan.querySelectorAll(".qo").forEach(o=>{const r=o.getBoundingClientRect();const on=x>=r.left-14&&x<=r.right+14&&y>=r.top-5&&y<=r.bottom+5;o.classList.toggle("on",on);if(on)sel=+o.dataset.i;});};
+    const open=()=>{tm=null;try{haptic(true);}catch(_){}fan=el("div","qfan");
+      // the first option sits closest to the finger
+      QF.map((t,i)=>{const o=el("div","qo",t);o.dataset.i=i;return o;}).reverse().forEach(o=>fan.append(o));
+      fan.append(el("div","qh","גוררים לאפשרות ועוזבים"));document.body.append(fan);
+      const r=b.getBoundingClientRect(),w=Math.max(200,fan.offsetWidth);fan.style.width=w+"px";
+      fan.style.left=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2))+"px";fan.style.top=Math.max(8,r.top-fan.offsetHeight-10)+"px";};
+    if(b){b.addEventListener("pointerdown",e=>{sel=-1;try{b.setPointerCapture(e.pointerId);}catch(_){}tm=setTimeout(open,230);});
+      b.addEventListener("pointermove",e=>{if(fan)pick(e.clientX,e.clientY);});
+      b.addEventListener("pointerup",e=>{const was=!!fan;if(fan)pick(e.clientX,e.clientY);const i=sel;close();
+        if(!was){openChkNew();return;}if(i>=0)chkCreate(QF[i],20);});
+      b.addEventListener("pointercancel",close);b.addEventListener("contextmenu",e=>e.preventDefault());}}
   function openChkNew(){
     const b=sheet("סימון נוכחות מהיר");
     b.append(el("div","mini","מופיעה במסך הבית אצל כל המפקדים, וכל אחד יכול לסמן. כשכולם מסומנים היא נהיית ירוקה."));

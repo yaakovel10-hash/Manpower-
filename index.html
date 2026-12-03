@@ -1975,6 +1975,12 @@ ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:a
 body.demo #v-login button,body.demo #v-login a,body.demo #v-setup form,body.demo #v-setup .back{pointer-events:none}
 body.demo .tabbar{display:none}
 #mailForm,#iosNote{display:none!important}
+#qfBtn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.qfan{position:fixed;z-index:9000;display:flex;flex-direction:column;gap:8px;pointer-events:none;animation:qfin .16s ease-out}
+@keyframes qfin{from{opacity:0;transform:translateY(8px) scale(.94)}}
+.qfan .qo{padding:13px 18px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .1s,background .1s,border-color .1s;white-space:nowrap;text-align:center}
+.qfan .qo.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);transform:scale(1.07)}
+.qfan .qh{font-size:12px;color:var(--muted);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2896,6 +2902,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
       <button class="ghost sm" type="button" id="d1Btn">📋 דו"ח 1</button>
       <button class="ghost sm" type="button" id="lstNew">📝 יצירת רשימה</button>
       <button class="ghost sm" type="button" id="lstOld">🕘 היסטוריית רשימות</button>
+      <button class="ghost sm" type="button" id="qfBtn">⚡ סימון מהיר</button>
     </div>
     <form class="add" id="lstForm" hidden>
       <label class="f">כותרת לרשימה<input type="text" id="lstTitle" maxlength="60" placeholder="למשל: יוצאים לסיור, צריכים חיסון, מחר משמרת בוקר" required></label>
@@ -3230,6 +3237,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=8fabca6dcf"></script>
+<script src="app.js?v=04e2ef6ec4"></script>
 </body>
 </html>
