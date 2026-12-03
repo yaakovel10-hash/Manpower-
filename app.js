@@ -7111,14 +7111,16 @@ const top=el("div","top");
     let fan=null,tm=null,sel=-1,bd=null,px=0,py=0;
     const close=()=>{clearTimeout(tm);tm=null;if(fan){fan.remove();fan=null;}if(bd){bd.remove();bd=null;}};
     const pick=(x,y)=>{if(!fan)return;sel=-1;fan.querySelectorAll(".qo").forEach(o=>{const r=o.getBoundingClientRect();const on=x>=r.left-14&&x<=r.right+14&&y>=r.top-5&&y<=r.bottom+5;o.classList.toggle("on",on);if(on)sel=+o.dataset.i;});};
-    const open=()=>{tm=null;try{haptic(true);}catch(_){}fan=el("div","qfan");
-      // the first option sits closest to the finger
-      QF.map((t,i)=>{const o=el("div","qo",t);o.dataset.i=i;return o;}).reverse().forEach(o=>fan.append(o));
-      fan.append(el("div","qh","גוררים לאפשרות ועוזבים"));document.body.append(fan);
-      // the whole screen blurs; the options open right above the finger, not above the button
-      bd=el("div","qfbd");document.body.insertBefore(bd,fan);
-      const w=Math.max(210,fan.offsetWidth);fan.style.width=w+"px";
-      fan.style.left=Math.min(innerWidth-w-12,Math.max(12,px-w/2))+"px";fan.style.top=Math.max(8,py-fan.offsetHeight-28)+"px";};
+    const open=()=>{tm=null;try{haptic(true);}catch(_){}
+      // the screen blurs and the options open around the finger itself: a dot where it touched, the options on a short arc right around it
+      bd=el("div","qfbd");document.body.append(bd);fan=el("div","qfan");document.body.append(fan);
+      const dot=el("div","qdot");dot.style.left=px+"px";dot.style.top=py+"px";fan.append(dot);
+      // a short column right beside the finger, its middle at the finger's height (to the side that has room)
+      const toLeft=px>innerWidth/2,O=QF.map((t,i)=>{const o=el("div","qo",t);o.dataset.i=i;fan.append(o);return o;});
+      const w=Math.max(...O.map(o=>o.offsetWidth)),h=O[0].offsetHeight,g=8,H=O.length*h+(O.length-1)*g;
+      let x=toLeft?px-30-w:px+30;x=Math.min(innerWidth-w-8,Math.max(8,x));
+      let y=Math.min(innerHeight-H-8,Math.max(8,py-H/2));
+      O.forEach((o,i)=>{o.style.width=w+"px";o.style.left=x+"px";o.style.top=(y+i*(h+g))+"px";});};
     if(b){b.addEventListener("pointerdown",e=>{sel=-1;px=e.clientX;py=e.clientY;try{b.setPointerCapture(e.pointerId);}catch(_){}tm=setTimeout(open,230);});
       b.addEventListener("pointermove",e=>{if(fan)pick(e.clientX,e.clientY);});
       b.addEventListener("pointerup",e=>{const was=!!fan;if(fan)pick(e.clientX,e.clientY);const i=sel;close();
