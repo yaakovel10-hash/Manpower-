@@ -7185,7 +7185,7 @@ const top=el("div","top");
       const inB=S.length-out,m=getMarks(rollKey("att")),ck=S.filter(s=>!awayInfo(s.id)&&m.has(s.id)).length;
       const hw=hereWord();
       return {n:inB,of:S.length,lab:hw,segs:[[inB,"ok",hw]].concat([...by.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n],i)=>[n,AWAY_C[i%AWAY_C.length],g])),
-        note:m.size?"✓ "+ck+" סומנו בנוכחות":"הנוכחות היום עוד לא נבדקה"};}
+        note:m.size?ck+" סומנו בנוכחות":"הנוכחות היום עוד לא נבדקה"};}
     if(k==="verify"){const W=vis(weapons);if(!W.length)return {empty:'אין אמל"ח עדיין',lab:"פריטים"};
       const f=W.filter(w=>openFaults(w).length).length,un=W.filter(w=>!openFaults(w).length&&!w.owner&&!w.ownerMember).length;
       const T=new Map();W.forEach(w=>{const y=wType(w.type)||"אחר";T.set(y,(T.get(y)||0)+1);});
