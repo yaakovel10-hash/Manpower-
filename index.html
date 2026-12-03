@@ -1974,6 +1974,7 @@ ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:a
 .demobtns{display:flex;gap:8px;justify-content:flex-end}
 body.demo #v-login button,body.demo #v-login a,body.demo #v-setup form,body.demo #v-setup .back{pointer-events:none}
 body.demo .tabbar{display:none}
+#mailForm,#iosNote{display:none!important}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2151,7 +2152,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
       <button class="primary" type="button" id="googleBtn">התחברות עם Google</button>
       <p class="err" id="lErr" hidden></p>
     </div>
-    <form class="panel" id="mailForm">
+    <form class="panel" id="mailForm" hidden>
       <strong>או עם מייל וסיסמה</strong>
       <label class="f">מייל<input type="email" id="mlEmail" class="ltr" autocomplete="username" inputmode="email" required placeholder="לדוגמה: name@gmail.com"></label>
       <label class="f">סיסמה<input type="password" id="mlPass" class="ltr" autocomplete="current-password" minlength="6" required placeholder="לפחות 6 תווים"></label>
