@@ -5116,7 +5116,7 @@ const top=el("div","top");
     if(!d.crews.length)box.append(el("div","empty","אין טנקים. לוחצים \"הוספת טנק\"."));
   }
   // a destructive tap needs a second tap within 3 seconds
-  function confirmTap(b,txt){if(b.dataset.armed){delete b.dataset.armed;return true;}b.dataset.armed="1";const o=b.textContent;b.textContent=txt;setTimeout(()=>{delete b.dataset.armed;b.textContent=o;},3000);return false;}
+  function confirmTap(b,txt){if(b.dataset.armed){delete b.dataset.armed;return true;}b.dataset.armed="1";const o=[...b.childNodes];b.textContent=txt;setTimeout(()=>{delete b.dataset.armed;b.replaceChildren(...o);},3000);return false;}
   // typing a tank role as someone's פק"ל seats him (armor only): his old seat is freed, the first free seat of that role is taken
   function crewFromPakal(sid,v){if(!obArmor())return;const seat=CREW_SEATS.find(([,n])=>n===v),d=obData(),cur=crewWhere(d,sid);
     if(cur&&(!seat||cur.k!==seat[0]))delete cur.c.s[cur.k];
@@ -5146,7 +5146,7 @@ const top=el("div","top");
     const t=d.crews.map(c=>"*"+(c.name||"טנק")+"*\n"+CREW_SEATS.map(([k,n])=>n+": "+(c.s[k]&&byId.get(c.s[k])?cleanName(byId.get(c.s[k]).name):"—")).join("\n")).join("\n\n");
     sendWA("*צוותי טנקים* · "+(viewName()||"")+"\n\n"+t);};
   // what is still locked here stays open for the developer, to try it out
-  function obDevUnlock(){if(!realAdmin)return;document.querySelectorAll("#obTabs button.locked, #obColMode button.locked").forEach(b=>{b.classList.remove("locked");b.removeAttribute("aria-disabled");b.textContent=b.textContent.replace(/^🔒\s*/,"");b.title="נעול לשאר המשתמשים";});}
+  function obDevUnlock(){if(!realAdmin)return;document.querySelectorAll("#obTabs button.locked, #obColMode button.locked").forEach(b=>{b.classList.remove("locked");b.removeAttribute("aria-disabled");b.querySelectorAll("svg.ei").forEach(x=>x.remove());b.textContent=b.textContent.replace(/^🔒\s*/,"").trim();b.title="נעול לשאר המשתמשים";});}
   function renderOrbat(){obDevUnlock();
     {const P=vis(soldiers);if(obArmor()){const d=obData(),n=d.crews.reduce((a,c)=>a+CREW_SEATS.filter(([k])=>c.s[k]&&P.some(s=>s.id===c.s[k])).length,0);$("cntOb").textContent=d.crews.length?n+"/"+d.crews.length*4+" בצוותים":"—";}
      else{const n=P.filter(s=>s.iron).length;$("cntOb").textContent=P.length?n+"/"+P.length+" ממוספרים":"—";}}
@@ -5984,7 +5984,7 @@ const top=el("div","top");
   setInterval(()=>{if(ready&&!$("v-home").hidden)renderWidgets();},60000);
 
   /* ---------- one language for every rubric: the bell (what needs you) and the gear (its settings), always in the same corner ---------- */
-  const BELL_SVG=$("vfBell").querySelector("svg").outerHTML,GEAR_SVG=$("setBtn").querySelector("svg").outerHTML;
+  const BELL_SVG=$("vfBell").querySelector("svg:not(.ei)").outerHTML,GEAR_SVG=$("setBtn").querySelector("svg:not(.ei)").outerHTML;
   const RUB={
     attend:{n:"חיילים",go:"attend",scr:["v-attend","v-soldiers"]},
     verify:{n:'אמל"ח',go:"verify",scr:["v-verify","v-weapons","v-zr","v-mine"]},
@@ -7381,7 +7381,7 @@ const top=el("div","top");
   function navPicker(host,mode,onChange){
     const g=el("div","moregrid"),h=location.hash.replace("#",""),set=mode==="set";
     const T=navTiles(),nameOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);return t?(t.querySelector(".t")||{}).textContent||k:k;},
-      svgOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k),sv=t&&t.querySelector("svg");return sv?sv.outerHTML:"";};
+      svgOf=k=>{const t=T.find(x=>x.getAttribute("href")==="#"+k),sv=t&&t.querySelector("svg:not(.ei)");return sv?sv.outerHTML:"";};
     let sel=null;
     const zw=el("div","navzone"),zone=el("div","nzrow"),lab=el("div","nzlab");
     zw.append(lab,zone);if(set)host.append(zw);
@@ -7457,7 +7457,7 @@ const top=el("div","top");
       if(act)a.setAttribute("aria-current","page");return a;};
     inner.append(tab("#",HOME_SVG,"ראשי","",!h));
     let anyAct=!h||mo;if(mo)inner.firstChild.classList.remove("on");
-    L.forEach((k,i)=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg"),lab=(t.querySelector(".t")||{}).textContent||"";
+    L.forEach((k,i)=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg:not(.ei)"),lab=(t.querySelector(".t")||{}).textContent||"";
       const act=!!h&&(h===k||h.startsWith(k+"-")||(k==="attend"&&/^(soldier-|soldiers)/.test(h))||(k==="verify"&&/^(weapons|zreport|alerts)/.test(h)));
       if(act)anyAct=true;const a=tab("#"+k,sv?sv.outerHTML:"",lab,TILE_RUB[k],act&&!mo);a.dataset.i=String(i);inner.append(a);});
     if(mo)for(let i=L.length;i<NAV_MAX;i++){const a=el("a","tslot");a.dataset.i=String(i);a.append(el("span","tplus","+"),el("span","tl","ריק"));inner.append(a);}
@@ -7876,7 +7876,7 @@ const top=el("div","top");
     b.append(sendBtn);upd();
   }
   // a message to people needs a second tap, so nothing goes out by mistake
-  function confirmTwice(btn){if(btn.dataset.armed){delete btn.dataset.armed;return true;}btn.dataset.armed="1";const t=btn.textContent;btn.textContent="לשלוח? לחצו שוב";setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=t;}},3500);return false;}
+  function confirmTwice(btn){if(btn.dataset.armed){delete btn.dataset.armed;return true;}btn.dataset.armed="1";const t=[...btn.childNodes];btn.textContent="לשלוח? לחצו שוב";setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.replaceChildren(...t);}},3500);return false;}
 
 
   /* ---------- הישגים נדרשים: what every soldier must reach by a date, and who already does ---------- */

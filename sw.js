@@ -1,6 +1,6 @@
 // מעקב כוח אדם – שמירת האפליקציה בטלפון כדי שתיפתח מיד, גם בלי אינטרנט.
 // הנתונים עצמם (חיילים, אמל"ח וכו') נשמרים על ידי Firebase, לא כאן.
-const CACHE = "manpower-v9";
+const CACHE = "manpower-v10";
 const SHELL = [
   "./",
   "./index.html",
@@ -23,7 +23,7 @@ const CACHEABLE = [
 
 // the app's code lives in app.js?v=<version>; saving it here at install lets the phone keep it ready-compiled
 async function cacheAppJs(html, c) {
-  for (const name of ["app", "config"]) {
+  for (const name of ["app", "config", "icons"]) {
     const m = new RegExp(name + "\\.js\\?v=[0-9a-z]+").exec(html || "");
     if (!m) continue;
     const url = "./" + m[0];
@@ -75,7 +75,8 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { data: { body: e.data.text() } }; } catch (__) {} }
   const m = d.data || {}, n = d.notification || {};
-  const title = m.title || n.title || "מעקב כוח אדם", body = m.body || n.body || "";
+  const noEmoji = s => String(s || "").replace(/(?:\p{Extended_Pictographic}|[✓✔✗✘✕])\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, "").replace(/\s{2,}/g, " ").trim();
+  const title = noEmoji(m.title || n.title) || "מעקב כוח אדם", body = noEmoji(m.body || n.body);
   e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push"), renotify: true,
     icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", data: { hash: m.hash || "" } }));
 });

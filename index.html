@@ -12,6 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>מעקב כוח אדם</title>
+<script src="icons.js?v=1e4e907c5a"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
@@ -1965,7 +1966,7 @@ ul.list>li,ul.roll li.rollrow,section ul.list:not(.roll)>li{content-visibility:a
 .pnck{grid-row:1/3;width:24px;height:24px;border-radius:7px;border:2px solid var(--line-2,var(--line));display:grid;place-items:center}
 .rsact.pnpick.on{border-color:var(--accent)!important}
 .rsact.pnpick.on .pnck{background:var(--accent);border-color:var(--accent)}
-.rsact.pnpick.on .pnck::after{content:"✓";color:var(--accent-fg);font-weight:900;font-size:14px}
+.rsact.pnpick.on .pnck::after{content:"";width:11px;height:6px;border:solid var(--accent-fg);border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
 .sticky-send{position:sticky;bottom:0;margin-top:12px;z-index:2}
 .demobar{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9980;display:grid;gap:6px;padding:12px 14px;border-radius:18px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 16px 40px -10px rgba(0,0,0,.6);max-width:520px;margin:0 auto}
 .demobar b{font-size:14px;color:var(--accent)}.demobar span{font-size:14.5px;font-weight:600}
@@ -3227,6 +3228,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=702af67cc3"></script>
+<script src="app.js?v=e4874f9965"></script>
 </body>
 </html>
