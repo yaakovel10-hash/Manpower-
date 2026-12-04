@@ -131,6 +131,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function weaponKind(t){
     t=wType(t).toLowerCase().replace(/[׳`]/g,"'").replace(/[״]/g,'"');
     if(/רחפן|רחפנ|drone|מאביק|mavic|dji|מטריס|matrice|אוטל|autel|כטב"?ם|evo/.test(t))return "drone";
+    // spare parts that carry a gun's name but aren't a gun (קנס"פ נגב = spare barrel)
+    if(/קנס"?פ|קנה ספייר|קנה רזרב|spare ?barrel|מכלול|נצרה/.test(t))return "part";
     // gun accessories: tripod / bipod
     if(/משל[ו]?ש|חצוב|דו.?רגל|bipod|tripod|רגליות/.test(t))return "acc";
     // pointers / illuminators that sit on a gun (not sights)
