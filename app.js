@@ -94,9 +94,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // what can sit on a gun: sights, and also pointers / illuminators (שפ"ק, ציין, ירור, לייזר, פנס…)
   const isOptic=w=>isSight(w)||["pointer","acc","part"].includes(weaponKind(w.type))||/צרצר/.test(wType(w.type)); // צרצר rides on the gun too
   // a spare barrel belongs to the gun it's named after (קנס"פ נגב → the נגב, קנה ספייר מאג → the מאג)
-  const partGun=o=>{const t=wType(o.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|mag/.test(t)?"mag":/m-?4|m-?16|תבור|tavor/.test(t)?"rifle":"";};
-  const gunFam=g=>{const t=wType(g.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|\bmag\b|fn ?mag/.test(t)?"mag":weaponKind(g.type)==="rifle"?"rifle":"";};
-  function partTarget(o,L){const f=partGun(o);if(!f)return null;const G=L.filter(g=>isGun(g)&&gunFam(g)===f);return G.length===1?G[0]:null;}
+  // a spare barrel is always a machine gun's (נגב / מאג / מכ"ח), never a rifle's; the name may say which
+  const partGun=o=>{const t=wType(o.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|mag/.test(t)?"mag":/מכ"?ח/.test(t)?"mkh":"";};
+  const gunFam=g=>{const t=wType(g.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|\bmag\b|fn ?mag/.test(t)?"mag":/מכ"?ח/.test(t)?"mkh":weaponKind(g.type)==="mg"?"mg":"";};
+  function partTarget(o,L){const f=partGun(o);const G=L.filter(g=>isGun(g)&&weaponKind(g.type)==="mg"&&(!f||gunFam(g)===f));return G.length===1?G[0]:null;}
   const isGun=w=>["rifle","mg","gl"].includes(weaponKind(w.type));
   const gunNeedsSight=w=>isGun(w)&&!w.noSight&&!/m-?16/i.test(wType(w.type));
   const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isSight(o));
@@ -148,7 +149,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(/משקפ|binoc|מטל"?ר|לטל|rangefind|מד.?טווח/.test(t))return "bino";
     // day sights: red dots, reflex, magnified, fire control
     if(/כוונת|מפרו|mepro|mor|טריג(?!ר)|trij|trijicon|acog|אקוג|eotech|איו?טק|aimpoint|אי?ימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m\d?|קומפ|רפלקס|reflex|red ?dot|רד ?דוט|דוט|זאבון|פגיון|מאיר|mars|מרס|רפאלי|scope|סמאש|smash|nimrod|נמרוד|holo|הולו/.test(t))return "scope";
-    if(/נגב|negev|מאג(?!ז)|\bmag\b|fn ?mag|מקלע|m249|מינימי|minimi|מא"ג|0\.?5|\.50|בראונינג|browning|קל"?ש/.test(t))return "mg";
+    if(/נגב|negev|מכ"?ח(?!ו)|מאג(?!ז)|\bmag\b|fn ?mag|מקלע|m249|מינימי|minimi|מא"ג|0\.?5|\.50|בראונינג|browning|קל"?ש/.test(t))return "mg";
     if(/אקדח|glock|גלוק|jericho|יריחו|pistol|ברטה|beretta|sig|סיג|p226/.test(t))return "pistol";
     if(/רימון|grenade|רס"?ס/.test(t))return "grenade";
     // under-barrel grenade launcher (מטולון / M203): its own sight, usually a זאבון
@@ -6335,15 +6336,15 @@ const top=el("div","top");
           b.append(el("div","mini","לוחצים על חייל ומשייכים כוונת לנשק בכרטיס שלו. אם לנשק אין כוונת, מסמנים שם \"לנשק הזה אין כוונת\"."));const ul=el("div","mopts");
           L.forEach(({so,G})=>{const x=el("button","mopt",so.name+" · "+G.map(g=>wType(g.type)).join(", "));x.type="button";x.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};ul.append(x);});b.append(ul);});
         else L.forEach(({so,G})=>add("verify","warn",so.name+": "+G.map(g=>wType(g.type)).join(", ")+" בלי כוונת","לא נרשמה כוונת והצ' שלה. אם לנשק אין כוונת, מסמנים זאת בכרטיס החייל.",toS(so.id)));}
-      // a נגב / מאג comes with its spare barrel, and a spare barrel without its gun makes no sense
-      {const FN={negev:"נגב",mag:"מאג"},P=[];
-        vis(soldiers).forEach(so=>{const L=weapons.filter(w=>w.owner===so.id),miss=[];
-          ["negev","mag"].forEach(f=>{const g=L.some(w=>isGun(w)&&gunFam(w)===f),p=L.some(w=>weaponKind(w.type)==="part"&&partGun(w)===f);
-            if(g&&!p)miss.push(FN[f]+' בלי קנס"פ');if(p&&!g)miss.push('קנס"פ '+FN[f]+" בלי "+FN[f]);});
+      // a machine gun (נגב / מאג / מכ"ח) comes with its spare barrel, and a spare barrel without a machine gun makes no sense
+      {const P=[];
+        vis(soldiers).forEach(so=>{const L=weapons.filter(w=>w.owner===so.id),G=L.filter(w=>isGun(w)&&weaponKind(w.type)==="mg"),B=L.filter(w=>weaponKind(w.type)==="part"),miss=[];
+          G.forEach(g=>{const f=gunFam(g);if(!B.some(b=>!partGun(b)||partGun(b)===f))miss.push(wType(g.type)+' בלי קנס"פ');});
+          B.forEach(b=>{const f=partGun(b);if(!G.some(g=>!f||gunFam(g)===f))miss.push(wType(b.type)+" בלי "+(f?{negev:"נגב",mag:"מאג",mkh:'מכ"ח'}[f]:"מקלע"));});
           if(miss.length)P.push({so,miss});});
-        if(P.length>3)add("verify","warn",P.length+' חיילים עם נגב/מאג וקנס"פ לא תואמים',"מי שחתום על נגב או מאג צריך להיות חתום גם על הקנה הספייר שלו, ולהפך",()=>{const b=sheet('נגב / מאג וקנס"פ');const ul=el("div","mopts");
+        if(P.length>3)add("verify","warn",P.length+' חיילים עם מקלע וקנס"פ לא תואמים',"מי שחתום על נגב / מאג צריך להיות חתום גם על הקנה הספייר שלו, ולהפך",()=>{const b=sheet('מקלע וקנס"פ');const ul=el("div","mopts");
           P.forEach(({so,miss})=>{const x=el("button","mopt",so.name+" · "+miss.join(", "));x.type="button";x.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};ul.append(x);});b.append(ul);});
-        else P.forEach(({so,miss})=>add("verify","warn",so.name+": "+miss.join(", "),"מי שחתום על נגב או מאג צריך להיות חתום גם על הקנה הספייר שלו, ולהפך",toS(so.id)));}
+        else P.forEach(({so,miss})=>add("verify","warn",so.name+": "+miss.join(", "),"מי שחתום על נגב / מאג צריך להיות חתום גם על הקנה הספייר שלו, ולהפך",toS(so.id)));}
     }
     {// requests and medical: waiting for a decision, coming back today
       const R=vis(requests);
