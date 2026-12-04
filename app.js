@@ -144,7 +144,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     // pointers / illuminators that sit on a gun (not sights)
     if(/(^|[\s-])פק($|[\s\d-])|^פק\d|אי?ו.?פק|io.?peq|eopeq|ogl|או.?ג.?ל|ציינ?|שפ"?ק|ירור|לייזר|laser|פנס|peq|dbal|atpial|ldi|אינפרא|ir ?pointer/.test(t))return "pointer";
     // night & thermal
-    if(/שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל/.test(t))return "mono";
+    if(/מכבית|מכב"?ית|שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל/.test(t))return "mono";
     if(/משקפ|binoc|מטל"?ר|לטל|rangefind|מד.?טווח/.test(t))return "bino";
     // day sights: red dots, reflex, magnified, fire control
     if(/כוונת|מפרו|mepro|mor|טריג(?!ר)|trij|trijicon|acog|אקוג|eotech|איו?טק|aimpoint|אי?ימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m\d?|קומפ|רפלקס|reflex|red ?dot|רד ?דוט|דוט|זאבון|פגיון|מאיר|mars|מרס|רפאלי|scope|סמאש|smash|nimrod|נמרוד|holo|הולו/.test(t))return "scope";
@@ -152,9 +152,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(/אקדח|glock|גלוק|jericho|יריחו|pistol|ברטה|beretta|sig|סיג|p226/.test(t))return "pistol";
     if(/רימון|grenade|רס"?ס/.test(t))return "grenade";
     // under-barrel grenade launcher (מטולון / M203): its own sight, usually a זאבון
-    if(/מטולון|m-?203|\b203\b|מטול רימונים|grenade launcher|m-?320|רומ"ח/.test(t))return "gl";
+    if(/^מטול$|מטולון|m-?203|\b203\b|מטול רימונים|grenade launcher|m-?320|רומ"ח/.test(t))return "gl";
     if(/מטול|לאו|law|m72|rpg|מטאדור|matador|טיל|ספייק|spike|גיל|מרגמה|mortar|רוני|מטמו/.test(t))return "launcher";
-    if(/קשר|מכשיר|radio|710|מ\.?ק(\s|$)|מ"ק|רדיו|פרס|מבן|prc|מוטורולה|motorola|שו"?ב/.test(t))return "radio";
+    if(/צרצר|אולר|קשר|מכשיר|radio|710|מ\.?ק(\s|$)|מ"ק|רדיו|פרס|מבן|prc|מוטורולה|motorola|שו"?ב/.test(t))return "radio";
     if(/וסט|אפוד|קרמי|שכפ"?ץ|שכפץ|פלט|plate/.test(t))return "vest";
     if(/קסדה|helmet|קסדת/.test(t))return "helmet";
     if(/m-?4|m-?16|car-?15|ar-?15|תבור|tavor|\btar\b|tar-?21|מיקרו|x-?95|רובה|קרבין|carbine|ארד|arad|גליל|galil|צלף|m24|m110|sr-?25|ברט|barrett|רמינגטון|remington|נשק/.test(t))return "rifle";
@@ -1394,7 +1394,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         if(nameCells.length){
           const name=nameCells.map(c=>c.t).join(" ");
           if(/^סה.?כ/.test(name)||/הערות/.test(name)){done=true;return;}
-          rows.push({y:l.y,name,data:data.map(c=>({y:l.y,c}))});
+          // the personal number sits in its own column next to the name (often under a header row of its own)
+          const pidC=l.cells.find(c=>c.c>bound&&/^\d{7}$/.test(String(c.t).trim()));
+          rows.push({y:l.y,name,pid:pidC?String(pidC.t).trim():"",data:data.map(c=>({y:l.y,c}))});
         }else{
           if(l.cells.some(c=>/הערות/.test(c.t))){done=true;return;}
           orphans.push({y:l.y,data});
@@ -1408,7 +1410,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         const by=new Map();
         r.data.forEach(d=>{let bi=0,bd=Infinity;cols.forEach((c,ci)=>{const dd=Math.abs(c.c-d.c.c);if(dd<bd){bd=dd;bi=ci;}});
           if(!by.has(bi))by.set(bi,[]);by.get(bi).push(d);});
-        const own=matchOwner(r.name)||("new:"+nameToks(r.name).join(" "));
+        const byPid=r.pid&&vis(soldiers).find(s=>String(s.num||"")===r.pid);
+        const own=(byPid&&byPid.id)||matchOwner(r.name)||("new:"+nameToks(r.name).join(" "));
         by.forEach((arr,ci)=>{
           const col=cols[ci];if(skipCol(col))return;
           const text=arr.sort((a,b)=>b.y-a.y).map(d=>d.c.t).join(" ");
@@ -1417,7 +1420,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
             const m=part.match(NUM_RE);if(!m)return;
             const num=m[1].replace(/\s+/g," ").trim();
             const heb=clean(part.replace(m[1]," "));
-            out.push({type:wType(HEB.test(heb)?heb+" "+col.t:col.t),num,owner:own,src:r.name+" · "+col.t+(HEB.test(heb)?" · "+clean(part):""),on:true});
+            out.push({type:wType(HEB.test(heb)?heb+" "+col.t:col.t),num,owner:own,pid:r.pid||"",nm:String(r.name||"").replace(/\s*[–-]\s*/g," ").replace(/\s+/g," ").trim(),src:r.name+" · "+col.t+(HEB.test(heb)?" · "+clean(part):""),on:true});
           });
         });
       });
@@ -1461,7 +1464,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     list.forEach(it0=>{
       const it=Object.assign({},it0);
       if(it.owner.startsWith("new:")){const nmv=it.owner.slice(4);
-        if(!newSold[nmv]){const sid=newId();newSold[nmv]=sid;nSold++;ops.push(b=>b.set(fs.doc("soldiers/"+sid),{name:nmv,num:"",phone:"",photo:"",unit,addedBy:uid,importId,at:Date.now()}));}
+        if(!newSold[nmv]){const sid=newId();newSold[nmv]=sid;nSold++;const pid=it.pid||"",nmShow=it.nm||nmv;ops.push(b=>b.set(fs.doc("soldiers/"+sid),{name:nmShow,num:pid,phone:"",photo:"",unit,addedBy:uid,importId,at:Date.now()}));}
         it.owner=newSold[nmv];}
       const type=wType(it.type);
       const own=it.owner==="me"?{owner:"",ownerMember:uid,ownerName:(me&&me.name)||""}:it.owner?{owner:it.owner,ownerMember:"",ownerName:""}:{owner:"",ownerMember:"",ownerName:""};
@@ -1769,7 +1772,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* ---------- import from an Apple Notes shared link (or text copied from the note) ---------- */
   // text lines -> the same positioned "pages" the PDF reader produces (columns right-to-left, like a Hebrew table)
   function textToPages(txt){
-    const lines=String(txt||"").replace(/\r/g,"").split("\n").map(l=>l.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufffc]/g,"").trim()).filter(Boolean);
+    const lines=String(txt||"").replace(/\r/g,"").split("\n").map(l=>l.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufffc]/g,"").trim()).filter(Boolean);
     const items=[];
     lines.forEach((l,li)=>{
       let cells=l.includes("\t")?l.split("\t"):l.includes("|")?l.split("|"):l.split(/\s{2,}|\s[-–—]\s|,\s*/);
@@ -1809,7 +1812,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   }
   // WhatsApp/Notes style list: "1. name – 1234567" followed by lines "* צ' נשק: 617775"
   function parseListText(txt){
-    const lines=String(txt||"").replace(/\r/g,"").split("\n").map(l=>l.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufffc]/g,"").replace(/\\([.\-*#])/g,"$1").trim());
+    const lines=String(txt||"").replace(/\r/g,"").split("\n").map(l=>l.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufffc]/g,"").replace(/\\([.\-*#])/g,"$1").trim());
     const out=[];let cur=null;
     lines.forEach(l=>{
       if(!l)return;
