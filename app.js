@@ -142,7 +142,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     // gun accessories: tripod / bipod
     if(/משל[ו]?ש|חצוב|דו.?רגל|bipod|tripod|רגליות/.test(t))return "acc";
     // pointers / illuminators that sit on a gun (not sights)
-    if(/(^|[\s-])פק($|[\s\d-])|^פק\d|ציינ?|שפ"?ק|ירור|לייזר|laser|פנס|peq|dbal|atpial|ldi|אינפרא|ir ?pointer/.test(t))return "pointer";
+    if(/(^|[\s-])פק($|[\s\d-])|^פק\d|אי?ו.?פק|io.?peq|eopeq|ogl|או.?ג.?ל|ציינ?|שפ"?ק|ירור|לייזר|laser|פנס|peq|dbal|atpial|ldi|אינפרא|ir ?pointer/.test(t))return "pointer";
     // night & thermal
     if(/שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל/.test(t))return "mono";
     if(/משקפ|binoc|מטל"?ר|לטל|rangefind|מד.?טווח/.test(t))return "bino";
