@@ -79,6 +79,28 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     drone:'<rect x="24" y="27" width="16" height="10" rx="3"/><path d="M24 29L14 21M40 29l10-8M24 35l-10 8M40 35l10 8"/><ellipse cx="12" cy="19" rx="8" ry="2.5"/><ellipse cx="52" cy="19" rx="8" ry="2.5"/><ellipse cx="12" cy="45" rx="8" ry="2.5"/><ellipse cx="52" cy="45" rx="8" ry="2.5"/><circle cx="32" cy="40" r="2.5"/>',
     box:'<path d="M10 22l22-10 22 10v22L32 54 10 44z"/><path d="M10 22l22 10 22-10M32 32v22"/>'
   };
+  /* sights and the guns they sit on: a sight can be "mounted" on one of its holder's guns (w.mount = gun id).
+     They stay separate items (each can be credited alone), the link just says which goes with which.
+     A gun is expected to have a sight, unless the commander marked it "no sight" or it's an M16 (armor's M16 usually has none). */
+  const isOptic=w=>["scope","mono"].includes(weaponKind(w.type));
+  const isGun=w=>["rifle","mg"].includes(weaponKind(w.type));
+  const gunNeedsSight=w=>isGun(w)&&!w.noSight&&!/m-?16/i.test(wType(w.type));
+  const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isOptic(o));
+  function sightGaps(sid){return weapons.filter(g=>g.owner===sid&&gunNeedsSight(g)&&!gunSights(g).length);}
+  // a sight that just reached a soldier goes on his only gun without a sight, if there is exactly one
+  function autoMount(o){if(!o||!isOptic(o)||o.mount||!o.owner)return null;
+    const G=weapons.filter(g=>g.owner===o.owner&&isGun(g)&&!gunSights(g).length);return G.length===1?G[0].id:null;}
+  function mountPick(o){const G=weapons.filter(g=>g.owner===o.owner&&isGun(g));const b=sheet("על איזה נשק "+wType(o.type)+(o.num?" "+o.num:"")+"?");
+    b.append(el("div","mini","השיוך רק אומר שהן הולכות יחד. אפשר עדיין לזכות כל אחד מהם לבד."));
+    const ul=el("div","mopts");
+    G.forEach(g=>{const x=el("button","mopt"+(o.mount===g.id?" on":""),wType(g.type)+(g.num?" · "+g.num:""));x.type="button";x.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:g.id});};ul.append(x);});
+    const no=el("button","mopt"+(!o.mount?" on":""),"לא משויכת לנשק");no.type="button";no.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:""});};ul.append(no);
+    if(!G.length)b.append(el("div","mini","לחייל הזה אין נשק רשום."));b.append(ul);}
+  function sightFor(g){const O=weapons.filter(o=>o.owner===g.owner&&isOptic(o)&&o.mount!==g.id);const b=sheet("כוונת ל"+wType(g.type)+(g.num?" "+g.num:""));
+    const ul=el("div","mopts");
+    O.forEach(o=>{const on=o.mount&&weapons.find(x=>x.id===o.mount);const x=el("button","mopt",wType(o.type)+(o.num?" · "+o.num:"")+(on?" (עכשיו על "+wType(on.type)+")":""));x.type="button";x.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:g.id});};ul.append(x);});
+    if(O.length)b.append(el("div","mini","הכוונות שהחייל חתום עליהן:"),ul);else b.append(el("div","mini","החייל לא חתום על כוונת. מוסיפים אותה בכרטיס החייל (\"הוספת נשק לחייל\") עם הצ' שלה, והיא תשויך לנשק הזה."));
+    const ns=el("button","ghost",g.noSight?"בעצם יש לנשק הזה כוונת":"לנשק הזה אין כוונת");ns.type="button";ns.onclick=async()=>{closeSheet();await patch("weapons/"+g.id,{noSight:!g.noSight});};b.append(ns);}
   function weaponKind(t){
     t=wType(t).toLowerCase();
     if(/רחפן|רחפנ|drone|מאביק|mavic|dji|מטריס|matrice|אוטל|autel|כטב"?ם/.test(t))return "drone";
@@ -1952,12 +1974,21 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const W=vis(weapons),mine=W.filter(w=>w.owner===s.id);
     $("cntT").textContent=mine.length;
     const ul=$("listT");ul.textContent="";
-    mine.forEach(w=>{
-      const li=el("li","tap");li.onclick=()=>{location.hash="weapons";setTimeout(()=>openCard(w),80);};
+    // guns first, each with the sights mounted on it right under it; then everything else
+    const ord=[],seen=new Set();
+    mine.filter(isGun).forEach(g=>{ord.push(g);seen.add(g.id);mine.filter(o=>isOptic(o)&&o.mount===g.id).forEach(o=>{ord.push(o);seen.add(o.id);});});
+    mine.forEach(w=>{if(!seen.has(w.id))ord.push(w);});
+    ord.forEach(w=>{
+      const sub=isOptic(w)&&w.mount&&mine.some(g=>g.id===w.mount);
+      const li=el("li","tap"+(sub?" wsub":""));li.onclick=e=>{if(e.target.closest("button"))return;location.hash="weapons";setTimeout(()=>openCard(w),80);};
       const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
       const info=el("div","info");info.append(el("div","n1",wType(w.type)),numCell(w));
       const fl=faultLine(w);if(fl)info.append(fl);
-      li.append(ic,info,delBtn(()=>patch("weapons/"+w.id,{owner:"",prevOwnerName:ownerNameOf(w)||""},"tErr"),"זיכוי"));ul.append(li);
+      if(isOptic(w)){const g=sub&&mine.find(x=>x.id===w.mount);const m=el("button","wmount"+(g?"":" no"),g?(()=>{const t=wType(g.type);return (/^[\u0590-\u05FF]/.test(t)?"על ה":"על ")+"\u2068"+t+(g.num?" "+g.num:"")+"\u2069";})():"לא משויכת לנשק · שיוך");m.type="button";m.onclick=()=>mountPick(w);info.append(m);}
+      if(isGun(w)&&!gunSights(w).length){const need=gunNeedsSight(w);const m=el("button","wmount"+(need?" warn":" no"),need?"⚠ אין כוונת משויכת · שיוך":"בלי כוונת · שינוי");m.type="button";m.onclick=()=>sightFor(w);info.append(m);}
+      // crediting one of them alone breaks the link
+      li.append(ic,info,delBtn(async()=>{const ok=await patch("weapons/"+w.id,{owner:"",mount:"",prevOwnerName:ownerNameOf(w)||""},"tErr");
+        if(ok&&isGun(w))for(const o of weapons.filter(o=>o.mount===w.id))await patch("weapons/"+o.id,{mount:""});},"זיכוי"));ul.append(li);
     });
     $("emptyT").hidden=mine.length>0;
     const sel=$("assignSel"),prev=sel.value;sel.textContent="";
@@ -1981,7 +2012,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!num&&!$("twNoNum").checked)return showErr("tErr","כתבו מספר, או סמנו \"אין מספר צ'\".");
     if(num&&weapons.some(w=>String(w.num||"").trim()===String(num).trim()&&wType(w.type)===wType(type)))return showErr("tErr","הנשק הזה כבר רשום. אפשר להחתים אותו מהרשימה למעלה.");
     const btn=e.submitter;if(btn)btn.disabled=true;
-    const ok=await write("weapons/"+newId(),{type,num,qty:num?1:qtyOf("twNoNum"),owner:curSoldier,unit:s.unit,addedBy:uid,at:Date.now()},"tErr");
+    const nw={type,num,qty:num?1:qtyOf("twNoNum"),owner:curSoldier,unit:s.unit,addedBy:uid,at:Date.now()};{const m=autoMount(nw);if(m)nw.mount=m;}
+    const ok=await write("weapons/"+newId(),nw,"tErr");
     if(btn)btn.disabled=false;if(ok)resetTW();
   };
   let editingPhone=null;
@@ -2154,7 +2186,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("assignBtn").onclick=async()=>{
     const id=$("assignSel").value;if(!id)return showErr("tErr","בחרו נשק מהרשימה.");
     const s=soldierById(curSoldier);if(!s)return;
-    await patch("weapons/"+id,{owner:curSoldier,prevOwnerName:"",unit:s.unit},"tErr");
+    const w=weapons.find(x=>x.id===id),m=w?autoMount(Object.assign({},w,{owner:curSoldier,mount:""})):null;
+    await patch("weapons/"+id,{owner:curSoldier,prevOwnerName:"",unit:s.unit,mount:m||""},"tErr");
   };
 
   /* ---------- calendar ---------- */
@@ -6152,6 +6185,12 @@ const top=el("div","top");
       W.filter(w=>openFaults(w).length).forEach(w=>add("verify","bad","תקלה: "+wType(w.type)+(w.num?" "+w.num:""),openFaults(w).map(f=>f.desc||"").filter(Boolean).join(" · "),goA));
       const free=W.filter(w=>!w.ownerMember&&(!w.owner||!soldiers.some(x=>x.id===w.owner))).length;
       if(free)add("verify","warn",(free===1?'פריט אמל"ח אחד':free+' פריטי אמל"ח')+" בלי חותם","צריך לשייך אותם לחייל",goA);
+      // a gun with no sight recorded: which sight and its צ' are missing
+      {const L=vis(soldiers).map(so=>({so,G:sightGaps(so.id)})).filter(x=>x.G.length);
+        if(L.length>3)add("verify","warn",L.length+" חיילים עם נשק בלי כוונת","צריך לרשום איזו כוונת יש לכל אחד והצ' שלה",()=>{const b=sheet("נשק בלי כוונת");
+          b.append(el("div","mini","לוחצים על חייל ומשייכים כוונת לנשק בכרטיס שלו. אם לנשק אין כוונת, מסמנים שם \"לנשק הזה אין כוונת\"."));const ul=el("div","mopts");
+          L.forEach(({so,G})=>{const x=el("button","mopt",so.name+" · "+G.map(g=>wType(g.type)).join(", "));x.type="button";x.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};ul.append(x);});b.append(ul);});
+        else L.forEach(({so,G})=>add("verify","warn",so.name+": "+G.map(g=>wType(g.type)).join(", ")+" בלי כוונת","לא נרשמה כוונת והצ' שלה. אם לנשק אין כוונת, מסמנים זאת בכרטיס החייל.",toS(so.id)));}
     }
     {// requests and medical: waiting for a decision, coming back today
       const R=vis(requests);
