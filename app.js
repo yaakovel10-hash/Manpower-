@@ -4063,10 +4063,20 @@ const top=el("div","top");
   }
   // the same item (same type + same number) entered twice is one item: merge into one record
   const wDedupDone=new Set();
+  // two guns of one type on a soldier: keep one (the newest entered is suggested), credit the rest
+  function keepOneGun(so,L){const b=sheet("איזה נשק נשאר אצל "+cleanName(so.name)+"?");
+    b.append(el("div","mini","מה שלא נבחר מזוכה (נשאר באפליקציה בלי חותם). הנשק שהוזן אחרון מסומן."));
+    let keep=L.slice().sort((a,c)=>(c.at||0)-(a.at||0))[0];const ul=el("div","mopts");
+    const draw=()=>{ul.textContent="";L.forEach(g=>{const o=el("button","mopt"+(g===keep?" on":""),wType(g.type)+" · "+g.num+(g.at?" · הוזן "+fmtD(g.at):""));o.type="button";o.onclick=()=>{keep=g;draw();};ul.append(o);});};draw();b.append(ul);
+    const go=el("button","primary","להשאיר את הנבחר ולזכות את השאר");go.type="button";go.onclick=async()=>{go.disabled=true;
+      for(const g of L.filter(x=>x!==keep)){await patch("weapons/"+g.id,{owner:"",mount:"",prevOwnerName:so.name||""});for(const o of weapons.filter(o=>o.mount===g.id))await patch("weapons/"+o.id,{mount:""});}
+      closeSheet();toast("נשאר: "+wType(keep.type)+" "+keep.num);};
+    const op=el("button","ghost","לכרטיס החייל");op.type="button";op.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};
+    b.append(go,op);}
   function weaponDedupe(){
     if(!weapons.length||!uid)return;
     const G=new Map();
-    visRO(weapons).forEach(w=>{const n=String(w.num||"").trim();if(!n)return;const k=wType(w.type)+"|"+n;if(!G.has(k))G.set(k,[]);G.get(k).push(w);});
+    visRO(weapons).forEach(w=>{const n=String(w.num||"").trim();if(!n)return;const k=(weaponKind(w.type)==="rifle"?"rifle":normTy(w.type))+"|"+normNum(n);if(!G.has(k))G.set(k,[]);G.get(k).push(w);});
     G.forEach((L,k)=>{
       if(L.length<2)return;const sig=k+"|"+L.map(w=>w.id).sort().join(",");if(wDedupDone.has(sig))return;wDedupDone.add(sig);
       const byAge=L.slice().sort((a,b)=>(a.at||0)-(b.at||0)||String(a.id).localeCompare(String(b.id)));
@@ -6384,7 +6394,7 @@ const top=el("div","top");
           G.forEach(g=>{const k=weaponKind(g.type)==="rifle"?"rifle":normTy(g.type);if(!M.has(k))M.set(k,[]);M.get(k).push(g);});
           M.forEach(L=>{if(L.length>1)P.push({so,L});});});
         P.forEach(({so,L})=>add("verify","warn",so.name+": "+L.length+" "+(weaponKind(L[0].type)==="rifle"?"נשקים":wType(L[0].type))+" על שמו",
-          L.map(g=>wType(g.type)+" "+g.num).join(" · ")+". כנראה צריך לזכות אחד מהם",toS(so.id)));}
+          L.map(g=>wType(g.type)+" "+g.num).join(" · ")+". כנראה צריך לזכות אחד מהם",()=>keepOneGun(so,L)));}
       // a machine gun (נגב / מאג / מכ"ח) comes with its spare barrel, and a spare barrel without a machine gun makes no sense
       {const P=[];
         vis(soldiers).forEach(so=>{const L=weapons.filter(w=>w.owner===so.id),G=L.filter(w=>isGun(w)&&weaponKind(w.type)==="mg"),B=L.filter(w=>weaponKind(w.type)==="part"),miss=[];
