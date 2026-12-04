@@ -33,7 +33,7 @@
 }catch(e){}})();
 (function(){var F={mil:"family=Karantina:wght@300;400;700&family=Rubik:wght@300..900",clean:"family=Heebo:wght@100..900",plex:"family=IBM+Plex+Sans+Hebrew:wght@100;200;300;400;500;600;700"};
 var f="mil";try{var v=localStorage.getItem("mp-font");if(F[v])f=v;}catch(e){}
-document.documentElement.classList.add("f-"+f);window.__FONTS=F;try{if(localStorage.getItem("mp-glass")!=="0")document.documentElement.classList.add("glass");}catch(e){document.documentElement.classList.add("glass");}
+document.documentElement.classList.add("f-"+f);window.__FONTS=F;try{if(localStorage.getItem("mp-glass2")==="1")document.documentElement.classList.add("glass");}catch(e){}
 document.write('<link rel="stylesheet" id="fontcss" href="https://fonts.googleapis.com/css2?'+F[f]+'&display=swap">');})();
 </script>
 <style>
@@ -1119,7 +1119,7 @@ ul.trtrack li.trrow{display:block;padding:12px 14px}
 .fhint{display:block;font-size:12.5px;color:var(--muted);margin:-4px 2px 4px;line-height:1.4}
 
 /* =====================================================================
-   v2 — "לוח מבצעי": a calm, exact instrument for a commander's pocket.
+   v2, "לוח מבצעי": a calm, exact instrument for a commander's pocket.
    One family (IBM Plex Sans Hebrew), cool neutral ground, olive only for
    action and selection, signal colours only for status. Later rules here
    override the older layers above on purpose.
@@ -2143,6 +2143,14 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 @keyframes inUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes inRun{from{transform:translateX(160%)}to{transform:translateX(-160%)}}
 @media (prefers-reduced-motion:reduce){#intro *{animation:none!important;opacity:1!important}}
+
+/* plain look: flat, solid surfaces; no glows, washes or soft blobs (the glass look stays as an option in settings) */
+html:not(.glass) body::before{background:none!important}
+html:not(.glass) .tile::before,html:not(.glass) .tile::after{display:none!important}
+html:not(.glass) .wg,html:not(.glass) .sh,html:not(.glass) .fphero{background:var(--surface)!important;box-shadow:none!important}
+html:not(.glass) .tile,html:not(.glass) .wg,html:not(.glass) .sh,html:not(.glass) .fphero,html:not(.glass) .panel,html:not(.glass) .card{border-radius:14px!important}
+html:not(.glass) .tile{background:var(--surface)!important;box-shadow:none!important}
+html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!important}
 </style>
 </head>
 <body>
@@ -2173,7 +2181,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
       <a class="mini guidelink" href="guide.html" target="_blank">📖 פעם ראשונה? המדריך המלא</a>
     </div>
     <div class="panel">
-      <p class="mini iosnote" id="iosNote" hidden>באייפון, מאפליקציה שהוספתם למסך הבית, הכניסה עם Google לא תמיד עובדת. אם היא נתקעת — היכנסו עם מייל וסיסמה כאן למטה.</p>
+      <p class="mini iosnote" id="iosNote" hidden>באייפון, מאפליקציה שהוספתם למסך הבית, הכניסה עם Google לא תמיד עובדת. אם היא נתקעת, היכנסו עם מייל וסיסמה כאן למטה.</p>
       <button class="primary" type="button" id="googleBtn">התחברות עם Google</button>
       <p class="err" id="lErr" hidden></p>
     </div>
@@ -2196,7 +2204,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
     </div>
     <form class="panel" id="joinForm">
       <strong>יש לך קישור הצטרפות?</strong>
-      <span class="mini">אפשר להדביק אותו כאן — למשל אחרי הוספת האפליקציה למסך הבית באייפון, שם הקישור לא עובר לבד.</span>
+      <span class="mini">אפשר להדביק אותו כאן, למשל אחרי הוספת האפליקציה למסך הבית באייפון, שם הקישור לא עובר לבד.</span>
       <label class="f">קישור הצטרפות<input type="text" inputmode="url" id="joinIn" class="ltr" autocomplete="off" placeholder="https://…#join=…"></label>
       <p class="err" id="joinErr" hidden></p>
       <div class="row2"><button class="primary" type="submit">הצטרפות</button><button class="ghost" type="button" id="joinPaste">הדבקה</button></div>
@@ -2272,7 +2280,7 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
     <a class="board" id="board" href="#attend" hidden></a>
     <div class="todo" id="todo" hidden></div>
     <div class="hdash" id="homeDash" hidden></div>
-    <div class="hsec"><b>כרטיסיות</b><span>לחיצה ארוכה כדי לסדר</span></div>
+    <div class="hsec"><b>כרטיסיות</b></div>
     <nav class="tiles" id="homeTiles">
       <a class="tile t-green" href="#attend">
         <span class="badge" id="pendBadge" hidden></span>
@@ -2813,9 +2821,9 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
       <div class="f">מה קרה<div class="chips" id="puWhyChips"></div>
         <input type="text" id="puWhy" maxlength="200" placeholder="תיאור האירוע"></div>
       <label class="f">מתי קרה<input type="date" id="puDate"></label>
-      <div class="f">העונש — לפי החלטת המפקד<div class="chips" id="puTypes" role="radiogroup" aria-label="סוג העונש"></div></div>
+      <div class="f">העונש, לפי החלטת המפקד<div class="chips" id="puTypes" role="radiogroup" aria-label="סוג העונש"></div></div>
       <div class="f" id="puAmtWrap" hidden><span id="puAmtL">כמה</span>
-        <div class="daysel"><button class="nav" type="button" id="puMinus" aria-label="פחות">−</button><input type="number" id="puAmt" min="1" max="99" inputmode="numeric" aria-label="כמות" placeholder="לדוגמה: 2"><button class="nav" type="button" id="puPlus" aria-label="יותר">+</button></div><span class="fhint">כמה שעות, ימים או שבתות — לפי סוג העונש שבחרתם.</span>
+        <div class="daysel"><button class="nav" type="button" id="puMinus" aria-label="פחות">−</button><input type="number" id="puAmt" min="1" max="99" inputmode="numeric" aria-label="כמות" placeholder="לדוגמה: 2"><button class="nav" type="button" id="puPlus" aria-label="יותר">+</button></div><span class="fhint">כמה שעות, ימים או שבתות, לפי סוג העונש שבחרתם.</span>
       </div>
       <label class="f" id="puOtherWrap" hidden>מה העונש<input type="text" id="puOther" maxlength="80" placeholder="למשל: שמירה נוספת, תורנות מטבח"></label>
       <div class="f">מתי ירוצה (לא חובה)<div class="chips" id="puWhen"></div><input type="date" id="puOn"></div>
@@ -3256,6 +3264,6 @@ var vp=window.visualViewport;if(vp){var t=0;vp.addEventListener("resize",functio
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=d645913dfa"></script>
+<script src="app.js?v=7f3bc61912"></script>
 </body>
 </html>

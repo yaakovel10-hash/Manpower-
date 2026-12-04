@@ -237,9 +237,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const soldierById=id=>{const a=visRO(soldiers);if(sByIdC.a!==a){sByIdC={a,m:new Map(a.map(s=>[s.id,s]))};}return sByIdC.m.get(id);};
   // what went wrong, in plain words, and what to do about it
   const errMsg=e=>{const c=e&&e.code;
-    if(c==="permission-denied")return "אין לך הרשאה לפעולה הזו במסגרת הזו. אם צריך — בקשו מהמפקד או מהמנהל.";
+    if(c==="permission-denied")return "אין לך הרשאה לפעולה הזו במסגרת הזו. אם צריך, בקשו מהמפקד או מהמנהל.";
     if(c==="unavailable"||c==="deadline-exceeded")return "אין חיבור לשרת. בדקו שיש אינטרנט ונסו שוב.";
-    if(c==="not-found")return "הפריט כבר לא קיים — אולי מישהו אחר מחק אותו. חזרו למסך ונסו שוב.";
+    if(c==="not-found")return "הפריט כבר לא קיים, אולי מישהו אחר מחק אותו. חזרו למסך ונסו שוב.";
     if(c==="invalid-argument")return "חלק מהפרטים לא תקינים. בדקו את השדות ונסו שוב.";
     if(c==="resource-exhausted")return "יותר מדי פעולות בבת אחת. חכו רגע ונסו שוב.";
     return "השמירה לא הצליחה. בדקו שיש אינטרנט ונסו שוב.";};
@@ -424,7 +424,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const wa=el("a","ghost sm mkwa","וואטסאפ");wa.href="https://wa.me/?text="+encodeURIComponent("סיסמת המפתח לאפליקציית כוח האדם: "+pw);wa.target="_blank";wa.rel="noopener";
       row.append(v,cp,wa);box.append(el("span","mini","הסיסמה הנוכחית:"),row);
     }else{
-      box.append(el("span","mini","הסיסמה הנוכחית לא שמורה בטלפון הזה. כדי שתופיע כאן עם כפתור העתקה — הזינו אותה פעם אחת:"));
+      box.append(el("span","mini","הסיסמה הנוכחית לא שמורה בטלפון הזה. כדי שתופיע כאן עם כפתור העתקה, הזינו אותה פעם אחת:"));
       const row=el("div","mkrow");const i=el("input");i.type="text";i.className="ltr";i.autocomplete="off";i.placeholder="הסיסמה הנוכחית";
       const ok=el("button","ghost sm","שמירה בטלפון");ok.type="button";
       ok.onclick=async()=>{const t=i.value;if(!t)return;
@@ -1031,9 +1031,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const showPlan=(bk,label)=>{
       body.textContent="";const P=bkPlan(bk);
       const h=document.createElement("b");h.textContent=label;body.append(h);
-      if(!P.S.length&&!P.W.length&&!P.E.length&&!P.R.length&&!P.L.length){body.append(mini("כל מה שבגיבוי הזה כבר קיים — אין מה להחזיר."));}
+      if(!P.S.length&&!P.W.length&&!P.E.length&&!P.R.length&&!P.L.length){body.append(mini("כל מה שבגיבוי הזה כבר קיים, אין מה להחזיר."));}
       else{
-        body.append(mini("מה שמסומן יוחזר. רק דברים שכבר לא קיימים — שום דבר קיים לא יידרס."));
+        body.append(mini("מה שמסומן יוחזר. רק דברים שכבר לא קיימים, שום דבר קיים לא יידרס."));
         const groups=[["S","חיילים (כולל הפערים וההערות שלהם)",P.S],["W",'אמל"ח'+(P.L.length?" (ועוד "+P.L.length+" שיחזרו לבעלים שלהם)":""),P.W],["E",'היעדרויות, לו"ז, כושר ושאר האירועים',P.E],["R",'בקש"צים ורפואה',P.R]];
         const on={};
         groups.forEach(([k,t,arr])=>{if(!arr.length&&!(k==="W"&&P.L.length))return;on[k]=true;
@@ -1047,7 +1047,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
           go.disabled=true;go.textContent="מחזיר…";
           try{await bkApply(Q);body.textContent="";const d=document.createElement("b");d.textContent="✓ הוחזרו "+Q.S.length+" חיילים, "+Q.W.length+' אמל"ח, '+Q.E.length+" אירועים ו-"+Q.R.length+' בקש"צים';body.append(d);
             const cl=document.createElement("button");cl.type="button";cl.className="ghost";cl.textContent="סגירה";cl.onclick=()=>{o.hidden=true;};body.append(cl);return;}
-          catch(e){console.warn(e);go.disabled=false;go.textContent="השחזור נכשל — נסו שוב";}};
+          catch(e){console.warn(e);go.disabled=false;go.textContent="השחזור נכשל, נסו שוב";}};
         body.append(go);
       }
       const back=document.createElement("button");back.type="button";back.className="ghost";back.textContent="חזרה לרשימה";back.onclick=list;body.append(back);
@@ -1059,7 +1059,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       return l;
     };
     async function list(){
-      body.textContent="";body.append(mini("גיבויים שנשמרו בטלפון הזה. בוחרים גיבוי ורואים מה ממנו כבר לא קיים — רק זה יוחזר."));
+      body.textContent="";body.append(mini("גיבויים שנשמרו בטלפון הזה. בוחרים גיבוי ורואים מה ממנו כבר לא קיים, רק זה יוחזר."));
       const all=await bkList();
       if(!all.length)body.append(mini("עוד אין גיבויים בטלפון הזה. מעכשיו נשמר גיבוי אוטומטי כל שעה, ותמיד לפני מחיקה מרובה."));
       all.forEach(bk=>{
@@ -1423,7 +1423,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const pd=el("input");pd.type="text";pd.className="ltr";pd.value=r.pid;pd.id="impp"+i;pd.inputMode="numeric";pd.oninput=()=>{r.pid=pd.value.trim();};
       const ph=el("input");ph.type="tel";ph.className="ltr";ph.value=r.phone;ph.placeholder="טלפון";ph.id="imph"+i;ph.oninput=()=>{r.phone=ph.value.trim();};
       d.append(cb,nm,pd,ph);
-      if(r.dup)d.append(el("span","mini warnnote",r.det?"קיים — יתעדכנו הפרטים שלו":'החייל כבר קיים, יתעדכן רק האמל"ח שלו'));
+      if(r.dup)d.append(el("span","mini warnnote",r.det?"קיים, יתעדכנו הפרטים שלו":'החייל כבר קיים, יתעדכן רק האמל"ח שלו'));
       if(r.det){const x=r.det,bits=[];if(x.address)bits.push("🏠 "+x.address);x.parents.forEach(p=>{if(p.phone||p.name)bits.push((p.who||"")+(p.name?" "+p.name:"")+(p.phone?" "+p.phone:""));});if(x.emerg.phone)bits.push("חירום "+x.emerg.phone);
         if(bits.length)d.append(el("span","mini impdet",bits.join(" · ")));}
       if(r.weapons.length){const w=el("div","impw");r.weapons.forEach(x=>{const c=el("span","chip");c.append(el("b",null,tName(x)+": "),el("span","ltrnum",x.num));w.append(c);});d.append(w);}
@@ -1551,7 +1551,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       impRows.push({name:r.name||(ex&&ex.name)||"",pid:r.pid||(ex&&ex.num)||"",phone:r.phone,weapons:[],dup:!!ex,exId:ex?ex.id:"",det:r,on:!!ex||(!!r.name&&/^\d{5,9}$/.test(r.pid))});});
     typeMap={};
     const nEx=impRows.filter(r=>r.dup).length,nNew=impRows.length-nEx;
-    $("impStatus").textContent="נקראו פרטים אישיים של "+impRows.length+" חיילים"+(how?" ("+how+")":"")+": "+nEx+" כבר קיימים — יתעדכנו אצלם הטלפון, הכתובת והורים"+(nNew?", "+nNew+" חדשים":"")+". בדקו לפני השמירה.";
+    $("impStatus").textContent="נקראו פרטים אישיים של "+impRows.length+" חיילים"+(how?" ("+how+")":"")+": "+nEx+" כבר קיימים, יתעדכנו אצלם הטלפון, הכתובת והורים"+(nNew?", "+nNew+" חדשים":"")+". בדקו לפני השמירה.";
     renderImp();return true;
   }
   /* ---------- Excel: a table of names (rows) × item types (columns), each cell holding the item's number ---------- */
@@ -1645,7 +1645,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       $("impStatus").textContent="קורא את התמונה בלי AI… 0%";
       const L=await ocrWords(f,p=>{$("impStatus").textContent="קורא את התמונה בלי AI… "+p+"%";});
       const d=detailsFromWords(L[0]);if(!d)throw new Error("empty");
-      importDetails(d,"מתמונה — בדקו את השמות והמספרים, קריאה בלי AI עלולה לטעות");
+      importDetails(d,"מתמונה, בדקו את השמות והמספרים, קריאה בלי AI עלולה לטעות");
     }catch(err){console.warn(err);$("impStatus").textContent="";
       showErr("impErr","לא הצלחתי לקרוא את התמונה"+(aiErr?" (AI: "+String(aiErr).slice(0,80)+")":"")+". אפשר להעתיק את הטקסט ולהדביק ב\"הדבקת טקסט מהפתק\".");}
   }
@@ -1664,9 +1664,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       impItems=res.items.sort((a,b)=>a.type.localeCompare(b.type,"he"));impMode="items";
       const no=new Set(res.items.filter(i=>i.owner.startsWith("new:")).map(i=>i.owner)).size,np=new Set(res.items.map(i=>i.owner)).size;
       $("impStatus").textContent="נקראה טבלת אקסל: "+res.items.length+' פריטי אמל"ח של '+np+" חיילים. כותרת כל עמודה היא הסוג, והמספר בתא הוא מספר הפריט."
-        +(res.noNum?" "+res.noNum+" פריטים רשומים בלי מספר — יישמרו בלי מספר.":"")
-        +(no?" "+no+" שמות לא נמצאו ברשימת החיילים — אפשר לבחור חייל קיים מהרשימה בכל שורה, ואחרת יתווספו כחיילים חדשים.":"")
-        +(res.twice.length?" ⚠ אותו מספר מופיע אצל שני חיילים: "+res.twice.join(" · ")+" — בדקו לפני השמירה.":"");
+        +(res.noNum?" "+res.noNum+" פריטים רשומים בלי מספר, יישמרו בלי מספר.":"")
+        +(no?" "+no+" שמות לא נמצאו ברשימת החיילים, אפשר לבחור חייל קיים מהרשימה בכל שורה, ואחרת יתווספו כחיילים חדשים.":"")
+        +(res.twice.length?" ⚠ אותו מספר מופיע אצל שני חיילים: "+res.twice.join(" · ")+", בדקו לפני השמירה.":"");
       renderImp();
     }catch(err){console.warn(err);$("impStatus").textContent="";showErr("impErr","לא הצלחתי לקרוא את קובץ האקסל. ודאו שיש חיבור לאינטרנט ונסו שוב.");}
   }
@@ -2026,8 +2026,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const ad=f("כתובת מגורים",s.address,"רחוב, מספר, עיר");
       const n1=f("שם האבא",P[0].name,"למשל: יוסי"),t1=f("טלפון האבא",P[0].phone,"050-0000000","tel","ltr");
       const n2=f("שם האמא",P[1].name,"למשל: רונית"),t2=f("טלפון האמא",P[1].phone,"050-0000000","tel","ltr");
-      const en=f("איש קשר לחירום",(s.emerg||{}).name,"שם וקרבה — למשל: דנה, אחות"),et=f("טלפון לחירום",(s.emerg||{}).phone,"050-0000000","tel","ltr");
-      const tl=el("label","f",'ת"ש');const ts=el("textarea");ts.rows=4;ts.maxLength=2000;ts.value=s.tash||"";ts.placeholder="כל מה שחשוב לדעת — מצב משפחתי, כלכלי, אישורים, מה סוכם…";tl.append(ts);box.append(tl);
+      const en=f("איש קשר לחירום",(s.emerg||{}).name,"שם וקרבה, למשל: דנה, אחות"),et=f("טלפון לחירום",(s.emerg||{}).phone,"050-0000000","tel","ltr");
+      const tl=el("label","f",'ת"ש');const ts=el("textarea");ts.rows=4;ts.maxLength=2000;ts.value=s.tash||"";ts.placeholder="כל מה שחשוב לדעת, מצב משפחתי, כלכלי, אישורים, מה סוכם…";tl.append(ts);box.append(tl);
       const r=el("div","row2");const sv=el("button","primary","שמירת הפרטים");sv.type="button";const cn=el("button","ghost","ביטול");cn.type="button";
       sv.onclick=async()=>{sv.disabled=true;
         // always two places: [0] is the father, [1] the mother
@@ -3744,7 +3744,7 @@ const top=el("div","top");
         const nd=[date,...tw.map(x=>x.date)].sort()[0],nt=[to,...tw.map(x=>x.to||x.date)].sort().pop();
         const ok=await patch("events/"+tw[0].id,{date:nd,to:nt});
         for(const x of tw.slice(1))await remove("events/"+x.id);
-        btn.disabled=false;if(ok){abDay=date;resetAB();renderAbsent();toast(s.name+' כבר היה ב"'+type+'" — עודכנו התאריכים');}
+        btn.disabled=false;if(ok){abDay=date;resetAB();renderAbsent();toast(s.name+' כבר היה ב"'+type+'", עודכנו התאריכים');}
         return;}}
     btn.disabled=true;
     const ok=await write("events/"+newId(),{kind:"abs",soldierId:s.id,unit:s.unit,absType:type,title,date,to,allDay,start,end,time:start,note:$("abNote").value.trim(),addedBy:uid,addedByName:(me&&me.name)||"",at:Date.now()},"abErr");
@@ -4633,7 +4633,7 @@ const top=el("div","top");
       box.append(sec);}
     // the spider chart
     if(mine.length>=3){const sec=el("div","fpsec");sec.append(el("div","fpsh"));sec.firstChild.append(el("b",null,"איפה הוא חזק"));
-      sec.append(fitRadar(mine.map(x=>({a:x.a,p:x.st.pct}))),el("div","mini fpcap","הקו האמצעי = אמצע "+unitNoun()+". ככל שהצורה רחבה יותר — הוא טוב יותר ביחס לאחרים."));box.append(sec);}
+      sec.append(fitRadar(mine.map(x=>({a:x.a,p:x.st.pct}))),el("div","mini fpcap","הקו האמצעי = אמצע "+unitNoun()+". ככל שהצורה רחבה יותר, הוא טוב יותר ביחס לאחרים."));box.append(sec);}
     // one card per activity
     mine.forEach(({a,L,st})=>{
       const t=st.t,last=L[L.length-1],first=L[0],isB=(x,y)=>st.better==="low"?x<y:x>y,best=L.reduce((m,p)=>isB(p.v,m.v)?p:m,L[0]),goal=(F.goals||{})[a];
@@ -5015,7 +5015,7 @@ const top=el("div","top");
     let ok=0;
     const nc=ftI.cols.findIndex(c=>c.kind==="name"),pc0=ftI.cols.findIndex(c=>c.kind==="pid");
     ftI.rows.forEach((row,ri)=>{const tr=el("tr");const sel=el("select");
-      const o0=el("option",null,"— לא לייבא —");o0.value="";sel.append(o0);
+      const o0=el("option",null,"— לא לייבא");o0.value="";sel.append(o0);
       const nm=nc>=0?(ftI.names[ri]!=null?ftI.names[ri]:row[nc]||""):"";
       if(nm&&/[\u0590-\u05ff]{2,}/.test(nm)){const on=el("option",null,"➕ חייל חדש: "+nm);on.value="new";sel.append(on);}
       S.forEach(s=>{const o=el("option",null,s.name+(s.num?" · "+s.num:""));o.value=s.id;sel.append(o);});
@@ -5856,7 +5856,7 @@ const top=el("div","top");
     $("mkPick").textContent=T.length?'✎ שינוי המ"כים המתרגלים':'+ בחירת מ"כים מתרגלים';
     if(!T.length)ul.append(el("li","empty",'בוחרים חיילים מהמחלקה שמתרגלים פיקוד כמ"כים. אחר כך לוחצים על שם, ומדרגים בכוכבים לפי קטגוריות.'));
     T.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{const E=mkScores(so.id,mkPer,k),a=mkAvg(E);
-      const li=el("li","tap");li.dataset.fid=so.id;const n=el("div","mkn");n.append(el("b",null,so.name),el("span","mini",E.length?(mkPer==="week"?E.length+" הערכות השבוע":"הוערך"+(E[0].byName?' ע"י '+E[0].byName:"")):"עוד לא הוערך — לחצו כדי להעריך"));
+      const li=el("li","tap");li.dataset.fid=so.id;const n=el("div","mkn");n.append(el("b",null,so.name),el("span","mini",E.length?(mkPer==="week"?E.length+" הערכות השבוע":"הוערך"+(E[0].byName?' ע"י '+E[0].byName:"")):"עוד לא הוערך, לחצו כדי להעריך"));
       li.append(n,el("span","mkavg"+(a.n?"":" none"),a.n?"★ "+a.avg.toFixed(1):"—"));li.onclick=()=>mkOpen(so);ul.append(li);});
     // the summary: who was best overall and in what
     const box=$("mkSum");box.textContent="";const rated=R.filter(r=>r.n);
@@ -5940,7 +5940,7 @@ const top=el("div","top");
     const add=el("button","ghost sm","+ מענה");add.type="button";add.onclick=()=>{location.hash="pun";setTimeout(()=>{$("openPU").click();puPicked=[s.id];puDrawSel();},80);};
     nh.append(add);box.append(nh);
     if(L.length){const d=el("div","debt");d.style.display="flex";d.style.flexWrap="wrap";d.style.gap="6px";debtOf(L).P.forEach(p=>d.append(el("span","pubadge"+(p.k==="shabbat"?" sh":""),p.t)));box.append(d);
-      L.forEach(x=>box.append(el("div","mini","• "+punTxt(x)+" — "+(x.why||"")+(x.on?" · ירוצה "+shortD(x.on):""))));}
+      L.forEach(x=>box.append(el("div","mini","• "+punTxt(x)+", "+(x.why||"")+(x.on?" · ירוצה "+shortD(x.on):""))));}
     else box.append(el("span","mini","אין מענים פתוחים."));
   }
 
@@ -6409,7 +6409,7 @@ const top=el("div","top");
   }
   function openDup(a,b){
     const body=sheet("אותו אדם?");let keep=a.memberId?a:b.memberId?b:(weapons.filter(w=>w.owner===b.id).length>weapons.filter(w=>w.owner===a.id).length?b:a);
-    body.append(el("div","rsnote","יש שני חיילים בשם "+cleanName(a.name)+". אם זה אותו אדם — בחרו איזה פרטים להשאיר, וכל מה שרשום על השני (אמל\"ח, היעדרויות, בקש\"צים, פערים, מענים) יעבור אליו."));
+    body.append(el("div","rsnote","יש שני חיילים בשם "+cleanName(a.name)+". אם זה אותו אדם, בחרו איזה פרטים להשאיר, וכל מה שרשום על השני (אמל\"ח, היעדרויות, בקש\"צים, פערים, מענים) יעבור אליו."));
     const cards=el("div","dupcards");
     const draw=()=>{cards.textContent="";[a,b].forEach(x=>{
       const c=el("button","dupcard"+(keep===x?" on":""));c.type="button";c.setAttribute("aria-pressed",String(keep===x));
@@ -6419,7 +6419,7 @@ const top=el("div","top");
       c.onclick=()=>{keep=x;draw();};cards.append(c);});};
     draw();body.append(cards);
     shAct(body,"איחוד לחייל אחד",async()=>{const drop=keep===a?b:a;try{await mergeSoldiers(keep,drop);toast("אוחדו: "+cleanName(keep.name));}catch(e){console.warn(e);toast("האיחוד נכשל");}},"go");
-    shAct(body,"אלה שני אנשים שונים",()=>{patch("soldiers/"+a.id,{notDup:(a.notDup||[]).concat([b.id])});patch("soldiers/"+b.id,{notDup:(b.notDup||[]).concat([a.id])});toast("סומן — לא נשאל שוב");},"ghost");
+    shAct(body,"אלה שני אנשים שונים",()=>{patch("soldiers/"+a.id,{notDup:(a.notDup||[]).concat([b.id])});patch("soldiers/"+b.id,{notDup:(b.notDup||[]).concat([a.id])});toast("סומן, לא נשאל שוב");},"ghost");
   }
   function openGear(r){
     const R=RUB[r],b=sheet("הגדרות · "+(R?R.n:"מסך ראשי"));
@@ -6470,7 +6470,7 @@ const top=el("div","top");
         r.oninput=()=>{fwStep=+r.value;fwApply(fwStep);set();try{localStorage.setItem("mp-fw",String(fwStep));}catch(_){}};set();
         wr.append(sm,r,bg);B.append(wr,out);
         const rs=el("button","linkbtn","איפוס לרגיל");rs.type="button";rs.onclick=()=>{r.value="0";r.oninput();};out.append(" ",rs);}
-      shTog(B,"עיצוב זכוכית","משטחים שקופים ומוארים בסגנון Liquid Glass של אפל. כיבוי מחזיר את העיצוב הקודם",document.documentElement.classList.contains("glass"),v=>{document.documentElement.classList.toggle("glass",v);try{localStorage.setItem("mp-glass",v?"1":"0");}catch(_){}});
+      shTog(B,"עיצוב זכוכית","משטחים שקופים ומוארים בסגנון Liquid Glass של אפל. כיבוי מחזיר את העיצוב הקודם",document.documentElement.classList.contains("glass"),v=>{document.documentElement.classList.toggle("glass",v);try{localStorage.setItem("mp-glass2",v?"1":"0");}catch(_){}});
       shTog(B,'הצגת פק"לים','ליד כל חייל יופיע בקטן הפק"ל שלו (את הפק"ל קובעים בעריכת החייל או ב"מבנה וארגון לקרב")',showPk,v=>{showPk=v;try{localStorage.setItem("mp-showpk",v?"1":"0");}catch(_){}dataVer++;verS++;renderAllNow(true);});
         shTog(B,"רטט בסימון סוויץ'","",$("setHaptic").checked,v=>{$("setHaptic").checked=v;$("setHaptic").onchange();});}
       {const g=shGroup(b,"🧰 כלים ועזרה","מדריך · שחזור נתונים"),B=g.body;
@@ -6528,8 +6528,8 @@ const top=el("div","top");
       (home?L.slice(0,3):L).forEach(a=>b.append(row(a)));
       if(home&&L.length>3){const m=el("button","rsmore","ועוד "+(L.length-3)+" ›");m.type="button";m.onclick=()=>{closeSheet();location.hash=RUB[k].go;};b.append(m);}
     });
-    if(!any){const e=el("div","rsempty");e.append(el("div","rsok","✓"),el("b",null,"אין כרגע מה לטפל"),el("span","mini","כשמשהו ידרוש תשומת לב — הוא יופיע כאן"));b.append(e);}
-    if(!home&&muted(r)&&any)b.prepend(el("div","rsnote","ההתראות כאן מושתקות — הן לא נספרות על הפעמון ועל הכרטיסייה. אפשר להחזיר בהגדרות ⚙︎"));
+    if(!any){const e=el("div","rsempty");e.append(el("div","rsok","✓"),el("b",null,"אין כרגע מה לטפל"),el("span","mini","כשמשהו ידרוש תשומת לב, הוא יופיע כאן"));b.append(e);}
+    if(!home&&muted(r)&&any)b.prepend(el("div","rsnote","ההתראות כאן מושתקות, הן לא נספרות על הפעמון ועל הכרטיסייה. אפשר להחזיר בהגדרות ⚙︎"));
     if(r==="verify")shAct(b,'למסך התראות האמל"ח',()=>{faultOnly=false;freeOnly=false;$("fFault").setAttribute("aria-pressed","false");location.hash="alerts";},"ghost");
   }
 
