@@ -2017,6 +2017,12 @@ html body #homeTiles .tile .td svg.ei,html body #homeTiles>.tile svg.ei,html bod
 .mopts{display:grid;gap:8px;margin:8px 0 12px}.mopt{padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:16px;text-align:right;cursor:pointer}.mopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
 .wcrow{display:flex;gap:8px;align-items:stretch}.wcrow>#wcStore{flex:1;min-width:0;margin:0}.wcrow>#wcEdit{flex:none;margin:0;padding-inline:16px}
 .vfdef{grid-column:1/-1;justify-self:start;padding:6px 12px;border-radius:99px;border:1px dashed var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.vfqrow{display:flex;align-items:center;gap:10px;justify-content:space-between}.vfqrow .mini{margin:0;flex:1}
+#vfQuick.on{background:var(--accent)!important;color:var(--accent-fg)!important;border-color:var(--accent)!important}
+.wsh{display:flex;align-items:center;gap:12px;margin-bottom:6px}.wsh b{font-size:19px}
+.wshs{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:4px}.wsht{font-size:12.5px;font-weight:700;color:var(--muted)}
+.wshf{padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--warn) 12%,transparent)}.wshf.fixed{background:none;opacity:.7}
+.wsha{display:grid;gap:8px;margin-top:12px}.wshs .linkbtn{justify-self:start;padding-inline:0}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2986,7 +2992,7 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
       <label class="allday"><input type="checkbox" id="vfUnstored" checked> רק מה שלא מאופסן</label>
       <div class="wfilter vfsplit"><select id="vfSquad" aria-label="כיתה"></select><select id="vfWho" aria-label="חייל"></select><button class="ghost sm" type="button" id="vfReset">איפוס</button></div>
       <div class="progress"><span id="vfBar"></span></div>
-      <p class="mini">לוחצים על השורה כשראיתם את הפריט. לחיצה נוספת מבטלת.</p>
+      <div class="vfqrow"><p class="mini" id="vfHint">לחיצה על שורה פותחת את הפריט. העיגול מסמן שראיתם אותו.</p><button class="ghost sm" type="button" id="vfQuick" aria-pressed="false">⚡ סימון מהיר</button></div>
     </div>
     <ul class="list roll" id="vfList"></ul>
     <div class="empty" id="vfEmpty" hidden>אין פריטים מהסוג הזה במסגרת המוצגת.</div>
@@ -3281,6 +3287,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=4ae45839e8"></script>
+<script src="app.js?v=3f96b88307"></script>
 </body>
 </html>

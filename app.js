@@ -2452,13 +2452,7 @@ const top=el("div","top");
     sb.onclick=()=>patch("weapons/"+w.id,w.stored?{stored:false,storedAt:0}:{stored:true,storedAt:Date.now()},"wcErr");
     // edit right here: name of the item, its צ', or the count for items without one
     {let eb=$("wcEdit");if(!eb){eb=el("button","ghost sm","✏ עריכה");eb.id="wcEdit";eb.type="button";const row=el("div","wcrow");sb.before(row);row.append(sb,eb);}
-      eb.onclick=()=>{const x=weapons.find(y=>y.id===cardW);if(!x)return;const noNum=!x.num;
-        const F=[{k:"type",l:"סוג / שם",ph:"למשל M4, כוונת מפרו"},{k:"num",l:"מספר צ'",ph:noNum?"אין (ריק)":"",h:"משאירים ריק לפריט בלי מספר"},{k:"qty",l:"כמות",t:"num",show:c=>!String(c("num")||"").trim()}];
-        editSheet("עריכת "+wType(x.type),{type:wType(x.type),num:x.num||"",qty:String(x.qty||1)},F,async V=>{
-          const type=wType(String(V.type||"").trim()),num=String(V.num||"").trim();
-          const o={type,num,qty:num?1:Math.max(1,parseInt(V.qty,10)||1)};return patch("weapons/"+x.id,o,"wcErr");},
-          {check:V=>{const type=wType(String(V.type||"").trim()),num=String(V.num||"").trim();if(!type)return "כתבו סוג";
-            if(num&&weapons.some(y=>y.id!==x.id&&String(y.num||"").trim()===num&&wType(y.type)===type))return "כבר יש "+type+" עם הצ' הזה";return "";}});};}
+      eb.onclick=()=>weaponEdit(cardW);}
     $("wcIcon").innerHTML=weaponIcon(w.type);$("wcType").textContent=wType(w.type);$("wcNum").textContent=w.num;
     const s=soldierById(w.owner);
     const wo=$("wcOwner");wo.textContent="";
@@ -2873,7 +2867,7 @@ const top=el("div","top");
         w.append(i,hapLabel);document.body.append(w);}
       hapLabel.click();}catch(_){}
   }
-  function rollRow(id,marks,mk,onChange,build){
+  function rollRow(id,marks,mk,onChange,build,onTap){
     const on=marks.has(id);
     const li=el("li","rollrow"+(on?" ok":""));
     const track=el("div","rolltrack");
@@ -2897,7 +2891,7 @@ const top=el("div","top");
         const v=lastMx>18?true:lastMx<-18?false:marks.has(id);if(v!==marks.has(id))set(v);}};
     li.addEventListener("pointerup",end);li.addEventListener("pointercancel",end);
     knob.onclick=e=>{e.stopPropagation();if(justDragged)return;set(!marks.has(id));};
-    track.addEventListener("click",e=>{if(justDragged||e.target===knob||e.target.closest("a,button:not(.knob),input,select,textarea"))return;set(!marks.has(id));});
+    track.addEventListener("click",e=>{if(justDragged||e.target===knob||e.target.closest("a,button:not(.knob),input,select,textarea"))return;if(onTap){onTap();return;}set(!marks.has(id));});
     return li;
   }
   function progress(bar,count,n,tot){bar.style.width=(tot?Math.round(n/tot*100):0)+"%";count.textContent=n+"/"+tot;}
@@ -3158,13 +3152,52 @@ const top=el("div","top");
       {const of=openFaults(w);if(of.length){const d=el("div","faultline","⚠ "+of.map(f=>f.desc).join(" · "));d.title=d.textContent;info.append(d);}}inner.append(ic,info);
     };
     const vfLight=()=>{const m=getMarks(mk);progress($("vfBar"),$("vfCount"),list.filter(w=>m.has(w.id)).length,list.length);};
-    here.forEach(w=>ul.append(rollRow(w.id,marks,mk,vfLight,inner=>row(w,inner))));
+    // a tap opens the item itself; in "סימון מהיר" a tap marks it (the round knob always marks)
+    const tapOf=w=>vfQuick?null:()=>weaponSheet(w.id,mk);
+    {const q=$("vfQuick");if(q){q.classList.toggle("on",vfQuick);q.setAttribute("aria-pressed",String(vfQuick));}
+      const h=$("vfHint");if(h)h.textContent=vfQuick?"סימון מהיר: לחיצה על שורה מסמנת שראיתם את הפריט. לחיצה נוספת מבטלת.":"לחיצה על שורה פותחת את הפריט. העיגול מסמן שראיתם אותו.";}
+    here.forEach(w=>ul.append(rollRow(w.id,marks,mk,vfLight,inner=>row(w,inner),tapOf(w))));
     away.forEach(({w,r})=>ua.append(rollRow(w.id,marks,mk,vfLight,inner=>{row(w,inner);
-      const inf=inner.querySelector(".info");inf.append(el("div","n3 awaynote","⚠ החותם לא נוכח · "+r.text));})));
+      const inf=inner.querySelector(".info");inf.append(el("div","n3 awaynote","⚠ החותם לא נוכח · "+r.text));},tapOf(w))));
     progress($("vfBar"),$("vfCount"),list.filter(w=>marks.has(w.id)).length,list.length);
     $("vfEmpty").hidden=list.length>0;$("vfAwayH").hidden=!away.length;
   }
-  let vfTouched=false,vfWant="";
+  let vfTouched=false,vfWant="",vfQuick=false;
+  {const q=$("vfQuick");if(q)q.onclick=()=>{vfQuick=!vfQuick;renderVerify();toast(vfQuick?"סימון מהיר: לחיצה על שורה מסמנת":"לחיצה על שורה פותחת את הפריט");};}
+  /* one item, everything about it: who holds it, what sits on it / what it sits on, faults now and before, edit, stored, seen today */
+  function weaponSheet(id,mk){const w=weapons.find(x=>x.id===id);if(!w)return;const b=sheet(wType(w.type)+(w.num?" "+w.num:""));
+    const hd=el("div","wsh");const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));const t=el("div");
+    t.append(el("b",null,wType(w.type)),el("div","mini",(w.num?"צ' "+w.num:"בלי מספר צ'")+(wq(w)>1?" · כמות "+wq(w):"")));hd.append(ic,t);b.append(hd);
+    const sec=(title)=>{const d=el("div","wshs");d.append(el("div","wsht",title));b.append(d);return d;};
+    {const d=sec("חתום");const so=soldierById(w.owner);
+      if(w.ownerMember)d.append(el("div",null,w.ownerMember===uid?"אני":(w.ownerName||"מפקד")));
+      else if(so){const a=sLink(so.name,so.id);a.addEventListener("click",()=>closeSheet());d.append(a);const r=awayInfo(so.id);if(r)d.append(el("div","mini","לא נוכח היום · "+r.text));}
+      else d.append(el("div","mini","לא חתום על אף אחד"+(w.prevOwnerName?" (היה אצל "+w.prevOwnerName+")":"")));}
+    {const on=w.mount&&weapons.find(x=>x.id===w.mount),S=weapons.filter(o=>o.mount===w.id&&o.owner===w.owner);
+      if(on||S.length){const d=sec("משויך");
+        if(on)d.append(el("div",null,"יושב על "+wType(on.type)+(on.num?" \u2066"+on.num+"\u2069":"")));
+        S.forEach(o=>d.append(el("div",null,"עליו: "+wType(o.type)+(o.num?" \u2066"+o.num+"\u2069":""))));
+        if(isOptic(w)&&w.owner){const c=el("button","linkbtn","שינוי שיוך");c.type="button";c.onclick=()=>{closeSheet();setTimeout(()=>mountPick(w),200);};d.append(c);}}
+      else if(isGun(w)&&w.owner&&gunNeedsSight(w)){const d=sec("כוונת");d.append(el("div","mini","אין כוונת משויכת"));const c=el("button","linkbtn","שיוך כוונת");c.type="button";c.onclick=()=>{closeSheet();setTimeout(()=>sightFor(w),200);};d.append(c);}}
+    {const F=(w.faults||[]).slice().sort((a,c)=>(a.fixed-c.fixed)||(c.at-a.at)),d=sec("תקלות");
+      if(!F.length)d.append(el("div","mini","לא נרשמו תקלות לפריט הזה."));
+      F.forEach(f=>{const r=el("div","wshf"+(f.fixed?" fixed":""));r.append(el("b",null,(f.fixed?"תוקנה: ":"פתוחה: ")+(f.desc||"")),
+        el("div","mini","נפתחה "+fmtD(f.at)+(f.byName?" ע\"י "+f.byName:"")+(f.fixed&&f.fixedAt?" · תוקנה "+fmtD(f.fixedAt):"")));d.append(r);});
+      const ad=el("button","linkbtn","+ תקלה חדשה / טיפול בתקלות");ad.type="button";ad.onclick=()=>{closeSheet();location.hash="weapons";setTimeout(()=>openCard(w),120);};d.append(ad);}
+    if((w.notes||"").trim()){const d=sec("הערה");d.append(el("div",null,w.notes));}
+    const acts=el("div","wsha");
+    if(mk){const m=getMarks(mk),on=m.has(w.id);const c=el("button",on?"ghost":"primary",on?"✓ נבדק · ביטול":"סימון שראיתי");c.type="button";
+      c.onclick=()=>{const M=getMarks(mk);on?M.delete(w.id):M.add(w.id);setMarks(mk,M);haptic(!on);closeSheet();renderVerify();};acts.append(c);}
+    const ed=el("button","ghost","✏ עריכה");ed.type="button";ed.onclick=()=>{closeSheet();setTimeout(()=>weaponEdit(w.id),200);};
+    const st=el("button","ghost",w.stored?"📦 הוצאה מאפסון":"📦 סימון כמאופסן");st.type="button";st.onclick=async()=>{await patch("weapons/"+w.id,w.stored?{stored:false,storedAt:0}:{stored:true,storedAt:Date.now()});closeSheet();};
+    acts.append(ed,st);b.append(acts);}
+  function weaponEdit(id){const x=weapons.find(y=>y.id===id);if(!x)return;const noNum=!x.num;
+    const F=[{k:"type",l:"סוג / שם",ph:"למשל M4, כוונת מפרו"},{k:"num",l:"מספר צ'",ph:noNum?"אין (ריק)":"",h:"משאירים ריק לפריט בלי מספר"},{k:"qty",l:"כמות",t:"num",show:c=>!String(c("num")||"").trim()}];
+    editSheet("עריכת "+wType(x.type),{type:wType(x.type),num:x.num||"",qty:String(x.qty||1)},F,async V=>{
+      const type=String(V.type||"").trim(),num=String(V.num||"").trim();
+      return patch("weapons/"+x.id,{type,num,qty:num?1:Math.max(1,parseInt(V.qty,10)||1)});},
+      {check:V=>{const type=wType(String(V.type||"").trim()),num=String(V.num||"").trim();if(!type)return "כתבו סוג";
+        if(num&&weapons.some(y=>y.id!==x.id&&String(y.num||"").trim()===num&&wType(y.type)===type))return "כבר יש "+type+" עם הצ' הזה";return "";}});}
   addEventListener("hashchange",()=>{if(location.hash!=="#verify")vfTouched=false;});
   $("vfType").onchange=()=>{vfTouched=true;renderVerify();};
   // rename a kind ("שחם" → "שח\"ם"): every item of that kind changes; a name that already exists merges them
