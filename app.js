@@ -92,7 +92,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
      A gun is expected to have a sight, unless the commander marked it "no sight" or it's an M16 (armor's M16 usually has none). */
   const isSight=w=>["scope","mono"].includes(weaponKind(w.type));
   // what can sit on a gun: sights, and also pointers / illuminators (שפ"ק, ציין, ירור, לייזר, פנס…)
-  const isOptic=w=>isSight(w)||["pointer","acc"].includes(weaponKind(w.type));
+  const isOptic=w=>isSight(w)||["pointer","acc","part"].includes(weaponKind(w.type));
+  // a spare barrel belongs to the gun it's named after (קנס"פ נגב → the נגב, קנה ספייר מאג → the מאג)
+  const partGun=o=>{const t=wType(o.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|mag/.test(t)?"mag":/m-?4|m-?16|תבור|tavor/.test(t)?"rifle":"";};
+  const gunFam=g=>{const t=wType(g.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|\bmag\b|fn ?mag/.test(t)?"mag":weaponKind(g.type)==="rifle"?"rifle":"";};
+  function partTarget(o,L){const f=partGun(o);if(!f)return null;const G=L.filter(g=>isGun(g)&&gunFam(g)===f);return G.length===1?G[0]:null;}
   const isGun=w=>["rifle","mg","gl"].includes(weaponKind(w.type));
   const gunNeedsSight=w=>isGun(w)&&!w.noSight&&!/m-?16/i.test(wType(w.type));
   const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isSight(o));
@@ -105,7 +109,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const by=new Map();vis(weapons).forEach(w=>{if(!w.owner)return;if(!by.has(w.owner))by.set(w.owner,[]);by.get(w.owner).push(w);});
     for(const [sid,L] of by){
       // only one gun: every sight / pointer / tripod he holds goes on it
-      {const A=L.filter(isGun);if(A.length===1){for(const o of L.filter(o=>isOptic(o)&&!o.mount&&!linkTried.has(o.id))){linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:A[0].id}));}catch(_){}}continue;}}
+      for(const o of L.filter(o=>weaponKind(o.type)==="part"&&!o.mount&&!linkTried.has(o.id))){const g=partTarget(o,L);if(!g)continue;linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:g.id}));}catch(_){}}
+      {const A=L.filter(isGun);if(A.length===1){for(const o of L.filter(o=>isOptic(o)&&weaponKind(o.type)!=="part"&&!o.mount&&!linkTried.has(o.id))){linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:A[0].id}));}catch(_){}}continue;}}
       // pair each kind on its own: זאבון ↔ מטולון, other sight ↔ rifle / machine gun; only when it's one and one
       for(const z of [true,false]){const S=L.filter(o=>isSight(o)&&/זאבון/.test(wType(o.type))===z),G=L.filter(g=>isGun(g)&&(weaponKind(g.type)==="gl")===z);
         if(G.length!==1||S.length!==1||S[0].mount||linkTried.has(S[0].id))continue;
@@ -113,6 +118,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // a זאבון belongs on the grenade launcher, any other sight on a rifle / machine gun
   const sightGoesOn=(o,g)=>/זאבון/.test(wType(o.type))?weaponKind(g.type)==="gl":weaponKind(g.type)!=="gl";
   function autoMount(o){if(!o||!isOptic(o)||o.mount||!o.owner)return null;
+    if(weaponKind(o.type)==="part"){const g=partTarget(o,weapons.filter(g=>g.owner===o.owner));return g?g.id:null;}
     {const A=weapons.filter(g=>g.owner===o.owner&&isGun(g));if(A.length===1)return A[0].id;} // his only gun: everything goes on it
     const G=weapons.filter(g=>g.owner===o.owner&&isGun(g)&&!gunSights(g).length&&sightGoesOn(o,g));return G.length===1?G[0].id:null;}
   function mountPick(o){const G=weapons.filter(g=>g.owner===o.owner&&isGun(g));const b=sheet("על איזה נשק "+wType(o.type)+(o.num?" "+o.num:"")+"?");
