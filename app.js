@@ -1993,6 +1993,16 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!s){$("dStatus").textContent="";$("dName").textContent="החייל לא נמצא";$("dNum").textContent="";$("dDel").textContent="";["t-tzalam","t-cal","t-req"].forEach(i=>$(i).hidden=true);return;}
     setTab(curTab);
     $("dName").textContent="";$("dName").append(s.name);withPk($("dName"),s);if(s.role&&s.role!=="חייל"){const rb=el("span","role",s.role);$("dName").append(" ",rb);}
+    {// is he on the app? a commander linked to this page: a phone badge, and (for those who see accounts) when he was last in and on what
+      let ab=$("dApp");if(!ab){ab=el("div","appb");ab.id="dApp";$("dNum").after(ab);}ab.textContent="";ab.hidden=true;
+      const mid=s.memberId||(/^m-/.test(s.id)?s.id.slice(2):"");
+      if(mid){const m=mid===uid?me:allMembers.find(x=>x.id===mid);const P=[];
+        if(m){const ls=m.lastSeen&&(m.lastSeen.toMillis?m.lastSeen.toMillis():+m.lastSeen);
+          if(m.lastMode==="app")P.push("מותקן בטלפון");else if(m.lastMode)P.push("דרך הדפדפן");
+          if(m.pnDev)P.push({ios:"אייפון",android:"אנדרואיד",desktop:"מחשב"}[m.pnDev]||"");
+          if(ls){const d=Date.now()-ls,mn=Math.round(d/60000);P.push(mn<5?"פעיל עכשיו":mn<60?"נכנס לפני "+mn+" דק'":mn<1440?"נכנס לפני "+Math.round(mn/60)+" שע'":"נכנס לפני "+Math.round(mn/1440)+" ימים");}
+          if(m.pnOn&&m.pnPerm==="granted")P.push("מקבל התראות");}
+        ab.append(el("span","appi","📱"),el("b",null,"מחובר לאפליקציה"));if(P.filter(Boolean).length)ab.append(el("span","apps",P.filter(Boolean).join(" · ")));ab.hidden=false;}}
     $("dEdit").hidden=false;{const n=$("dNum");n.textContent="";if(s.num)n.append(el("span","nlab","מ.א: "),el("span","nval",s.num));n.hidden=!s.num;}
     {// the unit, short: the last two levels (company · platoon); the full path when tapped
       const full=unitText(s.unit),parts=full.split(" · "),u=$("dUnit");u.textContent=parts.slice(-2).join(" · ");u.title=full;u.onclick=()=>{u.textContent=u.textContent===full?parts.slice(-2).join(" · "):full;};}
@@ -2867,6 +2877,8 @@ const top=el("div","top");
         w.append(i,hapLabel);document.body.append(w);}
       hapLabel.click();}catch(_){}
   }
+  // a small phone next to the name of whoever is linked to the app
+  function appMark(n,s){if(!n||!s||!(s.memberId||/^m-/.test(s.id)))return;const d=el("span","appdot","📱");d.title="מחובר לאפליקציה";d.setAttribute("aria-label","מחובר לאפליקציה");n.append(d);}
   function rollRow(id,marks,mk,onChange,build,onTap){
     const on=marks.has(id);
     const li=el("li","rollrow"+(on?" ok":""));
@@ -2946,14 +2958,14 @@ const top=el("div","top");
     $("atCmdN").textContent=cHere.length?cHere.filter(s=>marks.has(s.id)).length+"/"+cHere.length:"";
     const uc=$("atCmd");uc.textContent="";uc.hidden=!showC;
     if(showC)cHere.forEach(s=>uc.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s));
+      const info=el("div","info");info.append(nameWithNote(s));appMark(info.firstChild,s);
       info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s),showPk&&s.pakal?s.pakal:""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
     $("atSolH").hidden=true;
     const ul=$("atList");ul.textContent="";
     here.forEach(s=>ul.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s));
+      const info=el("div","info");info.append(nameWithNote(s));appMark(info.firstChild,s);
       info.append(el("div","n3",[sqName(s),showPk&&s.pakal?s.pakal:"",multiView()?"":s.num||""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
