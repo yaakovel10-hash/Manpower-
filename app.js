@@ -6250,6 +6250,15 @@ const top=el("div","top");
           b.append(el("div","mini","לוחצים על חייל ומשייכים כוונת לנשק בכרטיס שלו. אם לנשק אין כוונת, מסמנים שם \"לנשק הזה אין כוונת\"."));const ul=el("div","mopts");
           L.forEach(({so,G})=>{const x=el("button","mopt",so.name+" · "+G.map(g=>wType(g.type)).join(", "));x.type="button";x.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};ul.append(x);});b.append(ul);});
         else L.forEach(({so,G})=>add("verify","warn",so.name+": "+G.map(g=>wType(g.type)).join(", ")+" בלי כוונת","לא נרשמה כוונת והצ' שלה. אם לנשק אין כוונת, מסמנים זאת בכרטיס החייל.",toS(so.id)));}
+      // a נגב / מאג comes with its spare barrel, and a spare barrel without its gun makes no sense
+      {const FN={negev:"נגב",mag:"מאג"},P=[];
+        vis(soldiers).forEach(so=>{const L=weapons.filter(w=>w.owner===so.id),miss=[];
+          ["negev","mag"].forEach(f=>{const g=L.some(w=>isGun(w)&&gunFam(w)===f),p=L.some(w=>weaponKind(w.type)==="part"&&partGun(w)===f);
+            if(g&&!p)miss.push(FN[f]+' בלי קנס"פ');if(p&&!g)miss.push('קנס"פ '+FN[f]+" בלי "+FN[f]);});
+          if(miss.length)P.push({so,miss});});
+        if(P.length>3)add("verify","warn",P.length+' חיילים עם נגב/מאג וקנס"פ לא תואמים',"מי שחתום על נגב או מאג צריך להיות חתום גם על הקנה הספייר שלו, ולהפך",()=>{const b=sheet('נגב / מאג וקנס"פ');const ul=el("div","mopts");
+          P.forEach(({so,miss})=>{const x=el("button","mopt",so.name+" · "+miss.join(", "));x.type="button";x.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};ul.append(x);});b.append(ul);});
+        else P.forEach(({so,miss})=>add("verify","warn",so.name+": "+miss.join(", "),"מי שחתום על נגב או מאג צריך להיות חתום גם על הקנה הספייר שלו, ולהפך",toS(so.id)));}
     }
     {// requests and medical: waiting for a decision, coming back today
       const R=vis(requests);
