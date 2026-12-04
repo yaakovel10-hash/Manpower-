@@ -92,7 +92,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
      A gun is expected to have a sight, unless the commander marked it "no sight" or it's an M16 (armor's M16 usually has none). */
   const isSight=w=>weaponKind(w.type)==="scope"; // night gear (שח"ם) is personal, not mounted on a gun
   // what can sit on a gun: sights, and also pointers / illuminators (שפ"ק, ציין, ירור, לייזר, פנס…)
-  const isOptic=w=>isSight(w)||["pointer","acc","part"].includes(weaponKind(w.type));
+  const isOptic=w=>isSight(w)||["pointer","acc","part"].includes(weaponKind(w.type))||/צרצר/.test(wType(w.type)); // צרצר rides on the gun too
   // a spare barrel belongs to the gun it's named after (קנס"פ נגב → the נגב, קנה ספייר מאג → the מאג)
   const partGun=o=>{const t=wType(o.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|mag/.test(t)?"mag":/m-?4|m-?16|תבור|tavor/.test(t)?"rifle":"";};
   const gunFam=g=>{const t=wType(g.type).toLowerCase();return /נגב|negev/.test(t)?"negev":/מאג|\bmag\b|fn ?mag/.test(t)?"mag":weaponKind(g.type)==="rifle"?"rifle":"";};
@@ -1365,6 +1365,13 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const C=known.filter(k=>{if(normNum(k.num)!==n&&normNum(k.num).replace(/^0+/,"")!==n.replace(/^0+/,""))return false;
       const kk=weaponKind(k.type);return kk===k0||(gen(k.type)&&k0==="rifle")||(gen(type)&&kk==="rifle");});
     if(C.length===1)return C[0];if(C.length>1)return C.find(k=>k.owner===holder)||null;return null;}
+  // the same "slot" on a soldier: same type name, or a plain נשק and a rifle
+  const sameSlot=(a,b)=>normTy(a)===normTy(b)||(/^נשק/.test(wType(a))&&weaponKind(b)==="rifle")||(/^נשק/.test(wType(b))&&weaponKind(a)==="rifle");
+  // a newer list gives him another צ' of the same type: the old record becomes the new one (it's a different item now, so its faults/notes go)
+  function replaceOld(known,holder,type,num,listed,ops){
+    const old=known.filter(k=>k.owner===holder&&sameSlot(k.type,type)&&!listed.has(normNum(k.num)));
+    if(old.length!==1)return null;const o=old[0];
+    ops.push(b=>b.update(fs.doc("weapons/"+o.id),{num,faults:[],notes:"",mount:"",stored:false,storedAt:0}));o.num=num;return o;}
   function joinItems(arr){
     let t="",prev=null;
     arr.forEach(i=>{if(prev){const gap=Math.min(Math.abs(i.x-(prev.x+prev.w)),Math.abs(prev.x-(i.x+i.w)));t+=gap>Math.max(1,(i.h||8)*0.18)?" ":"";}t+=i.s;prev=i;});
@@ -1471,6 +1478,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const unit=pathOf($("impUnit").value);
     if(!unit||!inScope(unit))return showErr("impErr","בחרו מסגרת מהרשימה.");
     const list=impItems.filter(i=>i.on&&(i.num||i.nonum));
+    const known=vis(weapons).map(w=>Object.assign({},w)),listedBy=new Map();
+    list.forEach(i=>{if(!i.owner||String(i.owner).startsWith("new:"))return;if(!listedBy.has(i.owner))listedBy.set(i.owner,new Set());listedBy.get(i.owner).add(normNum(i.num));});
     const nn=v=>String(v||"").replace(/\s+/g,"");
     const ops=[];let nNew=0,nUpd=0;
     const newSold={};let nSold=0;
@@ -1484,9 +1493,14 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const s=it.owner&&it.owner!=="me"?soldiers.find(x=>x.id===it.owner):null;
       const u=s?s.unit:unit;
       // an item with no number is the same item when the type and the holder match
-      const ex=it.num?sameItem(vis(weapons),type,it.num,it.owner)
+      const ex=it.num?sameItem(known,type,it.num,it.owner)
         :(it.owner&&it.owner!=="me"&&!it.owner.startsWith("new:"))?vis(weapons).find(w=>!nn(w.num)&&w.owner===it.owner&&wType(w.type).toLowerCase()===type.toLowerCase()):null;
-      if(ex){nUpd++;const pv=(own.owner||own.ownerMember)?"":(ownerNameOf(ex)||ex.prevOwnerName||"");ops.push(b=>b.update(fs.doc("weapons/"+ex.id),Object.assign({prevOwnerName:pv},own,{unit:u})));}
+      const realOwner=own.owner&&!String(it0.owner).startsWith("new:")?own.owner:"",listed=realOwner?(listedBy.get(realOwner)||new Set()):null;
+      if(ex){nUpd++;const pv=(own.owner||own.ownerMember)?"":(ownerNameOf(ex)||ex.prevOwnerName||"");ops.push(b=>b.update(fs.doc("weapons/"+ex.id),Object.assign({prevOwnerName:pv},own,{unit:u})));
+        // a newer list: another item of this type he had and isn't on it any more went back
+        if(realOwner&&ex.owner!==realOwner)known.filter(k=>k.id!==ex.id&&k.owner===realOwner&&sameSlot(k.type,type)&&!listed.has(normNum(k.num))).forEach(k=>{k.owner="";ops.push(b=>b.update(fs.doc("weapons/"+k.id),{owner:"",mount:"",prevOwnerName:(soldierById(realOwner)||{}).name||""}));});
+        ex.owner=realOwner||ex.owner;}
+      else if(realOwner&&it.num&&replaceOld(known,realOwner,type,it.num,listed,ops))nUpd++;
       else{nNew++;ops.push(b=>b.set(fs.doc("weapons/"+newId()),Object.assign({type,num:it.num,unit:u,addedBy:uid,importId,at:Date.now()},own)));}
     });
     const btn=$("impSave");btn.disabled=true;$("impStatus").textContent="שומר…";
@@ -1888,7 +1902,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const bad=list.find(r=>(!r.dup&&!r.name.trim())||(!r.dup&&!/^\d{5,9}$/.test(r.pid)));
     if(bad)return showErr("impErr","יש שורה מסומנת בלי שם או עם מספר אישי לא תקין ("+(bad.pid||bad.name)+").");
     const ops=[];let nS=0,nNew=0,nMoved=0,nUpd=0;const importId=newId();
-    const known=vis(weapons).slice();
+    const known=vis(weapons).map(w=>Object.assign({},w));
     list.forEach(r=>{
       const ex=(r.exId&&soldiers.find(s=>s.id===r.exId))||vis(soldiers).find(s=>s.num===r.pid);
       const sid=ex?ex.id:newId();const sUnit=ex?ex.unit:unit;
@@ -1900,10 +1914,15 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       else{const u=Object.assign({},det);if(r.phone&&(r.det||!ex.phone))u.phone=r.phone;if(r.det&&r.pid&&!ex.num)u.num=r.pid;
         if(r.det&&r.name&&baseToks(r.name).length>baseToks(ex.name).length)u.name=r.name.trim();
         if(Object.keys(u).length){nUpd++;ops.push(b=>b.update(fs.doc("soldiers/"+sid),u));}}
+      const listed=new Set(r.weapons.map(w=>normNum(w.num)));
       r.weapons.forEach(w=>{
         const type=tName(w),num=w.num.trim();if(!num)return;
         const ew=sameItem(known,type,num,sid);
-        if(ew){if(ew.owner!==sid||ew.ownerMember){nMoved++;ops.push(b=>b.update(fs.doc("weapons/"+ew.id),{owner:sid,ownerMember:"",ownerName:"",unit:sUnit}));}}
+        if(ew){if(ew.owner!==sid||ew.ownerMember){nMoved++;ops.push(b=>b.update(fs.doc("weapons/"+ew.id),{owner:sid,ownerMember:"",ownerName:"",unit:sUnit}));
+            // he had another one of this type that isn't on the new list: it went back
+            known.filter(k=>k.id!==ew.id&&k.owner===sid&&sameSlot(k.type,type)&&!listed.has(normNum(k.num))).forEach(k=>{k.owner="";ops.push(b=>b.update(fs.doc("weapons/"+k.id),{owner:"",mount:"",prevOwnerName:(soldierById(sid)||{}).name||""}));});
+            ew.owner=sid;}}
+        else if(ex&&replaceOld(known,sid,type,num,listed,ops))nUpd++;
         else{nNew++;const wid=newId();known.push({id:wid,type,num,owner:sid});ops.push(b=>b.set(fs.doc("weapons/"+wid),{type,num,owner:sid,unit:sUnit,addedBy:uid,importId,at:Date.now()}));}
       });
     });
