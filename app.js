@@ -811,7 +811,18 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const dupsOf=s=>sameNameCands(s).filter(x=>x.id!==s.id&&sameName(x.name,s.name)&&sameUpTo(x.unit,s.unit,5)&&(!x.memberId||!s.memberId||x.memberId===s.memberId)&&(!x.num||!s.num||x.num===s.num));
   async function mergeSoldiers(keep,drop){
     const ops=[];
-    weapons.filter(w=>w.owner===drop.id).forEach(w=>ops.push(b=>b.update(fs.doc("weapons/"+w.id),{owner:keep.id,unit:keep.unit})));
+    const loc=[]; // the same changes on this phone right away, so a second merge in a row sees them
+    // the items come together sensibly: the same item twice stays once; two guns of the same type: the newer one stays signed, the older goes back
+    {const K=weapons.filter(w=>w.owner===keep.id).map(w=>Object.assign({},w)),gone=new Set();
+      weapons.filter(w=>w.owner===drop.id).forEach(w=>{
+        const twin=String(w.num||"").trim()&&K.find(k=>normNum(k.num)===normNum(w.num)&&sameSlot(k.type,w.type));
+        if(twin){ops.push(b=>b.delete(fs.doc("weapons/"+w.id)));gone.add(w.id);loc.push(()=>{const i=weapons.indexOf(w);if(i>=0)weapons.splice(i,1);});return;}
+        if(isGun(w)){const rival=K.find(k=>isGun(k)&&!gone.has(k.id)&&(weaponKind(k.type)==="rifle"&&weaponKind(w.type)==="rifle"||normTy(k.type)===normTy(w.type)));
+          if(rival){const older=(rival.at||0)>(w.at||0)?w:rival,newer=older===w?rival:w;gone.add(older.id);
+            ops.push(b=>b.update(fs.doc("weapons/"+older.id),{owner:"",mount:"",prevOwnerName:cleanName(keep.name)}));{const o0=weapons.find(x=>x.id===older.id);loc.push(()=>{if(o0){o0.owner="";o0.mount="";}});}
+            weapons.filter(o=>o.mount===older.id).forEach(o=>ops.push(b=>b.update(fs.doc("weapons/"+o.id),{mount:""})));
+            if(newer===w){ops.push(b=>b.update(fs.doc("weapons/"+w.id),{owner:keep.id,unit:keep.unit}));K.push(w);loc.push(()=>{w.owner=keep.id;});}return;}}
+        ops.push(b=>b.update(fs.doc("weapons/"+w.id),{owner:keep.id,unit:keep.unit}));K.push(w);loc.push(()=>{w.owner=keep.id;});});}
     events.filter(x=>x.soldierId===drop.id).forEach(x=>ops.push(b=>b.update(fs.doc("events/"+x.id),{soldierId:keep.id})));
     requests.filter(x=>x.soldierId===drop.id).forEach(x=>ops.push(b=>b.update(fs.doc("requests/"+x.id),{soldierId:keep.id})));
     const fill={};["num","phone","photo","squad","memberId"].forEach(k=>{if(!keep[k]&&drop[k])fill[k]=drop[k];});
@@ -824,7 +835,27 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(Object.keys(fill).length)ops.push(b=>b.update(fs.doc("soldiers/"+keep.id),fill));
     ops.push(b=>b.delete(fs.doc("soldiers/"+drop.id)));
     for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(f=>f(b));await qc(b.commit());}
+    loc.forEach(f=>f());verW++;
   }
+  // a platoon has one מ"מ (and one סמל): several with that role who share a name are almost surely the same person
+  const ONE_ROLE=/^(מ["״]?מ|סמל|מ["״]?פ|סמ["״]?פ|רס["״]?פ)$/;
+  function roleDups(){const by=new Map();
+    vis(soldiers).forEach(x=>{const r=String(x.role||roleInName(x.name)||"").trim();if(!ONE_ROLE.test(r))return;const k=pathKey(x.unit||{})+"|"+r.replace(/["״]/g,"");if(!by.has(k))by.set(k,[]);by.get(k).push(Object.assign({},x,{role:x.role||r}));});
+    const out=[];by.forEach(L=>{if(L.length<2)return;
+      // only those who share a name word (סבג / רועי סבג / פיקודית סבג), never two different people
+      const T=L.map(x=>new Set(baseToks(x.name)));const G=L.filter((x,i)=>L.some((y,j)=>j!==i&&[...T[i]].some(t=>T[j].has(t))));
+      if(G.length>1)out.push(G);});return out;}
+  function openRoleMerge(G){const b=sheet("איחוד "+G.length+" "+G[0].role);
+    const score=x=>(x.memberId?100:0)+(x.num?20:0)+(x.phone?5:0)+baseToks(x.name).length*3+weapons.filter(w=>w.owner===x.id).length;
+    let keep=G.slice().sort((a,c)=>score(c)-score(a))[0];
+    b.append(el("div","mini","בוחרים את הרשומה שנשארת. כל השאר מתאחדים אליה: האמל\"ח, ההיעדרויות והבקשות עוברים אליה. פריט שמופיע פעמיים נשאר פעם אחת, ומשני נשקים מאותו סוג נשאר החדש יותר והישן מזוכה."));
+    const ul=el("div","mopts");const draw=()=>{ul.textContent="";G.forEach(x=>{const n=weapons.filter(w=>w.owner===x.id).length;
+      const o=el("button","mopt"+(x===keep?" on":""),cleanName(x.name)+(x.memberId?" · מחובר לאפליקציה":"")+(x.num?" · "+x.num:"")+" · "+n+' פריטי אמל"ח');o.type="button";o.onclick=()=>{keep=x;draw();};ul.append(o);});};
+    draw();b.append(ul);
+    const go=el("button","primary","איחוד לרשומה אחת");go.type="button";
+    go.onclick=async()=>{go.disabled=true;try{for(const d of G.filter(x=>x!==keep)){await mergeSoldiers(keep,d);}
+        closeSheet();toast("אוחדו ל"+cleanName(keep.name));}catch(e){console.warn(e);toast(errMsg(e));go.disabled=false;}};
+    b.append(go);}
   async function autoMerge(s){
     const d=dupsOf(s);if(d.length!==1)return false;
     try{await mergeSoldiers(s,d[0]);return true;}catch(e){console.warn("merge",e);return false;}
@@ -6322,6 +6353,7 @@ const top=el("div","top");
     {// soldiers: today's attendance started but not finished, soldiers with no squad
       const m=getMarks(rollKey("att"));
       if(m.size){const un=S.filter(s=>!awayInfo(s.id)&&!m.has(s.id)).length;if(false&&un)add("attend","warn",(un===1?"חייל אחד "+hereWord()+" עוד לא סומן":un+" חיילים "+hereWord()+" עוד לא סומנו")+" היום","הנוכחות התחילה ולא הושלמה",goHash("attend"));}
+      roleDups().forEach(G=>add("attend","warn",G.length+" "+G[0].role+" באותה מחלקה: "+G.map(x=>cleanName(x.name)).join(", "),"כנראה אותו אדם שנרשם כמה פעמים · לאחד?",()=>openRoleMerge(G)));
       dupPairs().forEach(([a,b])=>add("attend","warn","שני חיילים בשם "+cleanName(a.name),(a.num&&b.num?"מספר אישי "+a.num+" / "+b.num:"רק שם אחד בלי שם משפחה")+" · אותו אדם?",()=>openDup(a,b)));
       // soldiers without a squad: not worth an alert (asked to drop it)
     }
