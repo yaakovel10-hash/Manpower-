@@ -6336,6 +6336,12 @@ const top=el("div","top");
           b.append(el("div","mini","לוחצים על חייל ומשייכים כוונת לנשק בכרטיס שלו. אם לנשק אין כוונת, מסמנים שם \"לנשק הזה אין כוונת\"."));const ul=el("div","mopts");
           L.forEach(({so,G})=>{const x=el("button","mopt",so.name+" · "+G.map(g=>wType(g.type)).join(", "));x.type="button";x.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(so.id);};ul.append(x);});b.append(ul);});
         else L.forEach(({so,G})=>add("verify","warn",so.name+": "+G.map(g=>wType(g.type)).join(", ")+" בלי כוונת","לא נרשמה כוונת והצ' שלה. אם לנשק אין כוונת, מסמנים זאת בכרטיס החייל.",toS(so.id)));}
+      // two guns of the same type on one soldier: almost always an old one that wasn't credited
+      {const P=[];vis(soldiers).forEach(so=>{const G=weapons.filter(w=>w.owner===so.id&&isGun(w)&&String(w.num||"").trim()),M=new Map();
+          G.forEach(g=>{const k=weaponKind(g.type)==="rifle"?"rifle":normTy(g.type);if(!M.has(k))M.set(k,[]);M.get(k).push(g);});
+          M.forEach(L=>{if(L.length>1)P.push({so,L});});});
+        P.forEach(({so,L})=>add("verify","warn",so.name+": "+L.length+" "+(weaponKind(L[0].type)==="rifle"?"נשקים":wType(L[0].type))+" על שמו",
+          L.map(g=>wType(g.type)+" "+g.num).join(" · ")+". כנראה צריך לזכות אחד מהם",toS(so.id)));}
       // a machine gun (נגב / מאג / מכ"ח) comes with its spare barrel, and a spare barrel without a machine gun makes no sense
       {const P=[];
         vis(soldiers).forEach(so=>{const L=weapons.filter(w=>w.owner===so.id),G=L.filter(w=>isGun(w)&&weaponKind(w.type)==="mg"),B=L.filter(w=>weaponKind(w.type)==="part"),miss=[];
