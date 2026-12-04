@@ -43,17 +43,24 @@
     while((t=w.nextNode()))if(TEST.test(t.data))list.push(t);
     for(var i=0;i<list.length;i++)doText(list[i]);
   }
+  // what is hidden right now (most screens, at startup) waits for an idle moment, so opening the app isn't slowed down;
+  // a screen that gets shown before that is drawn right then
+  var Q=[],qT=0;
+  function hiddenUp(n){var e=n.nodeType===1?n:n.parentNode;return !!(e&&e.closest&&e.closest("[hidden]"));}
+  function flush(dl){while(Q.length&&(!dl||dl.timeRemaining()>2)){var n=Q.shift();if(n.isConnected)walk(n);}if(Q.length)sched();else qT=0;}
+  function sched(){qT=1;(window.requestIdleCallback||function(f){return setTimeout(function(){f(null);},60);})(flush,{timeout:1500});}
+  function later(n){Q.push(n);if(!qT)sched();}
   function run(recs){
     for(var i=0;i<recs.length;i++){var r=recs[i];
-      if(r.type==="childList"){for(var j=0;j<r.addedNodes.length;j++)walk(r.addedNodes[j]);}
+      if(r.type==="childList"){for(var j=0;j<r.addedNodes.length;j++){var n=r.addedNodes[j];if(hiddenUp(n))later(n);else walk(n);}}
       else if(r.type==="characterData")doText(r.target);
-      else if(r.type==="attributes")doAttrs(r.target);}
+      else if(r.type==="attributes"){if(r.attributeName==="hidden"){if(!r.target.hidden&&Q.length)walk(r.target);}else doAttrs(r.target);}}
   }
   var st=document.createElement("style");
   st.textContent="svg.ei{display:inline-block!important;width:1.15em!important;height:1.15em!important;min-width:0!important;vertical-align:-.2em;flex:none!important;fill:currentColor;stroke:none!important;overflow:visible;margin:0;padding:0;background:none!important;border:0!important;box-shadow:none!important;transform:none!important;position:static!important;opacity:1}";
   (document.head||document.documentElement).appendChild(st);
   var mo=new MutationObserver(run);
-  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS.concat(["hidden"])});
   walk(document.documentElement);
   var tt=document.title;if(tt&&TEST.test(tt))document.title=strip(tt).trim();
   window.mpStripEmoji=function(s){return strip(String(s||"")).trim();};

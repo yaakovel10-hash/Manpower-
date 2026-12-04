@@ -41,6 +41,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(!defToast){defToast=1;toast("נשמר כברירת מחדל של "+unitLabel(du));setTimeout(()=>{defToast=0;},4000);}
       return qc(fs.doc("units/"+du.id).update(up));}
     if(!me)return Promise.resolve();Object.keys(o).forEach(k=>{const p=k.split(".");if(p.length>1)me[p[0]]=Object.assign({},me[p[0]],{[p[1]]:o[k]});else me[k]=o[k];});
+    if(sandboxed())return Promise.resolve();
     return qc(fs.doc("members/"+uid).update(o));}
   let defToast=0;
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
@@ -264,14 +265,18 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   addEventListener("online",netUI);addEventListener("offline",netUI);
   let fsReadyR;const fsReady=new Promise(r=>{fsReadyR=r;});
   // developer lock: my account never gets attached to a soldier in a unit that isn't mine (or while previewing)
+  // developer showing ALL units: a practice mode, nothing is saved for real (the screen may change until the next refresh)
+  let sbT=0;
+  function devSandbox(){try{return realAdmin&&!asUser&&curView()==="*";}catch(_){return false;}}
+  function sandboxed(){if(!devSandbox())return false;if(Date.now()-sbT>2500){sbT=Date.now();toast("תצוגת כל המסגרות: מצב ניסיון, לא נשמר באמת");}return true;}
   function devBlock(path,data){
     if(!realAdmin||!data||!/^soldiers\//.test(path)||!(data.memberId===uid||path==="soldiers/m-"+uid))return false;
     const home=!asUser&&me&&unitById(me.unitId),cur=data.unit||((soldiers.find(x=>"soldiers/"+x.id===path)||{}).unit);
     if(home&&home.path&&cur&&sameUpTo(cur,home.path,home.depth))return false;
     toast("🔒 נעילת מפתח: לא נרשמת כחייל במסגרת אחרת");return true;}
-  async function write(path,data,errId){if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).set(data));if(errId)showErr(errId,"");doneToast(t0,"נשמר ✓");return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
-  async function patch(path,data,errId){if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).update(data));if(errId){showErr(errId,"");doneToast(t0,"השינויים נשמרו ✓");}return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
-  async function remove(path){const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).delete());doneToast(t0,"נמחק ✓");return true;}catch(e){console.warn(path,e);errToast(t0,e);return false;}}
+  async function write(path,data,errId){if(sandboxed())return true;if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).set(data));if(errId)showErr(errId,"");doneToast(t0,"נשמר ✓");return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
+  async function patch(path,data,errId){if(sandboxed())return true;if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).update(data));if(errId){showErr(errId,"");doneToast(t0,"השינויים נשמרו ✓");}return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
+  async function remove(path){if(sandboxed())return true;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).delete());doneToast(t0,"נמחק ✓");return true;}catch(e){console.warn(path,e);errToast(t0,e);return false;}}
   function unitOptions(sel,val){
     const prev=val!=null?val:sel.value;sel.textContent="";
     const list=units.filter(u=>u.open&&inScope(u.path)&&inView(u.path)).sort((a,b)=>pathKey(a.path).localeCompare(pathKey(b.path),"he"));
@@ -489,7 +494,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* ---------- home ---------- */
   $("viewUnit").onchange=()=>{viewSel=$("viewUnit").value;try{localStorage.setItem("viewUnit",viewSel);}catch(_){}
     closeCard&&closeCard();lastSigReset();renderAll();try{applyTileOrder();tabsUpdate();tdSig="";renderTileData();}catch(_){}
-    {const du=defUnit();if(du)toast("מעכשיו שינויי סידור יישמרו כברירת מחדל של "+unitLabel(du));}};
+    {const du=defUnit();if(du)toast("מעכשיו שינויי סידור יישמרו כברירת מחדל של "+unitLabel(du));else if(devSandbox()){sbT=Date.now();toast("כל המסגרות: מצב ניסיון. שום שינוי לא יישמר באמת");}}};
   function openViewPick(){const vs=$("viewUnit"),cur=curView(),b=sheet("מסגרת מוצגת");
     const pickU=id=>{vs.value=id;closeSheet();vs.onchange();};
     const top=el("div","vptop");
@@ -2122,7 +2127,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     [...grp.values()].forEach(G=>{
       const x=Object.assign({},G[0],{to:G.map(y=>y.to||y.date).sort().pop()});
       const r=el("div","strow");
-      const txt=(x.absType||"היעדרות")+" · "+(x.allDay?"כל היום":"\u2066"+x.start+"–"+x.end+"\u2069")+(x.to&&x.to!==x.date?" · עד "+fmtG(x.to):"");
+      const txt=absLine(x);
       r.append(el("span","awaytag",x.absType||"היעדרות"),el("span","sttext",txt));
       const back=el("button","approve sm","החזרה לנוכחות");back.type="button";
       back.onclick=async()=>{back.disabled=true;
@@ -2681,6 +2686,10 @@ const top=el("div","top");
     return (t>x.date||now>=x.start)&&(t<last||now<x.end);
   }
   let awayC={k:null,m:null};
+  // "תורנות · 08:00–12:00 · עד 5.1": times only when both are set, otherwise all day / the date range alone
+  function absLine(a){const multi=a.to&&a.to!==a.date,P=[a.absType||"היעדרות"];
+    if(!a.allDay&&a.start&&a.end)P.push("\u2066"+a.start+"–"+a.end+"\u2069");else if(!multi)P.push("כל היום");
+    if(multi)P.push("עד "+fmtG(a.to));return P.join(" · ");}
   function awayInfo(sid){
     const d=new Date(),k=visRO(events).length+"|"+visRO(requests).length+"|"+dataVer+"|"+curView()+"|"+d.getHours()+":"+d.getMinutes()+"|"+todayKey();
     if(awayC.k!==k){const I=new Map(),g=id=>{let o=I.get(id);if(!o){o={med:[],req:[],abs:[]};I.set(id,o);}return o;};
@@ -2695,7 +2704,7 @@ const top=el("div","top");
     {const m=ix.med.find(x=>reqOutNow(x));if(m)return {tag:"רפואה",text:"רפואה: "+(m.reason||"")+" · חוזר "+fmtG(m.to||m.from)+(m.toTime?" ב-\u2066"+m.toTime+"\u2069":"")};}
     const r=ix.req.find(x=>reqOutNow(x));if(r)return {tag:'בקש"צ',text:'בקש"צ מאושר: '+(r.reason||"")+" · חוזר "+fmtG(r.to||r.from)+(r.toTime?" ב-\u2066"+r.toTime+"\u2069":"")};
     const t=todayKey(),a=ix.abs.find(x=>absNow(x,t));
-    if(a)return {tag:a.absType||"היעדרות",text:(a.absType||"היעדרות")+" · "+(a.allDay?"כל היום":"\u2066"+a.start+"–"+a.end+"\u2069")+(a.to&&a.to!==a.date?" · עד "+fmtG(a.to):"")};
+    if(a)return {tag:a.absType||"היעדרות",text:absLine(a)};
     return null;
   }
   // date + optional leave/return times, e.g. "12.11 14:00 – 14.11 18:00"
@@ -3199,7 +3208,7 @@ const top=el("div","top");
         if(V.soldierId&&V.soldierId!==x.soldierId){const so=soldierById(V.soldierId);if(so){o.soldierId=so.id;o.unit=so.unit;}}return o;}),
       {check:V=>V.to&&V.to<V.date?"תאריך הסיום מוקדם מההתחלה.":!V.allDay&&V.start&&!V.end?"מלאו עד איזו שעה, או סמנו כל היום.":(!V.allDay&&V.start&&V.end&&(!V.to||V.to===V.date)&&V.end<=V.start)?"שעת הסיום לפני ההתחלה.":""});}
   function writeUnit(){const id=curView();if(id!=="*"&&unitById(id))return Object.assign({},unitById(id).path);if(memberOk())return Object.assign({},myUnit().path);const u=units.find(x=>x.open&&inScope(x.path));return u?Object.assign({},u.path):null;}
-  const ltr=t=>"\u2066"+t+"\u2069",tr=(a,b)=>ltr(a+(b?"–"+b:"")),dr=(a,b)=>ltr(fmtG(a))+" – "+ltr(fmtG(b));
+  const ltr=t=>"\u2066"+t+"\u2069",tr=(a,b)=>ltr(a+(b?"–"+b:"")),dr=(a,b)=>ltr(fmtG(a)+"\u00a0–\u00a0"+fmtG(b));
   const hm=t=>{if(!t)return null;const [h,m]=t.split(":").map(Number);return h*60+m;};
   function durText(x){
     if(x.allDay)return (x.to&&x.to!==x.date)?daysOf(x.date,x.to).length+" ימים":"כל היום";
@@ -3617,7 +3626,7 @@ const top=el("div","top");
       const dots=el("div","dots");
       U.filter(x=>onDay(x,k)).slice(0,4).forEach(x=>{const s=el("span","dot");s.style.background=x.color||EV_COLORS[0];dots.append(s);});
       if(A.some(x=>onDay(x,k)))dots.append(el("span","dot ab"));
-      b.append(top,el("div","hd",hh?gem(hh.day):""));if(HL.length)b.append(el("div","hol",HL[0].n.replace(/ – נר .*/,"")));b.append(dots);
+      b.append(top,el("div","hd",hh?gem(hh.day):""));if(HL.length)b.append(el("div","hol",HL[0].n.replace(/ – נר .*/,"").replace(/^צום /,"").replace("עשרה בטבת","י׳ בטבת")));b.append(dots);
       b.setAttribute("aria-label",d+" "+GM[scM]+(hh?", "+hebFull(dt):""));
       b.onclick=()=>{scSel=k;g.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderSchedDay();};g.append(b);
     }
@@ -6456,7 +6465,7 @@ const top=el("div","top");
         Object.keys(F).forEach(k=>{if(document.getElementById("fontpv-"+k)||document.documentElement.classList.contains("f-"+k))return;const l=document.createElement("link");l.rel="stylesheet";l.id="fontpv-"+k;l.href="https://fonts.googleapis.com/css2?"+F[k]+"&display=swap";document.head.append(l);});
         const w=el("div","hsseg fontpick");w.style.gridTemplateColumns="1fr 1fr 1fr";
         B.append(el("div","rssub","גופן"));
-        [["mil","צבאי","Karantina","Rubik"],["clean","נקי","Heebo","Heebo"],["plex","קודם","IBM Plex Sans Hebrew","IBM Plex Sans Hebrew"]].forEach(([k,n,f1,f2])=>{
+        [["mil","צבאי","Secular One","Assistant"],["clean","נקי","Heebo","Heebo"],["plex","קודם","IBM Plex Sans Hebrew","IBM Plex Sans Hebrew"]].forEach(([k,n,f1,f2])=>{
           const q=el("button",k===cur?"on":"");q.type="button";const a=el("span","fs","חוד 14");a.style.fontFamily='"'+f1+'"';a.style.fontWeight="700";if(k==="mil")a.style.fontSize="30px";
           const t=el("span",null,n);t.style.fontFamily='"'+f2+'"';q.append(a,t);
           q.onclick=()=>{try{localStorage.setItem("mp-font",k);}catch(_){}const h=document.documentElement;["mil","clean","plex"].forEach(z=>h.classList.toggle("f-"+z,z===k));
@@ -7338,7 +7347,7 @@ const top=el("div","top");
       return {n:L.length-f,of:L.length,lab:"תקינים",segs:[[L.length-f,"ok","תקין"],[f,"bad","עם תקלה"]],note:nf?pl(nf,"תקלה פתוחה","תקלות פתוחות"):"אין תקלות פתוחות"};}
     if(k==="orbat"&&obArmor()){const d=obData(),P=vis(soldiers),seats=d.crews.length*4,n=d.crews.reduce((a,c)=>a+CREW_SEATS.filter(([kk])=>c.s[kk]&&P.some(s=>s.id===c.s[kk])).length,0);
       if(!d.crews.length)return {empty:"אין טנקים",lab:"משובצים"};
-      return {n,of:seats,lab:"משובצים בצוותים",segs:[[n,"ok","משובץ"],[seats-n,"mute","מקום פנוי"]],note:d.crews.length+" טנקים"};}
+      return {n,of:seats,lab:"משובצים",segs:[[n,"ok","משובץ"],[seats-n,"mute","מקום פנוי"]],note:d.crews.length+" טנקים"};}
     if(k==="orbat"){const P=vis(soldiers);if(!P.length)return {empty:"אין חיילים עדיין",lab:"ממוספרים"};const n=P.filter(s=>s.iron).length;
       return {n,of:P.length,lab:"ממוספרים",segs:[[n,"ok","ממוספר"],[P.length-n,"mute","עוד לא"]]};}
     if(k==="fit"){const E=fitEv();if(!E.length)return {empty:"אין מדידות",lab:"נמדדו"};
@@ -7609,13 +7618,15 @@ const top=el("div","top");
     const mo=document.body.classList.contains("moreopen");
     {const sig=(mo?"M":"")+L.join(",")+"|"+h+"|"+T.map(t=>{const k=t.getAttribute("href").slice(1);return k+":"+(TILE_RUB[k]?alertN(TILE_RUB[k]):0);}).join(",");if(sig===tabsSig&&tabsEl.firstChild)return;tabsSig=sig;}
     const inner=el("div","tin");
+    // the bar is narrow: long names get a short form so nothing is cut ("הישגים נד…")
+    const TAB_SHORT={goals:"הישגים",orbat:"מבנה",mk:"חניכה",verify:'אמל"ח',absent:"היעדרויות",tash:'ת"ש',nmr:'נמ"ר',mine:'הצל"מ שלי'};
     const tab=(href,svg,label,rub,act)=>{const a=el("a",act?"on":"");a.href=href;
       const ic=el("span");svgSet(ic,svg);a.append(ic.firstChild||ic,el("span","tl",label));
       const n=rub?alertN(rub):0;if(n){a.append(el("span","tb",n>99?"99+":String(n)));}
       if(act)a.setAttribute("aria-current","page");return a;};
     inner.append(tab("#",HOME_SVG,"ראשי","",!h));
     let anyAct=!h||mo;if(mo)inner.firstChild.classList.remove("on");
-    L.forEach((k,i)=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg:not(.ei)"),lab=(t.querySelector(".t")||{}).textContent||"";
+    L.forEach((k,i)=>{const t=T.find(x=>x.getAttribute("href")==="#"+k);if(!t)return;const sv=t.querySelector("svg:not(.ei)"),full=(t.querySelector(".t")||{}).textContent||"",lab=TAB_SHORT[k]||full;
       const act=!!h&&(h===k||h.startsWith(k+"-")||(k==="attend"&&/^(soldier-|soldiers)/.test(h))||(k==="verify"&&/^(weapons|zreport|alerts)/.test(h)));
       if(act)anyAct=true;const a=tab("#"+k,sv?sv.outerHTML:"",lab,TILE_RUB[k],act&&!mo);a.dataset.i=String(i);inner.append(a);});
     if(mo)for(let i=L.length;i<NAV_MAX;i++){const a=el("a","tslot");a.dataset.i=String(i);a.append(el("span","tplus","+"),el("span","tl","ריק"));inner.append(a);}
@@ -8274,7 +8285,8 @@ const top=el("div","top");
     Object.keys(E).forEach(id=>{const d=$(id),[t,h,btn]=E[id];if(!d||!$(btn))return;
       const c=el("button","ghost emptycta",t);c.type="button";c.onclick=()=>goAndClick(h,btn);d.after(c);
       // the button follows its empty message, and hides when the target button is hidden (no permission)
-      const sync=()=>{const tb=$(btn);c.hidden=d.hidden||!tb||(!h&&tb.hidden);};
+      // on the same screen as a visible add button it would only repeat it, so it shows only when that button is not there
+      const sync=()=>{const tb=$(btn);c.hidden=d.hidden||!tb||!h;};
       sync();new MutationObserver(sync).observe(d,{attributes:true,attributeFilter:["hidden"]});
       new MutationObserver(sync).observe($(btn),{attributes:true,attributeFilter:["hidden"]});});
   }

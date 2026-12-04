@@ -11,7 +11,7 @@ const SHELL = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js",
-  "https://fonts.googleapis.com/css2?family=Karantina:wght@300;400;700&family=Rubik:wght@300..900&display=swap"
+  "https://fonts.googleapis.com/css2?family=Karantina:wght@300;400;700&family=Secular+One&family=Assistant:wght@300..800&display=swap"
 ];
 // קבצים חיצוניים שמותר לשמור: ספריות Firebase, גופנים וקורא ה-PDF
 const CACHEABLE = [
