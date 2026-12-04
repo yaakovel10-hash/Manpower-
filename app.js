@@ -1350,8 +1350,21 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const w=nameToks(text);if(!w.length)return null;
     if(me&&me.name){const mt=nameToks(me.name);if(w.every(x=>mt.includes(x)))return "me";}
     const c=vis(soldiers).filter(s=>{const st=nameToks(s.name);return w.every(x=>st.includes(x));});
-    return c.length===1?c[0].id:null;
+    if(c.length===1)return c[0].id;
+    // "ממ פיקודית – סבג": a role before the dash, the name after it
+    const m=String(text).split(/\s[–-]\s/);if(m.length>1&&m[m.length-1].trim()&&m[m.length-1].trim()!==String(text).trim())return matchOwner(m[m.length-1]);
+    return null;
   }
+  /* an item already in the app is the same item when its number matches and it's the same kind of thing,
+     even if it was typed differently ("M4" / "נשק", "אמר\"ל" / "אמרל"): an updated list updates, it doesn't duplicate */
+  const normTy=t=>wType(t).replace(/["'׳״\s.-]/g,"").toLowerCase();
+  const normNum=n=>String(n||"").replace(/\s+/g,"").toUpperCase();
+  function sameItem(known,type,num,holder){const n=normNum(num);if(!n)return null;
+    const exact=known.filter(k=>normNum(k.num)===n&&normTy(k.type)===normTy(type));if(exact.length)return exact.find(k=>k.owner===holder)||exact[0];
+    const k0=weaponKind(type),gen=t=>/^נשק/.test(wType(t));
+    const C=known.filter(k=>{if(normNum(k.num)!==n&&normNum(k.num).replace(/^0+/,"")!==n.replace(/^0+/,""))return false;
+      const kk=weaponKind(k.type);return kk===k0||(gen(k.type)&&k0==="rifle")||(gen(type)&&kk==="rifle");});
+    if(C.length===1)return C[0];if(C.length>1)return C.find(k=>k.owner===holder)||null;return null;}
   function joinItems(arr){
     let t="",prev=null;
     arr.forEach(i=>{if(prev){const gap=Math.min(Math.abs(i.x-(prev.x+prev.w)),Math.abs(prev.x-(i.x+i.w)));t+=gap>Math.max(1,(i.h||8)*0.18)?" ":"";}t+=i.s;prev=i;});
@@ -1471,7 +1484,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const s=it.owner&&it.owner!=="me"?soldiers.find(x=>x.id===it.owner):null;
       const u=s?s.unit:unit;
       // an item with no number is the same item when the type and the holder match
-      const ex=it.num?vis(weapons).find(w=>nn(w.num)===nn(it.num)&&wType(w.type).toLowerCase()===type.toLowerCase())
+      const ex=it.num?sameItem(vis(weapons),type,it.num,it.owner)
         :(it.owner&&it.owner!=="me"&&!it.owner.startsWith("new:"))?vis(weapons).find(w=>!nn(w.num)&&w.owner===it.owner&&wType(w.type).toLowerCase()===type.toLowerCase()):null;
       if(ex){nUpd++;const pv=(own.owner||own.ownerMember)?"":(ownerNameOf(ex)||ex.prevOwnerName||"");ops.push(b=>b.update(fs.doc("weapons/"+ex.id),Object.assign({prevOwnerName:pv},own,{unit:u})));}
       else{nNew++;ops.push(b=>b.set(fs.doc("weapons/"+newId()),Object.assign({type,num:it.num,unit:u,addedBy:uid,importId,at:Date.now()},own)));}
@@ -1837,10 +1850,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     impRows=[];impItems=[];impMode="soldiers";showErr("impErr","");
     const seen=new Set();
     L.forEach(r=>{
-      if(!r.pid){const ex=vis(soldiers).find(s=>sameName(s.name||"",r.name));if(ex&&ex.num)r.pid=ex.num;}
+      if(!r.pid){const ex=vis(soldiers).find(s=>sameName(s.name||"",r.name))||soldierById(matchOwner(r.name)||"");if(ex){if(ex.num)r.pid=ex.num;else r.exId=ex.id;}}
       if(r.pid&&seen.has(r.pid))return;if(r.pid)seen.add(r.pid);
-      const dup=!!r.pid&&vis(soldiers).some(s=>s.num===r.pid);
-      impRows.push(Object.assign(r,{dup,on:!!r.pid&&(!!r.name||dup)}));});
+      const dup=(!!r.pid&&vis(soldiers).some(s=>s.num===r.pid))||!!r.exId;
+      impRows.push(Object.assign(r,{dup,on:(!!r.pid||!!r.exId)&&(!!r.name||dup)}));});
     typeMap={};impRows.forEach(r=>r.weapons.forEach(w=>{if(!(w.type in typeMap))typeMap[w.type]=w.type;}));
     const nw=impRows.reduce((n,r)=>n+r.weapons.length,0),noPid=impRows.filter(r=>!r.pid);
     $("impStatus").textContent="נמצאו "+impRows.length+" חיילים ו-"+nw+' פריטי אמל"ח. בדקו את השמות וסוגי הנשק לפני השמירה.'+(noPid.length?" ל"+noPid.map(r=>r.name).join(", ")+" אין מספר אישי: כתבו אותו בשורה כדי לכלול אותו.":"");
@@ -1889,7 +1902,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         if(Object.keys(u).length){nUpd++;ops.push(b=>b.update(fs.doc("soldiers/"+sid),u));}}
       r.weapons.forEach(w=>{
         const type=tName(w),num=w.num.trim();if(!num)return;
-        const ew=known.find(k=>sameW(k,{type,num}));
+        const ew=sameItem(known,type,num,sid);
         if(ew){if(ew.owner!==sid||ew.ownerMember){nMoved++;ops.push(b=>b.update(fs.doc("weapons/"+ew.id),{owner:sid,ownerMember:"",ownerName:"",unit:sUnit}));}}
         else{nNew++;const wid=newId();known.push({id:wid,type,num,owner:sid});ops.push(b=>b.set(fs.doc("weapons/"+wid),{type,num,owner:sid,unit:sUnit,addedBy:uid,importId,at:Date.now()}));}
       });
