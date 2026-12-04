@@ -107,7 +107,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     t=wType(t).toLowerCase();
     if(/רחפן|רחפנ|drone|מאביק|mavic|dji|מטריס|matrice|אוטל|autel|כטב"?ם/.test(t))return "drone";
     if(/מאג|mag|נגב|negev|מקלע|m249|מא"ג/.test(t))return "mg";
-    if(/שח"?מ|שחמ|חד.?עינ|לילה|mepro|מפרו|pvs|אור כוכבים/.test(t))return "mono";
+    if(/מפרו|mepro/.test(t))return "scope"; // מפרו / מפרו-מור are day sights
+    if(/שח"?מ|שחמ|חד.?עינ|לילה|pvs|אור כוכבים/.test(t))return "mono";
     if(/משקפ|binoc/.test(t))return "bino";
     if(/כוונת|זאבון|פגיון|מאיר|mars|מרס|טריג['׳]?י?קון|trijicon|acog|eotech|aimpoint|אימפוינט|איימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m|קומפ|mor|רפאלי|scope|דוט|לייזר|laser|פנס/.test(t))return "scope";
     if(/אקדח|glock|גלוק|jericho|יריחו|pistol/.test(t))return "pistol";
