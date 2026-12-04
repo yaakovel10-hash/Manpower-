@@ -90,7 +90,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* sights and the guns they sit on: a sight can be "mounted" on one of its holder's guns (w.mount = gun id).
      They stay separate items (each can be credited alone), the link just says which goes with which.
      A gun is expected to have a sight, unless the commander marked it "no sight" or it's an M16 (armor's M16 usually has none). */
-  const isSight=w=>["scope","mono"].includes(weaponKind(w.type));
+  const isSight=w=>weaponKind(w.type)==="scope"; // night gear (שח"ם) is personal, not mounted on a gun
   // what can sit on a gun: sights, and also pointers / illuminators (שפ"ק, ציין, ירור, לייזר, פנס…)
   const isOptic=w=>isSight(w)||["pointer","acc","part"].includes(weaponKind(w.type));
   // a spare barrel belongs to the gun it's named after (קנס"פ נגב → the נגב, קנה ספייר מאג → the מאג)
