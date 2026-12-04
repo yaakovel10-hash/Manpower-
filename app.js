@@ -91,6 +91,14 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isSight(o));
   function sightGaps(sid){return weapons.filter(g=>g.owner===sid&&gunNeedsSight(g)&&!gunSights(g).length);}
   // a sight that just reached a soldier goes on his only gun without a sight, if there is exactly one
+  // one gun and one sight on the same soldier, not linked yet: they go together (once per item, quietly)
+  const linkTried=new Set();let linkT=0;
+  function autoLinkSoon(){clearTimeout(linkT);linkT=setTimeout(autoLinkAll,2500);}
+  async function autoLinkAll(){if(!ready||previewing()||(typeof devSandbox==="function"&&devSandbox()))return;
+    const by=new Map();vis(weapons).forEach(w=>{if(!w.owner)return;if(!by.has(w.owner))by.set(w.owner,[]);by.get(w.owner).push(w);});
+    for(const [sid,L] of by){const G=L.filter(isGun),S=L.filter(isSight);
+      if(G.length!==1||S.length!==1||S[0].mount||linkTried.has(S[0].id))continue;
+      linkTried.add(S[0].id);try{await qc(fs.doc("weapons/"+S[0].id).update({mount:G[0].id}));}catch(_){}}}
   function autoMount(o){if(!o||!isOptic(o)||o.mount||!o.owner)return null;
     const G=weapons.filter(g=>g.owner===o.owner&&isGun(g)&&!gunSights(g).length);return G.length===1?G[0].id:null;}
   function mountPick(o){const G=weapons.filter(g=>g.owner===o.owner&&isGun(g));const b=sheet("על איזה נשק "+wType(o.type)+(o.num?" "+o.num:"")+"?");
@@ -8395,7 +8403,7 @@ const top=el("div","top");
       if(seen.size>=4||Date.now()-t0>1500){renderAll();if(seen.size>=4)fastSaveSoon();}else setTimeout(renderAll,1600);
       if(++got===4)$("status").textContent=navigator.onLine?"מסונכרן בזמן אמת":"אופליין · מוצגים נתונים שמורים";},e=>{console.warn(col,e);$("status").textContent="שגיאה בטעינת "+label+(e.code==="permission-denied"?" (אין הרשאה)":"")+".";}));
     sub("soldiers",v=>{soldiers=v.sort((a,b)=>(b.at||0)-(a.at||0));soldiersLoaded=true;verS++;if(frmList.length)setTimeout(()=>{try{frmRun();}catch(_){}},300);},"החיילים");
-    sub("weapons",v=>{weapons=v.sort((a,b)=>(b.at||0)-(a.at||0));verW++;},'האמל"ח');
+    sub("weapons",v=>{weapons=v.sort((a,b)=>(b.at||0)-(a.at||0));verW++;autoLinkSoon();},'האמל"ח');
     sub("events",v=>{events=v;verE++;try{gcalAuto();}catch(_){}},"האירועים");
     sub("requests",v=>{requests=v;verR++;},'הבקש"צים');
     // personal details sent through the soldiers' link: live, with a notification for each new one
