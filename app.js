@@ -82,10 +82,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* sights and the guns they sit on: a sight can be "mounted" on one of its holder's guns (w.mount = gun id).
      They stay separate items (each can be credited alone), the link just says which goes with which.
      A gun is expected to have a sight, unless the commander marked it "no sight" or it's an M16 (armor's M16 usually has none). */
-  const isOptic=w=>["scope","mono"].includes(weaponKind(w.type));
+  const isSight=w=>["scope","mono"].includes(weaponKind(w.type));
+  // what can sit on a gun: sights, and also pointers / illuminators (שפ"ק, ציין, ירור, לייזר, פנס…)
+  const isOptic=w=>isSight(w)||/ציינ?|שפ"?ק|ירור|לייזר|laser|פנס|peq|dbal|אינפרא/i.test(wType(w.type));
   const isGun=w=>["rifle","mg"].includes(weaponKind(w.type));
   const gunNeedsSight=w=>isGun(w)&&!w.noSight&&!/m-?16/i.test(wType(w.type));
-  const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isOptic(o));
+  const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isSight(o));
   function sightGaps(sid){return weapons.filter(g=>g.owner===sid&&gunNeedsSight(g)&&!gunSights(g).length);}
   // a sight that just reached a soldier goes on his only gun without a sight, if there is exactly one
   function autoMount(o){if(!o||!isOptic(o)||o.mount||!o.owner)return null;
@@ -107,7 +109,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(/מאג|mag|נגב|negev|מקלע|m249|מא"ג/.test(t))return "mg";
     if(/שח"?מ|שחמ|חד.?עינ|לילה|mepro|מפרו|pvs|אור כוכבים/.test(t))return "mono";
     if(/משקפ|binoc/.test(t))return "bino";
-    if(/כוונת|זאבון|פגיון|מאיר|mars|מרס|טריג'?יקון|acog|eotech|aimpoint|mor|רפאלי|scope|דוט|לייזר|laser|פנס/.test(t))return "scope";
+    if(/כוונת|זאבון|פגיון|מאיר|mars|מרס|טריג['׳]?י?קון|trijicon|acog|eotech|aimpoint|אימפוינט|איימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m|קומפ|mor|רפאלי|scope|דוט|לייזר|laser|פנס/.test(t))return "scope";
     if(/אקדח|glock|גלוק|jericho|יריחו|pistol/.test(t))return "pistol";
     if(/רימון|grenade/.test(t))return "grenade";
     if(/מטול|לאו|law|rpg|לאו|מטאדור|matador|טיל|מרגמה|203|m203/.test(t))return "launcher";
@@ -1980,13 +1982,15 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     mine.forEach(w=>{if(!seen.has(w.id))ord.push(w);});
     ord.forEach(w=>{
       const sub=isOptic(w)&&w.mount&&mine.some(g=>g.id===w.mount);
-      const li=el("li","tap"+(sub?" wsub":""));li.onclick=e=>{if(e.target.closest("button"))return;location.hash="weapons";setTimeout(()=>openCard(w),80);};
+      const hasS=isGun(w)&&mine.some(o=>isOptic(o)&&o.mount===w.id),nx=ord[ord.indexOf(w)+1],last=sub&&!(nx&&isOptic(nx)&&nx.mount===w.mount);
+      const li=el("li","tap"+(sub?" wsub":"")+(hasS?" whas":"")+(last?" wlast":""));li.onclick=e=>{if(e.target.closest("button"))return;location.hash="weapons";setTimeout(()=>openCard(w),80);};
       const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
       const info=el("div","info");info.append(el("div","n1",wType(w.type)),numCell(w));
       const fl=faultLine(w);if(fl)info.append(fl);
-      if(isOptic(w)){const g=sub&&mine.find(x=>x.id===w.mount);const m=el("button","wmount"+(g?"":" no"),g?(()=>{const t=wType(g.type);return (/^[\u0590-\u05FF]/.test(t)?"על ה":"על ")+"\u2068"+t+(g.num?" "+g.num:"")+"\u2069";})():"לא משויכת לנשק · שיוך");m.type="button";m.onclick=()=>mountPick(w);info.append(m);}
+      if(isOptic(w)){const g=sub&&mine.find(x=>x.id===w.mount);const m=el("button","wmount"+(g?"":" no"),g?(()=>{const t=wType(g.type);return (/^[\u0590-\u05FF]/.test(t)?"על ה"+t+(g.num?" \u2066"+g.num+"\u2069":""):"על \u2066"+t+(g.num?" "+g.num:"")+"\u2069");})():"לא משויכת לנשק · שיוך");m.type="button";m.onclick=()=>mountPick(w);info.append(m);}
       if(isGun(w)&&!gunSights(w).length){const need=gunNeedsSight(w);const m=el("button","wmount"+(need?" warn":" no"),need?"⚠ אין כוונת משויכת · שיוך":"בלי כוונת · שינוי");m.type="button";m.onclick=()=>sightFor(w);info.append(m);}
       // crediting one of them alone breaks the link
+      if(sub)li.append(el("span","wlink"));
       li.append(ic,info,delBtn(async()=>{const ok=await patch("weapons/"+w.id,{owner:"",mount:"",prevOwnerName:ownerNameOf(w)||""},"tErr");
         if(ok&&isGun(w))for(const o of weapons.filter(o=>o.mount===w.id))await patch("weapons/"+o.id,{mount:""});},"זיכוי"));ul.append(li);
     });
@@ -2403,8 +2407,17 @@ const top=el("div","top");
     if(!cardW)return;
     const w=weapons.find(x=>x.id===cardW);if(!w){closeCard();return;}
     const sb=$("wcStore");sb.setAttribute("aria-pressed",String(!!w.stored));
-    sb.textContent=w.stored?"📦 מאופסן"+(w.storedAt?" מ-"+fmtG(key(new Date(w.storedAt))):"")+" · לחצו להוצאה":"לא מאופסן · לחצו לסימון כמאופסן";
+    sb.textContent=w.stored?"📦 מאופסן"+(w.storedAt?" מ-"+shortD(key(new Date(w.storedAt))):"")+" · הוצאה":"📦 סימון כמאופסן";
     sb.onclick=()=>patch("weapons/"+w.id,w.stored?{stored:false,storedAt:0}:{stored:true,storedAt:Date.now()},"wcErr");
+    // edit right here: name of the item, its צ', or the count for items without one
+    {let eb=$("wcEdit");if(!eb){eb=el("button","ghost sm","✏ עריכה");eb.id="wcEdit";eb.type="button";const row=el("div","wcrow");sb.before(row);row.append(sb,eb);}
+      eb.onclick=()=>{const x=weapons.find(y=>y.id===cardW);if(!x)return;const noNum=!x.num;
+        const F=[{k:"type",l:"סוג / שם",ph:"למשל M4, כוונת מפרו"},{k:"num",l:"מספר צ'",ph:noNum?"אין (ריק)":"",h:"משאירים ריק לפריט בלי מספר"},{k:"qty",l:"כמות",t:"num",show:c=>!String(c("num")||"").trim()}];
+        editSheet("עריכת "+wType(x.type),{type:wType(x.type),num:x.num||"",qty:String(x.qty||1)},F,async V=>{
+          const type=wType(String(V.type||"").trim()),num=String(V.num||"").trim();
+          const o={type,num,qty:num?1:Math.max(1,parseInt(V.qty,10)||1)};return patch("weapons/"+x.id,o,"wcErr");},
+          {check:V=>{const type=wType(String(V.type||"").trim()),num=String(V.num||"").trim();if(!type)return "כתבו סוג";
+            if(num&&weapons.some(y=>y.id!==x.id&&String(y.num||"").trim()===num&&wType(y.type)===type))return "כבר יש "+type+" עם הצ' הזה";return "";}});};}
     $("wcIcon").innerHTML=weaponIcon(w.type);$("wcType").textContent=wType(w.type);$("wcNum").textContent=w.num;
     const s=soldierById(w.owner);
     const wo=$("wcOwner");wo.textContent="";

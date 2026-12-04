@@ -2003,10 +2003,19 @@ html body #homeTiles .tile .td svg.ei,html body #homeTiles>.tile svg.ei,html bod
 .wrsum{padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin-bottom:10px}.wrsh{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}.wrsc{display:flex;flex-wrap:wrap;gap:6px}.wrsi{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:15px}.wrsi b{font-size:17px}
 .vfcat .vfflt,.vfcat .vfok{display:inline-flex!important;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 .vfcat .vfflt svg.ei,.vfcat .vfok svg.ei{color:inherit!important;width:13px!important;height:13px!important}
-#listT li.wsub{margin-inline-start:26px;border-inline-start:2px solid var(--accent)}
+/* a sight mounted on a gun: an elbow line from the gun's icon down to the sight's icon, with a link badge on it */
+#listT li.whas{border-bottom:0;padding-bottom:4px}
+#listT li.wsub{position:relative;margin-inline-start:46px;padding-top:6px;content-visibility:visible!important;contain:none!important;overflow:visible!important}
+#listT li.wsub::before{content:"";position:absolute;right:-24px;top:-10px;width:22px;height:calc(50% + 12px);border:2px solid var(--accent);border-top:0;border-left:0;border-bottom-right-radius:12px;opacity:.75;pointer-events:none}
+#listT li.wsub>.wlink{position:absolute;right:-36px;top:calc(50% - 32px);width:24px;height:24px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20256%20256%27%3E%3Cpath%20d%3D%27M165.66%2C90.34a8%2C8%2C0%2C0%2C1%2C0%2C11.32l-64%2C64a8%2C8%2C0%2C0%2C1-11.32-11.32l64-64A8%2C8%2C0%2C0%2C1%2C165.66%2C90.34ZM215.6%2C40.4a56%2C56%2C0%2C0%2C0-79.2%2C0L106.34%2C70.45a8%2C8%2C0%2C0%2C0%2C11.32%2C11.32l30.06-30a40%2C40%2C0%2C0%2C1%2C56.57%2C56.56l-30.07%2C30.06a8%2C8%2C0%2C0%2C0%2C11.31%2C11.32L215.6%2C119.6a56%2C56%2C0%2C0%2C0%2C0-79.2ZM138.34%2C174.22l-30.06%2C30.06a40%2C40%2C0%2C1%2C1-56.56-56.57l30.05-30.05a8%2C8%2C0%2C0%2C0-11.32-11.32L40.4%2C136.4a56%2C56%2C0%2C0%2C0%2C79.2%2C79.2l30.06-30.07a8%2C8%2C0%2C0%2C0-11.32-11.31Z%27/%3E%3C/svg%3E") center/14px no-repeat,linear-gradient(#000,#000);-webkit-mask-composite:xor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20256%20256%27%3E%3Cpath%20d%3D%27M165.66%2C90.34a8%2C8%2C0%2C0%2C1%2C0%2C11.32l-64%2C64a8%2C8%2C0%2C0%2C1-11.32-11.32l64-64A8%2C8%2C0%2C0%2C1%2C165.66%2C90.34ZM215.6%2C40.4a56%2C56%2C0%2C0%2C0-79.2%2C0L106.34%2C70.45a8%2C8%2C0%2C0%2C0%2C11.32%2C11.32l30.06-30a40%2C40%2C0%2C0%2C1%2C56.57%2C56.56l-30.07%2C30.06a8%2C8%2C0%2C0%2C0%2C11.31%2C11.32L215.6%2C119.6a56%2C56%2C0%2C0%2C0%2C0-79.2ZM138.34%2C174.22l-30.06%2C30.06a40%2C40%2C0%2C1%2C1-56.56-56.57l30.05-30.05a8%2C8%2C0%2C0%2C0-11.32-11.32L40.4%2C136.4a56%2C56%2C0%2C0%2C0%2C79.2%2C79.2l30.06-30.07a8%2C8%2C0%2C0%2C0-11.32-11.31Z%27/%3E%3C/svg%3E") center/14px no-repeat exclude,linear-gradient(#000,#000);pointer-events:none}
+#listT li.wsub:not(.wlast)::after{content:"";position:absolute;right:-24px;top:50%;bottom:-2px;border-right:2px solid var(--accent);opacity:.75;pointer-events:none}
+#listT li.wsub.wlast{border-bottom:1px solid var(--line)}
+#listT li.wsub:not(.wlast){border-bottom:0}
 .wmount{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
 .wmount.warn{border-color:var(--warn);color:var(--warn);font-weight:700}
 .mopts{display:grid;gap:8px;margin:8px 0 12px}.mopt{padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:16px;text-align:right;cursor:pointer}.mopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+.wcrow{display:flex;gap:8px;align-items:stretch}.wcrow>#wcStore{flex:1;min-width:0;margin:0}.wcrow>#wcEdit{flex:none;margin:0;padding-inline:16px}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3271,6 +3280,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=1dbc1a9cda"></script>
+<script src="app.js?v=d6d7582cc6"></script>
 </body>
 </html>
