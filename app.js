@@ -139,7 +139,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(/שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל/.test(t))return "mono";
     if(/משקפ|binoc|מטל"?ר|לטל|rangefind|מד.?טווח/.test(t))return "bino";
     // day sights: red dots, reflex, magnified, fire control
-    if(/כוונת|מפרו|mepro|mor|טריג'?י?קון|trijicon|acog|אקוג|eotech|איו?טק|aimpoint|אי?ימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m\d?|קומפ|רפלקס|reflex|red ?dot|רד ?דוט|דוט|זאבון|פגיון|מאיר|mars|מרס|רפאלי|scope|סמאש|smash|nimrod|נמרוד|holo|הולו/.test(t))return "scope";
+    if(/כוונת|מפרו|mepro|mor|טריג(?!ר)|trij|trijicon|acog|אקוג|eotech|איו?טק|aimpoint|אי?ימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m\d?|קומפ|רפלקס|reflex|red ?dot|רד ?דוט|דוט|זאבון|פגיון|מאיר|mars|מרס|רפאלי|scope|סמאש|smash|nimrod|נמרוד|holo|הולו/.test(t))return "scope";
     if(/נגב|negev|מאג(?!ז)|\bmag\b|fn ?mag|מקלע|m249|מינימי|minimi|מא"ג|0\.?5|\.50|בראונינג|browning|קל"?ש/.test(t))return "mg";
     if(/אקדח|glock|גלוק|jericho|יריחו|pistol|ברטה|beretta|sig|סיג|p226/.test(t))return "pistol";
     if(/רימון|grenade|רס"?ס/.test(t))return "grenade";
