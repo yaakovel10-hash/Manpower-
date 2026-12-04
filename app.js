@@ -63,7 +63,14 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const gunSvg='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M4 24h40l6-4h10v8H48l-4 4H30l-4 14h-9l3-14H4z"/></svg>';
   const IMP={1:"נמוכה",2:"בינונית",3:"גבוהה",4:"דחופה"};
   /* weapon type name without a lone "צ" (= serial number marker) */
-  const wType=t=>String(t||"").replace(/(^|\s)צ['׳"״.:]?(?=\s|$)/g," ").replace(/\s+/g," ").trim()||"נשק";
+  // a plain "נשק" is written as the platoon's default gun, e.g. "נשק (M4)" (set by the platoon's commander)
+  let defGunK="",defGunV="";
+  function defGun(){try{const k=verE+"|"+viewUnitId();if(k===defGunK)return defGunV;defGunK=k;let u=unitById(viewUnitId())||myUnit();defGunV="";
+      const E=visRO(events);while(u){const d=E.find(x=>x.id==="wdef-"+u.id);if(d&&d.gun){defGunV=d.gun;break;}
+        u=units.find(x=>x.depth===u.depth-1&&sameUpTo(x.path,u.path,x.depth));}
+      return defGunV;}catch(_){return "";}}
+  const wType=t=>{const v=String(t||"").replace(/(^|\s)צ['׳"״.:]?(?=\s|$)/g," ").replace(/\s+/g," ").trim()||"נשק";
+    if(/^נשק( אישי)?$/.test(v)||/^[a-z0-9 \-]+$/i.test(v)&&v.length<12){const g=defGun();if(g&&(/^נשק/.test(v)||v.replace(/[\s-]/g,"").toLowerCase()===g.replace(/[\s-]/g,"").toLowerCase()))return "נשק ("+g+")";}return v;};
   const WICON={
     acc:'<rect x="22" y="10" width="20" height="7" rx="2"/><path d="M32 17v10M32 27L15 54M32 27l17 27M32 27v27"/>',
     rifle:'<path d="M2 30.5h8v4H2z"/><path d="M10 28h15v8H10z"/><path d="M14 31v2M17.5 31v2M21 31v2"/><path d="M13 28l1-4h2l1 4"/><path d="M25 27h16v8H25z"/><path d="M36 27v-3h3l1 3"/><path d="M41 29h6v4h-6"/><path d="M47 26h12l3 2v9l-3 2h-4l-3-3h-5z"/><path d="M27 35l-1 9 2 7h5l-1-7 1-9"/><path d="M38 35l2 11h5l-3-11"/><path d="M33 35v2c0 2.5 1.5 4 4 4h1.5"/>',
@@ -3079,6 +3086,10 @@ const top=el("div","top");
   $("atCmdT").onclick=()=>{let v="off";try{v=localStorage.getItem("showCmds")==="off"?"on":"off";localStorage.setItem("showCmds",v);}catch(_){}renderAttend();};
   $("atReset").onclick=()=>{setMarks(rollKey("att"),new Set());renderAttend();toast("הנוכחות אופסה");};
 
+  function openDefGun(){const u=unitById(viewUnitId());if(!u){toast("בחרו קודם מחלקה במסך הראשי");return;}
+    const cur=(visRO(events).find(x=>x.id==="wdef-"+u.id)||{}).gun||"";
+    editSheet("נשק ברירת מחדל · "+unitLabel(u),{gun:cur},[{k:"gun",l:"איזה נשק הוא ה\"נשק\" הרגיל במחלקה?",ph:"למשל M4",h:'כל פריט שרשום רק "נשק" יוצג כ"נשק (M4)". פריטים עם שם אחר (נגב, מאג, מטול…) לא משתנים. משאירים ריק כדי לבטל.'}],
+      async V=>write("events/wdef-"+u.id,{kind:"wdef",unit:Object.assign({},u.path),gun:String(V.gun||"").trim(),by:uid,at:Date.now()}));}
   function renderVerify(){
     if($("v-verify").hidden)return;
     $("vfDate").textContent=fmtToday();
@@ -3090,6 +3101,7 @@ const top=el("div","top");
     // first a card per kind (נשק, כוונת…); tapping one shows its list. The pick stays only while on the screen
     const pick=vfTouched&&(tv==="*"||types.includes(tv))?tv:"";
     const cats=$("vfCats");cats.textContent="";cats.hidden=!!pick;$("vfHead").hidden=!pick;
+    {const g=defGun(),u=unitById(viewUnitId());const c=el("button","vfdef",g?'נשק ברירת מחדל במחלקה: '+g+" · שינוי":"קביעת נשק ברירת מחדל למחלקה");c.type="button";c.onclick=openDefGun;if(u)cats.append(c);}
     if(!pick){
       const ul0=$("vfList"),ua0=$("vfAway");ul0.textContent="";ua0.textContent="";$("vfAwayH").hidden=true;$("vfEmpty").hidden=W.length>0;
       let dn=0;
