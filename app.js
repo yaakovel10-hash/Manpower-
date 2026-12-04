@@ -420,7 +420,18 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     show([h==="soldiers"?"v-soldiers":h==="weapons"?"v-weapons":"v-home"]);
     if(h==="soldiers"){renderS();siCheck();}else if(h==="weapons")renderW();
   }
-  addEventListener("hashchange",()=>{readJoin();route();window.scrollTo(0,0);});
+  // going back returns to where you were on that screen (a soldier's page → back to the list, same spot); going forward starts at the top
+  const scrollPos=new Map(),navStack=[location.hash||"#"];
+  const getY=()=>window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
+  const setY=y=>{window.scrollTo(0,y);if(document.body.scrollTop!==y&&document.body.scrollHeight>document.body.clientHeight)document.body.scrollTop=y;};
+  {let t=0;const save=()=>{t=0;scrollPos.set(location.hash||"#",getY());};
+    addEventListener("scroll",()=>{if(!t)t=requestAnimationFrame(save);},{passive:true,capture:true});}
+  addEventListener("hashchange",e=>{const nh=location.hash||"#";let oh="#";try{oh=new URL(e.oldURL).hash||"#";}catch(_){}
+    const back=navStack.length>1&&navStack[navStack.length-2]===nh;
+    if(back)navStack.pop();else{navStack.push(nh);if(navStack.length>40)navStack.shift();}
+    readJoin();route();
+    const y=back?scrollPos.get(nh):0;
+    if(y){setY(y);requestAnimationFrame(()=>{setY(y);setTimeout(()=>setY(y),120);});}else setY(0);});
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.go;});
 
   /* ---------- join links ---------- */
