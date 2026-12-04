@@ -108,6 +108,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function autoLinkSoon(){clearTimeout(linkT);linkT=setTimeout(autoLinkAll,2500);}
   async function autoLinkAll(){if(!ready||previewing()||(typeof devSandbox==="function"&&devSandbox()))return;
     const by=new Map();vis(weapons).forEach(w=>{if(!w.owner)return;if(!by.has(w.owner))by.set(w.owner,[]);by.get(w.owner).push(w);});
+    // two guns of one type on a soldier from two lists: the one entered later is right, the older record goes
+    for(const [sid,L0] of by){const M=new Map();L0.filter(g=>isGun(g)&&String(g.num||"").trim()).forEach(g=>{const k=weaponKind(g.type)==="rifle"?"rifle":normTy(g.type);if(!M.has(k))M.set(k,[]);M.get(k).push(g);});
+      for(const G of M.values()){if(G.length<2)continue;const S=G.slice().sort((a,c)=>(c.at||0)-(a.at||0)),nw=S[0];
+        for(const o of S.slice(1)){if(!(nw.at>o.at)||linkTried.has("del"+o.id))continue;linkTried.add("del"+o.id);
+          try{for(const x of weapons.filter(x=>x.mount===o.id))await qc(fs.doc("weapons/"+x.id).update({mount:""}));await qc(fs.doc("weapons/"+o.id).delete());
+            const i=L0.indexOf(o);if(i>=0)L0.splice(i,1);}catch(_){}}}}
     for(const [sid,L] of by){
       // only one gun: every sight / pointer / tripod he holds goes on it
       for(const o of L.filter(o=>weaponKind(o.type)==="part"&&!o.mount&&!linkTried.has(o.id))){const g=partTarget(o,L);if(!g)continue;linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:g.id}));}catch(_){}}
