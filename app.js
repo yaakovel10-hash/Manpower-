@@ -86,7 +86,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const isSight=w=>["scope","mono"].includes(weaponKind(w.type));
   // what can sit on a gun: sights, and also pointers / illuminators (שפ"ק, ציין, ירור, לייזר, פנס…)
   const isOptic=w=>isSight(w)||["pointer","acc"].includes(weaponKind(w.type));
-  const isGun=w=>["rifle","mg"].includes(weaponKind(w.type));
+  const isGun=w=>["rifle","mg","gl"].includes(weaponKind(w.type));
   const gunNeedsSight=w=>isGun(w)&&!w.noSight&&!/m-?16/i.test(wType(w.type));
   const gunSights=g=>weapons.filter(o=>o.mount===g.id&&o.owner===g.owner&&isSight(o));
   function sightGaps(sid){return weapons.filter(g=>g.owner===sid&&gunNeedsSight(g)&&!gunSights(g).length);}
@@ -96,11 +96,15 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function autoLinkSoon(){clearTimeout(linkT);linkT=setTimeout(autoLinkAll,2500);}
   async function autoLinkAll(){if(!ready||previewing()||(typeof devSandbox==="function"&&devSandbox()))return;
     const by=new Map();vis(weapons).forEach(w=>{if(!w.owner)return;if(!by.has(w.owner))by.set(w.owner,[]);by.get(w.owner).push(w);});
-    for(const [sid,L] of by){const G=L.filter(isGun),S=L.filter(isSight);
-      if(G.length!==1||S.length!==1||S[0].mount||linkTried.has(S[0].id))continue;
-      linkTried.add(S[0].id);try{await qc(fs.doc("weapons/"+S[0].id).update({mount:G[0].id}));}catch(_){}}}
+    for(const [sid,L] of by){
+      // pair each kind on its own: זאבון ↔ מטולון, other sight ↔ rifle / machine gun; only when it's one and one
+      for(const z of [true,false]){const S=L.filter(o=>isSight(o)&&/זאבון/.test(wType(o.type))===z),G=L.filter(g=>isGun(g)&&(weaponKind(g.type)==="gl")===z);
+        if(G.length!==1||S.length!==1||S[0].mount||linkTried.has(S[0].id))continue;
+        linkTried.add(S[0].id);try{await qc(fs.doc("weapons/"+S[0].id).update({mount:G[0].id}));}catch(_){}}}}
+  // a זאבון belongs on the grenade launcher, any other sight on a rifle / machine gun
+  const sightGoesOn=(o,g)=>/זאבון/.test(wType(o.type))?weaponKind(g.type)==="gl":weaponKind(g.type)!=="gl";
   function autoMount(o){if(!o||!isOptic(o)||o.mount||!o.owner)return null;
-    const G=weapons.filter(g=>g.owner===o.owner&&isGun(g)&&!gunSights(g).length);return G.length===1?G[0].id:null;}
+    const G=weapons.filter(g=>g.owner===o.owner&&isGun(g)&&!gunSights(g).length&&sightGoesOn(o,g));return G.length===1?G[0].id:null;}
   function mountPick(o){const G=weapons.filter(g=>g.owner===o.owner&&isGun(g));const b=sheet("על איזה נשק "+wType(o.type)+(o.num?" "+o.num:"")+"?");
     b.append(el("div","mini","השיוך רק אומר שהן הולכות יחד. אפשר עדיין לזכות כל אחד מהם לבד."));
     const ul=el("div","mopts");
@@ -129,14 +133,16 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(/נגב|negev|מאג(?!ז)|\bmag\b|fn ?mag|מקלע|m249|מינימי|minimi|מא"ג|0\.?5|\.50|בראונינג|browning|קל"?ש/.test(t))return "mg";
     if(/אקדח|glock|גלוק|jericho|יריחו|pistol|ברטה|beretta|sig|סיג|p226/.test(t))return "pistol";
     if(/רימון|grenade|רס"?ס/.test(t))return "grenade";
-    if(/מטול|לאו|law|m72|rpg|מטאדור|matador|טיל|ספייק|spike|גיל|מרגמה|mortar|203|m203|רוני|מטמו/.test(t))return "launcher";
+    // under-barrel grenade launcher (מטולון / M203): its own sight, usually a זאבון
+    if(/מטולון|m-?203|\b203\b|מטול רימונים|grenade launcher|m-?320|רומ"ח/.test(t))return "gl";
+    if(/מטול|לאו|law|m72|rpg|מטאדור|matador|טיל|ספייק|spike|גיל|מרגמה|mortar|רוני|מטמו/.test(t))return "launcher";
     if(/קשר|מכשיר|radio|710|מ\.?ק(\s|$)|מ"ק|רדיו|פרס|מבן|prc|מוטורולה|motorola|שו"?ב/.test(t))return "radio";
     if(/וסט|אפוד|קרמי|שכפ"?ץ|שכפץ|פלט|plate/.test(t))return "vest";
     if(/קסדה|helmet|קסדת/.test(t))return "helmet";
     if(/m-?4|m-?16|car-?15|ar-?15|תבור|tavor|\btar\b|tar-?21|מיקרו|x-?95|רובה|קרבין|carbine|ארד|arad|גליל|galil|צלף|m24|m110|sr-?25|ברט|barrett|רמינגטון|remington|נשק/.test(t))return "rifle";
     return "box";
   }
-  const weaponIcon=t=>'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(WICON[weaponKind(t)]||WICON[weaponKind(t)==="pointer"?"scope":"box"])+'</svg>';
+  const weaponIcon=t=>'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(WICON[weaponKind(t)]||WICON[{pointer:"scope",gl:"launcher"}[weaponKind(t)]||"box"])+'</svg>';
 
   const ST={pending:"ממתין לאישור",approved:"אושר",rejected:"נדחה"};
 
