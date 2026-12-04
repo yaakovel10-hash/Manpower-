@@ -357,11 +357,16 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // big lists of a screen you left are emptied (they're rebuilt when you come back), so the page stays light
   const HEAVY={"v-weapons":["listW"],"v-zr":["zrBox"],"v-verify":["vfList"],"v-soldiers":["listS"],"v-gaps":["gpS","gpW"],"v-reqs":["rqList"],"v-med":["mdList"]};
   const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // in ביסל"ח the same screen is called "מ"כים מתרגלים"
+  function mkName(){let u=null;try{u=unitById(viewUnitId())||myUnit();}catch(_){}const b=u&&u.path&&u.path.b||"";return /ביסל"?ח|ביסלח/.test(String(b))?'מ"כים מתרגלים':'חניכת מ"כים';}
+  function mkNames(){const n=mkName();const t=document.querySelector('#homeTiles a[href="#mk"] .t');if(t&&t.textContent!==n)t.textContent=n;
+    const h=document.querySelector("#v-mk .bar h1");if(h&&h.textContent!==n)h.textContent=n;}
   function show(ids){
     ALL.forEach(i=>{const hide=!ids.includes(i),el_=$(i);
       if(hide&&!el_.hidden&&HEAVY[i]){HEAVY[i].forEach(x=>{const n=$(x);if(n)n.textContent="";});}
       const opening=!hide&&el_.hidden;el_.hidden=hide;
       if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:170,easing:"cubic-bezier(.2,.7,.2,1)"});}catch(_){}});
+    try{mkNames();}catch(_){}
     try{tabsUpdate();}catch(_){}
     if(ids.includes("v-home"))try{renderTileData();}catch(_){}
     $("bootStatus").hidden=true;
@@ -6073,7 +6078,7 @@ const top=el("div","top");
   const mkStep=dir=>{const d=parseKey(mkDay||todayKey());d.setDate(d.getDate()+(mkPer==="week"?7:1)*dir);let k=key(d);if(k>todayKey())k=todayKey();mkDay=k===todayKey()?null:k;renderMk();};
   $("mkPrev").onclick=()=>mkStep(-1);$("mkNext").onclick=()=>mkStep(1);
   $("mkWa").onclick=()=>{const k=mkDay||todayKey(),R=mkRank(mkTrainees(),mkPer,k).filter(r=>r.n);if(!R.length){toast("עוד אין הערכות לשלוח");return;}
-    const L=['*חניכת מ"כים – '+mkWhen()+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
+    const L=['*'+mkName()+' – '+mkWhen()+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
     L.push("","*הכי טוב בכל קטגוריה:*");mkAllCats(R).forEach(c=>{let best=null,bv=0;R.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});if(best)L.push("• "+c+": "+cleanName(best.name)+" ★"+bv.toFixed(1));});
     const KI=R.map(r=>{const k1=[],i1=[];r.E.forEach(x=>{(x.keep||[]).forEach(t=>k1.push(t));(x.improve||[]).forEach(t=>i1.push(t));});return [r.s.name,k1,i1];}).filter(x=>x[1].length||x[2].length);
     if(KI.length){L.push("","*שימור ושיפור:*");KI.forEach(([nm,k1,i1])=>{L.push(nm+":");k1.forEach(t=>L.push("  👍 "+t));i1.forEach(t=>L.push("  🔧 "+t));});}
@@ -7768,10 +7773,10 @@ const top=el("div","top");
     const T=navTiles(),L=navList();
     const h=location.hash.replace("#","");
     const mo=document.body.classList.contains("moreopen");
-    {const sig=(mo?"M":"")+L.join(",")+"|"+h+"|"+T.map(t=>{const k=t.getAttribute("href").slice(1);return k+":"+(TILE_RUB[k]?alertN(TILE_RUB[k]):0);}).join(",");if(sig===tabsSig&&tabsEl.firstChild)return;tabsSig=sig;}
+    {const sig=mkName()+(mo?"M":"")+L.join(",")+"|"+h+"|"+T.map(t=>{const k=t.getAttribute("href").slice(1);return k+":"+(TILE_RUB[k]?alertN(TILE_RUB[k]):0);}).join(",");if(sig===tabsSig&&tabsEl.firstChild)return;tabsSig=sig;}
     const inner=el("div","tin");
     // the bar is narrow: long names get a short form so nothing is cut ("הישגים נד…")
-    const TAB_SHORT={goals:"הישגים",orbat:"מבנה",mk:"חניכה",verify:'אמל"ח',absent:"היעדרויות",tash:'ת"ש',nmr:'נמ"ר',mine:'הצל"מ שלי'};
+    const TAB_SHORT={goals:"הישגים",orbat:"מבנה",mk:mkName()==='חניכת מ"כים'?"חניכה":'מ"כים',verify:'אמל"ח',absent:"היעדרויות",tash:'ת"ש',nmr:'נמ"ר',mine:'הצל"מ שלי'};
     const tab=(href,svg,label,rub,act)=>{const a=el("a",act?"on":"");a.href=href;
       const ic=el("span");svgSet(ic,svg);a.append(ic.firstChild||ic,el("span","tl",label));
       const n=rub?alertN(rub):0;if(n){a.append(el("span","tb",n>99?"99+":String(n)));}
