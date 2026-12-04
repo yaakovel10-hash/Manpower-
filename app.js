@@ -97,6 +97,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   async function autoLinkAll(){if(!ready||previewing()||(typeof devSandbox==="function"&&devSandbox()))return;
     const by=new Map();vis(weapons).forEach(w=>{if(!w.owner)return;if(!by.has(w.owner))by.set(w.owner,[]);by.get(w.owner).push(w);});
     for(const [sid,L] of by){
+      // only one gun: every sight / pointer / tripod he holds goes on it
+      {const A=L.filter(isGun);if(A.length===1){for(const o of L.filter(o=>isOptic(o)&&!o.mount&&!linkTried.has(o.id))){linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:A[0].id}));}catch(_){}}continue;}}
       // pair each kind on its own: זאבון ↔ מטולון, other sight ↔ rifle / machine gun; only when it's one and one
       for(const z of [true,false]){const S=L.filter(o=>isSight(o)&&/זאבון/.test(wType(o.type))===z),G=L.filter(g=>isGun(g)&&(weaponKind(g.type)==="gl")===z);
         if(G.length!==1||S.length!==1||S[0].mount||linkTried.has(S[0].id))continue;
@@ -104,6 +106,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // a זאבון belongs on the grenade launcher, any other sight on a rifle / machine gun
   const sightGoesOn=(o,g)=>/זאבון/.test(wType(o.type))?weaponKind(g.type)==="gl":weaponKind(g.type)!=="gl";
   function autoMount(o){if(!o||!isOptic(o)||o.mount||!o.owner)return null;
+    {const A=weapons.filter(g=>g.owner===o.owner&&isGun(g));if(A.length===1)return A[0].id;} // his only gun: everything goes on it
     const G=weapons.filter(g=>g.owner===o.owner&&isGun(g)&&!gunSights(g).length&&sightGoesOn(o,g));return G.length===1?G[0].id:null;}
   function mountPick(o){const G=weapons.filter(g=>g.owner===o.owner&&isGun(g));const b=sheet("על איזה נשק "+wType(o.type)+(o.num?" "+o.num:"")+"?");
     b.append(el("div","mini","השיוך רק אומר שהן הולכות יחד. אפשר עדיין לזכות כל אחד מהם לבד."));
