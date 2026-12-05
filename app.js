@@ -6120,7 +6120,9 @@ const top=el("div","top");
     const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
     {const ed=el("button","linkbtn","⚙︎ קטגוריות לדירוג");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
     // this trainee was rated on another set of categories: make that set the platoon's for everyone, in one tap
-    {const mine=Object.keys(sc).filter(c=>sc[c]),C=mkCats();
+    {const last=visRO(events).filter(x=>x.kind==="mkev"&&x.soldierId===so.id&&x.scores&&Object.keys(x.scores).some(c=>x.scores[c])).sort((a,c)=>(c.at||0)-(a.at||0))[0];
+      const src=Object.keys(sc).some(c=>sc[c])?sc:(last?last.scores:{});
+      const mine=Object.keys(src).filter(c=>src[c]),C=mkCats();
       if(mine.length>=2&&(mine.length!==C.length||mine.some(c=>!C.includes(c)))){const u=mkUnit();
         const mk=el("button","ghost","הקטגוריות של "+cleanName(so.name)+" ("+mine.length+") לכל המחלקה");mk.type="button";
         mk.onclick=async()=>{if(!u)return toast("בחרו קודם מחלקה");const c=mkCfg();mk.disabled=true;
