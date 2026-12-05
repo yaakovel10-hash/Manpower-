@@ -116,11 +116,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
             const i=L0.indexOf(o);if(i>=0)L0.splice(i,1);}catch(_){}}}}
     for(const [sid,L] of by){
       // only one gun: every sight / pointer / tripod he holds goes on it
-      for(const o of L.filter(o=>weaponKind(o.type)==="part"&&!o.mount&&!linkTried.has(o.id))){const g=partTarget(o,L);if(!g)continue;linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:g.id}));}catch(_){}}
-      {const A=L.filter(isGun);if(A.length===1){for(const o of L.filter(o=>isOptic(o)&&weaponKind(o.type)!=="part"&&!o.mount&&!linkTried.has(o.id))){linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:A[0].id}));}catch(_){}}continue;}}
+      for(const o of L.filter(o=>weaponKind(o.type)==="part"&&!o.mount&&!o.mountManual&&!linkTried.has(o.id))){const g=partTarget(o,L);if(!g)continue;linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:g.id}));}catch(_){}}
+      {const A=L.filter(isGun);if(A.length===1){for(const o of L.filter(o=>isOptic(o)&&weaponKind(o.type)!=="part"&&!o.mount&&!o.mountManual&&!linkTried.has(o.id))){linkTried.add(o.id);try{await qc(fs.doc("weapons/"+o.id).update({mount:A[0].id}));}catch(_){}}continue;}}
       // pair each kind on its own: זאבון ↔ מטולון, other sight ↔ rifle / machine gun; only when it's one and one
       for(const z of [true,false]){const S=L.filter(o=>isSight(o)&&/זאבון/.test(wType(o.type))===z),G=L.filter(g=>isGun(g)&&(weaponKind(g.type)==="gl")===z);
-        if(G.length!==1||S.length!==1||S[0].mount||linkTried.has(S[0].id))continue;
+        if(G.length!==1||S.length!==1||S[0].mount||S[0].mountManual||linkTried.has(S[0].id))continue;
         linkTried.add(S[0].id);try{await qc(fs.doc("weapons/"+S[0].id).update({mount:G[0].id}));}catch(_){}}}}
   // a זאבון belongs on the grenade launcher, any other sight on a rifle / machine gun
   const sightGoesOn=(o,g)=>/זאבון/.test(wType(o.type))?weaponKind(g.type)==="gl":weaponKind(g.type)!=="gl";
@@ -131,12 +131,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function mountPick(o){const G=weapons.filter(g=>g.owner===o.owner&&isGun(g));const b=sheet("על איזה נשק "+wType(o.type)+(o.num?" "+o.num:"")+"?");
     b.append(el("div","mini","השיוך רק אומר שהן הולכות יחד. אפשר עדיין לזכות כל אחד מהם לבד."));
     const ul=el("div","mopts");
-    G.forEach(g=>{const x=el("button","mopt"+(o.mount===g.id?" on":""),wType(g.type)+(g.num?" · "+g.num:""));x.type="button";x.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:g.id});};ul.append(x);});
-    const no=el("button","mopt"+(!o.mount?" on":""),"לא משויכת לנשק");no.type="button";no.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:""});};ul.append(no);
+    G.forEach(g=>{const x=el("button","mopt"+(o.mount===g.id?" on":""),wType(g.type)+(g.num?" · "+g.num:""));x.type="button";x.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:g.id,mountManual:true});};ul.append(x);});
+    const no=el("button","mopt"+(!o.mount?" on":""),"הפרדה: לא משויך לאף נשק");no.type="button";no.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:"",mountManual:true});toast("הופרד מהנשק");};ul.append(no);
     if(!G.length)b.append(el("div","mini","לחייל הזה אין נשק רשום."));b.append(ul);}
   function sightFor(g){const O=weapons.filter(o=>o.owner===g.owner&&isOptic(o)&&o.mount!==g.id);const b=sheet("כוונת ל"+wType(g.type)+(g.num?" "+g.num:""));
     const ul=el("div","mopts");
-    O.forEach(o=>{const on=o.mount&&weapons.find(x=>x.id===o.mount);const x=el("button","mopt",wType(o.type)+(o.num?" · "+o.num:"")+(on?" (עכשיו על "+wType(on.type)+")":""));x.type="button";x.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:g.id});};ul.append(x);});
+    O.forEach(o=>{const on=o.mount&&weapons.find(x=>x.id===o.mount);const x=el("button","mopt",wType(o.type)+(o.num?" · "+o.num:"")+(on?" (עכשיו על "+wType(on.type)+")":""));x.type="button";x.onclick=async()=>{closeSheet();await patch("weapons/"+o.id,{mount:g.id,mountManual:true});};ul.append(x);});
     if(O.length)b.append(el("div","mini","הכוונות שהחייל חתום עליהן:"),ul);else b.append(el("div","mini","החייל לא חתום על כוונת. מוסיפים אותה בכרטיס החייל (\"הוספת נשק לחייל\") עם הצ' שלה, והיא תשויך לנשק הזה."));
     const ns=el("button","ghost",g.noSight?"בעצם יש לנשק הזה כוונת":"לנשק הזה אין כוונת");ns.type="button";ns.onclick=async()=>{closeSheet();await patch("weapons/"+g.id,{noSight:!g.noSight});};b.append(ns);}
   /* what an item is, from the name a commander typed (Hebrew slang, English model names, with or without dashes/quotes).
@@ -2127,7 +2127,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const ic=el("div","wicon");svgSet(ic,weaponIcon(w.type));
       const info=el("div","info");info.append(el("div","n1",wType(w.type)),numCell(w));
       const fl=faultLine(w);if(fl)info.append(fl);
-      if(isOptic(w)){const g=sub&&mine.find(x=>x.id===w.mount);const m=el("button","wmount"+(g?"":" no"),g?(()=>{const t=wType(g.type);return (/^[\u0590-\u05FF]/.test(t)?"על ה"+t+(g.num?" \u2066"+g.num+"\u2069":""):"על \u2066"+t+(g.num?" "+g.num:"")+"\u2069");})():"לא משויכת לנשק · שיוך");m.type="button";m.onclick=()=>mountPick(w);info.append(m);}
+      if(isOptic(w)){const g=sub&&mine.find(x=>x.id===w.mount);const m=el("button","wmount"+(g?"":" no"),g?(()=>{const t=wType(g.type);return (/^[\u0590-\u05FF]/.test(t)?"על ה"+t+(g.num?" \u2066"+g.num+"\u2069":""):"על \u2066"+t+(g.num?" "+g.num:"")+"\u2069")+" · שינוי / הפרדה";})():"לא משויכת לנשק · שיוך");m.type="button";m.onclick=()=>mountPick(w);info.append(m);}
       if(isGun(w)&&!gunSights(w).length){const need=gunNeedsSight(w);const m=el("button","wmount"+(need?" warn":" no"),need?"⚠ אין כוונת משויכת · שיוך":"בלי כוונת · שינוי");m.type="button";m.onclick=()=>sightFor(w);info.append(m);}
       // crediting one of them alone breaks the link
       if(sub)li.append(el("span","wlink"));
