@@ -6072,7 +6072,9 @@ const top=el("div","top");
   const mkCats=()=>{const c=mkCfg();if(c&&Array.isArray(c.cats)&&c.cats.length)return c.cats;const P=prefSrc();if(P&&Array.isArray(P.mkCats)&&P.mkCats.length)return P.mkCats;return [];};
   // the summary covers every category someone rated, whoever's list it came from
   const mkAllCats=R=>{const o=[...mkCats()];R.forEach(r=>r.E.forEach(x=>Object.keys(x.scores||{}).forEach(c=>{if(!o.includes(c))o.push(c);})));return o;};
-  const mkTrainees=()=>{const c=mkCfg();return c?(c.ids||[]).map(id=>soldierById(id)).filter(Boolean):[];};
+  // who practices now: picked, and his period (if one was set) hasn't ended
+  const mkPerOf=sid=>{const c=mkCfg();return (c&&c.per&&c.per[sid])||null;};
+  const mkTrainees=()=>{const c=mkCfg(),t=todayKey();return c?(c.ids||[]).filter(id=>{const p=c.per&&c.per[id];return !p||!p.to||p.to>=t;}).map(id=>soldierById(id)).filter(Boolean):[];};
   const weekStart=k=>{const d=parseKey(k);d.setDate(d.getDate()-d.getDay());return key(d);};
   const mkKey=(per,k)=>per==="week"?weekStart(k):k;
   const mkEvalId=(sid,per,k)=>"mkev-"+sid+"-"+per+"-"+mkKey(per,k);
@@ -6090,8 +6092,84 @@ const top=el("div","top");
   function mkMigrate(){if(mkMig||previewing())return;const u=mkUnit(),c=mkCfg();if(!u||!me||!Array.isArray(me.mkCats)||!me.mkCats.length)return;
     if(c&&Array.isArray(c.cats)&&c.cats.length){mkMig=true;return;}
     mkMig=true;write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c&&c.ids)||[],cats:me.mkCats.slice(),by:uid,at:Date.now()}).catch(()=>{mkMig=false;});}
+  /* the overview: everyone who has practiced, with numbers, bars and a trend (animated once when the screen opens) */
+  let mkDashAnim=true,mkDashSig="";
+  addEventListener("hashchange",()=>{if(location.hash==="#mk"){mkDashAnim=true;mkDashSig="";}});
+  function renderMkDash(){const box=$("mkDash");if(!box)return;const u=mkUnit();
+    const E=mkEvals().filter(x=>u&&x.unit&&sameUpTo(x.unit,u.path,u.depth)),sig=[verE,verS,u&&u.id].join("|");if(sig===mkDashSig&&box.firstChild)return;mkDashSig=sig;
+    const anim=mkDashAnim&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);mkDashAnim=false;const A=(n,k,o)=>{if(anim)wa(n,k,o);};
+    box.textContent="";const T=mkTrainees(),t=todayKey();
+    const ids=[...new Set(E.map(x=>x.soldierId).concat(T.map(x=>x.id)))].filter(id=>soldierById(id));
+    if(!ids.length){box.append(el("div","fdempty",'עוד אין מ"כים שתרגלו. מוסיפים מ"כ מתרגל בכפתור למעלה, ואחר כך מדרגים אותו בכוכבים.'));return;}
+    const vals=L=>{const v=[];L.forEach(x=>Object.values(x.scores||{}).forEach(n=>{if(n>0)v.push(n);}));return v;};
+    const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
+    // 1. three numbers
+    {const k=el("div","fdk"),todayE=E.filter(x=>x.per==="day"&&x.key===t),did=new Set(todayE.map(x=>x.soldierId).filter(id=>T.some(s=>s.id===id))).size;
+      const t1=el("div");t1.append(vzRingS([[did,"ok"],[Math.max(0,T.length-did),"mute"]],T.length?did+"/"+T.length:"—",anim),el("span",null,"הוערכו היום"));
+      const t2=el("div"),b2=el("b",null,String(ids.length));t2.append(b2,el("span",null,'מ"כים תרגלו'));if(anim)countUp(b2,String(ids.length));
+      const av=mean(vals(E)),t3=el("div"),b3=el("b",null,av?"★"+av.toFixed(1):"—");t3.append(b3,el("span",null,"ממוצע כללי"));
+      k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}
+    // 2. the table of everyone: average, how many ratings, his period, now / before
+    {const c=el("div","fdc"),h=el("h3");h.append('כל המ"כים',el("small",null,"ממוצע כוכבים מכל ההערכות"));c.append(h);
+      const R=ids.map(id=>{const L=E.filter(x=>x.soldierId===id);return {s:soldierById(id),L,av:mean(vals(L)),now:T.some(x=>x.id===id),p:mkPerOf(id)};}).sort((a,b)=>(b.av-a.av)||(b.L.length-a.L.length));
+      R.forEach((r,i)=>{const row=el("button","mkdrow"+(i===0&&r.av?" top":""));row.type="button";
+        const nm=el("div","mkdn");nm.append(el("b",null,cleanName(r.s.name)),el("span","mini",[r.now?(r.p&&r.p.to?"עד "+shortD(r.p.to):"מתרגל"):"תרגל",r.L.length+" הערכות"].join(" · ")));
+        const bar=el("div","mkdbar"),fill=el("i");fill.style.width=(r.av/5*100).toFixed(0)+"%";bar.append(fill);
+        row.append(el("span","mkrk",String(i+1)),nm,bar,el("b","mkavg"+(r.av?"":" none"),r.av?"★"+r.av.toFixed(1):"—"));
+        row.onclick=()=>mkOpen(r.s);c.append(row);A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:200+i*70,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+      box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:100,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}
+    // 3. by category: the platoon's average and who leads it
+    {const C=mkAllCats(ids.map(id=>({E:E.filter(x=>x.soldierId===id)}))).filter(cat=>E.some(x=>(x.scores||{})[cat]>0));
+      if(C.length){const c=el("div","fdc"),h=el("h3");h.append("לפי קטגוריה",el("small",null,"ממוצע · המוביל"));c.append(h);
+        C.map(cat=>{const v=[];let best=null,bv=0;ids.forEach(id=>{const a=mkAvg(E.filter(x=>x.soldierId===id),cat);if(a.n){v.push(a.avg);if(a.avg>bv){bv=a.avg;best=id;}}});
+          return {cat,av:mkAvg(E,cat).avg,best,bv};}).sort((a,b)=>b.av-a.av).forEach((r,i)=>{
+          const row=el("div","mkdcat"),bar=el("div","mkdbar"),fill=el("i");fill.style.width=(r.av/5*100).toFixed(0)+"%";bar.append(fill);
+          const tx=el("div","mkdn");tx.append(el("b",null,r.cat),el("span","mini",r.best?"מוביל: "+cleanName(soldierById(r.best).name)+" ★"+r.bv.toFixed(1):""));
+          row.append(tx,bar,el("b","mkavg","★"+r.av.toFixed(1)));c.append(row);A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:350+i*50,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+        box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:200,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}}
+    // 4. the trend: daily average, last 14 days
+    {const D=[];for(let i=13;i>=0;i--){const d=key(addD(new Date(),-i)),L=E.filter(x=>x.per==="day"&&x.key===d),v=vals(L);D.push({d,v:v.length?mean(v):null});}
+      const pts=D.filter(p=>p.v!=null);if(pts.length){const c=el("div","fdc"),h=el("h3");h.append("מגמה",el("small",null,"ממוצע יומי · 14 ימים"));c.append(h);
+        const W=300,H=96,P=10,X=i=>P+i*(W-2*P)/13,Y=v=>12+(1-(v-1)/4)*(H-34);
+        let sv='<svg viewBox="0 0 '+W+' '+H+'" style="direction:ltr;width:100%" aria-hidden="true">';
+        [1,3,5].forEach(g=>{sv+='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="'+(W-P+2)+'" y="'+(Y(g)+3)+'" font-size="9" style="fill:var(--muted)">'+g+'</text>';});
+        const P2=D.map((p,i)=>p.v==null?null:[X(i),Y(p.v)]).filter(Boolean),d=P2.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+        if(P2.length>1)sv+='<path class="mkdl" d="'+d+'" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--ok)"/>';
+        P2.forEach(p=>{sv+='<circle class="mkdp" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.2" style="fill:var(--ok);stroke:var(--surface)" stroke-width="1.5"/>';});
+        sv+='<text x="'+P+'" y="'+(H-3)+'" font-size="9.5" style="fill:var(--muted)">'+shortD(D[0].d)+'</text><text x="'+(W-P)+'" y="'+(H-3)+'" font-size="9.5" text-anchor="end" style="fill:var(--muted)">היום</text></svg>';
+        const w=el("div");w.innerHTML=sv;const svg=w.firstChild;c.append(svg);
+        if(anim){const l=svg.querySelector(".mkdl");if(l){l.style.strokeDasharray=800;wa(l,[{strokeDashoffset:800},{strokeDashoffset:0}],{duration:1100,delay:400,easing:"cubic-bezier(.4,0,.2,1)",fill:"backwards"});}
+          svg.querySelectorAll(".mkdp").forEach((p,i)=>wa(p,[{opacity:0},{opacity:1}],{duration:250,delay:450+i*60,fill:"backwards"}));}
+        box.append(c);A(c,[{opacity:0},{opacity:1}],{duration:500,delay:300,fill:"backwards"});}}
+  }
+  // add a practicing squad leader: who, and for how long
+  function mkAddOpen(){const u=mkUnit();if(!u){toast("בחרו קודם מחלקה במסך הראשי");return;}
+    const c=mkCfg(),cur=new Set(mkTrainees().map(x=>x.id));const b=sheet('הוספת מ"כ מתרגל');
+    let pick=null,days=7,to="";
+    b.append(el("div","wsht","מי מתרגל?"));
+    const q=el("input");q.type="search";q.placeholder="חיפוש חייל…";q.className="vpq";b.append(q);
+    const ul=el("div","mopts mkaddl");b.append(ul);
+    const draw=()=>{ul.textContent="";const tq=q.value.trim();
+      vis(soldiers).filter(s=>!cur.has(s.id)&&(!tq||(s.name||"").includes(tq))).sort((a,c2)=>(a.squad||"ת").localeCompare(c2.squad||"ת")||(a.name||"").localeCompare(c2.name||"","he")).slice(0,40).forEach(s=>{
+        const o=el("button","mopt"+(pick===s.id?" on":""));o.type="button";o.append(el("b",null,s.name),el("span","mini"," "+[s.role&&s.role!=="חייל"?s.role:"",s.squad?"כיתה "+s.squad:""].filter(Boolean).join(" · ")));
+        o.onclick=()=>{pick=s.id;draw();};ul.append(o);});
+      if(!ul.children.length)ul.append(el("div","mini","לא נמצא."));};
+    q.oninput=draw;draw();
+    b.append(el("div","wsht","לכמה זמן?"));
+    const ch=el("div","chips mkdur"),D=[[1,"יום"],[3,"3 ימים"],[7,"שבוע"],[14,"שבועיים"],[0,"עד תאריך"]];
+    const dt=el("input");dt.type="date";dt.hidden=true;dt.min=todayKey();
+    const drawC=()=>{ch.textContent="";D.forEach(([n,l])=>{const x=el("button","chipbtn"+(days===n?" on":""),l);x.type="button";x.onclick=()=>{days=n;dt.hidden=n!==0;drawC();};ch.append(x);});};drawC();
+    dt.onchange=()=>{to=dt.value;};b.append(ch,dt);
+    const er=el("p","err");er.hidden=true;const sv=el("button","primary","הוספה");sv.type="button";
+    sv.onclick=async()=>{if(!pick){er.hidden=false;er.textContent="בחרו מי מתרגל.";return;}
+      const end=days?key(addD(new Date(),days-1)):to;if(!end){er.hidden=false;er.textContent="בחרו תאריך סיום.";return;}
+      sv.disabled=true;const ids=[...new Set(((c&&c.ids)||[]).concat(pick))],per=Object.assign({},(c&&c.per)||{},{[pick]:{from:todayKey(),to:end}});
+      const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids,per,cats:(c&&c.cats)||[],by:uid,at:Date.now()});
+      sv.disabled=false;if(ok){closeSheet();toast(cleanName(soldierById(pick).name)+" מתרגל עד "+shortD(end));mkDashSig="";renderMk();}};
+    b.append(er,sv);}
   function renderMk(){
     try{mkMigrate();}catch(_){}
+    try{renderMkDash();}catch(e){console.warn("mkdash",e);}
     const k=mkDay||todayKey(),T=mkTrainees(),R=mkRank(T,mkPer,k);
     document.querySelectorAll("#mkPer button").forEach(b=>b.classList.toggle("on",b.dataset.p===mkPer));
     $("mkWhen").textContent=mkWhen();$("mkNext").disabled=mkKey(mkPer,k)>=mkKey(mkPer,todayKey());
@@ -6148,7 +6226,7 @@ const top=el("div","top");
     b.append(list);
     const sv=el("button","primary","שמירה");sv.type="button";
     sv.onclick=async()=>{sv.disabled=true;
-      const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:[...sel],cats:(c&&c.cats)||[],by:uid,at:Date.now()});
+      const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:[...sel],per:(c&&c.per)||{},cats:(c&&c.cats)||[],by:uid,at:Date.now()});
       sv.disabled=false;if(ok){closeSheet();renderMk();}};
     b.append(sv);}
   // my own rating categories: add, rename, remove, reorder by retyping
@@ -6166,6 +6244,7 @@ const top=el("div","top");
       catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
     if(!L.length)box.append(el("div","mini","עוד אין קטגוריות. לוחצים \"+ קטגוריה\" ומוסיפים את מה שרוצים לדרג."));b.append(add,sv);}
   $("d1Btn").onclick=d1Open;
+  $("mkAdd").onclick=mkAddOpen;
   $("mkPick").onclick=mkPickOpen;
   $("mkCatsBtn").onclick=()=>mkCatsOpen();
   document.querySelectorAll("#mkPer button").forEach(x=>x.onclick=()=>{mkPer=x.dataset.p;renderMk();});
