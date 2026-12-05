@@ -6126,7 +6126,11 @@ const top=el("div","top");
           return {cat,av:mkAvg(E,cat).avg,best,bv};}).sort((a,b)=>b.av-a.av).forEach((r,i)=>{
           const row=el("div","mkdcat"),bar=el("div","mkdbar"),fill=el("i");fill.style.width=(r.av/5*100).toFixed(0)+"%";bar.append(fill);
           const tx=el("div","mkdn");tx.append(el("b",null,r.cat),el("span","mini",r.best?"מוביל: "+cleanName(soldierById(r.best).name)+" ★"+r.bv.toFixed(1):""));
-          row.append(tx,bar,el("b","mkavg","★"+r.av.toFixed(1)));c.append(row);A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:350+i*50,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+          row.append(tx,bar,el("b","mkavg","★"+r.av.toFixed(1)));c.append(row);
+          // a tap shows the whole name and how each one did in it
+          row.onclick=()=>{const op=row.classList.toggle("open");const old=row.querySelector(".mkdsub");if(old)old.remove();if(!op)return;
+            const sb=el("div","mkdsub");ids.map(id=>({s:soldierById(id),a:mkAvg(E.filter(x=>x.soldierId===id),r.cat)})).filter(x=>x.a.n).sort((a,b)=>b.a.avg-a.a.avg)
+              .forEach(x=>{const ln=el("div");ln.append(el("span",null,cleanName(x.s.name)),el("b",null,"★"+x.a.avg.toFixed(1)));sb.append(ln);});row.append(sb);};A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:350+i*50,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
         box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:200,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}}
     // 4. the trend: daily average, last 14 days
     {const D=[];for(let i=13;i>=0;i--){const d=key(addD(new Date(),-i)),L=E.filter(x=>x.per==="day"&&x.key===d),v=vals(L);D.push({d,v:v.length?mean(v):null});}

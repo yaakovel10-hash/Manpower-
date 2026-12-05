@@ -2032,6 +2032,8 @@ html body #homeTiles .tile .td svg.ei,html body #homeTiles>.tile svg.ei,html bod
 .mkdbar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--fg) 8%,transparent);overflow:hidden;direction:rtl}.mkdbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ok),color-mix(in srgb,var(--ok) 60%,#d9a520))}
 .mkdcat{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .mkdur{margin:6px 0 8px}.mkaddl{max-height:38vh;overflow:auto}
+.mkdcat{cursor:pointer}.mkdcat.open .mkdn b,.mkdcat.open .mkdn .mini{white-space:normal;overflow:visible}
+.mkdsub{grid-column:1/-1;display:grid;gap:4px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--fg) 5%,transparent)}.mkdsub div{display:flex;justify-content:space-between;font-size:14px}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3303,6 +3305,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=83067a1bfa"></script>
+<script src="app.js?v=535b7756fa"></script>
 </body>
 </html>
