@@ -6119,6 +6119,14 @@ const top=el("div","top");
     const sc=Object.assign({},cur.scores||{}),nt=Object.assign({},cur.notes||{});
     const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
     {const ed=el("button","linkbtn","⚙︎ קטגוריות לדירוג");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
+    // this trainee was rated on another set of categories: make that set the platoon's for everyone, in one tap
+    {const mine=Object.keys(sc).filter(c=>sc[c]),C=mkCats();
+      if(mine.length>=2&&(mine.length!==C.length||mine.some(c=>!C.includes(c)))){const u=mkUnit();
+        const mk=el("button","ghost","הקטגוריות של "+cleanName(so.name)+" ("+mine.length+") לכל המחלקה");mk.type="button";
+        mk.onclick=async()=>{if(!u)return toast("בחרו קודם מחלקה");const c=mkCfg();mk.disabled=true;
+          const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c&&c.ids)||[],cats:mine,by:uid,at:Date.now()});
+          if(ok){closeSheet();toast("מעכשיו כל המ\"כים מדורגים לפי "+mine.length+" הקטגוריות האלה");setTimeout(()=>mkOpen(so),250);}else mk.disabled=false;};
+        b.append(el("div","mini","הוא דורג לפי קטגוריות אחרות מאלה של המחלקה."),mk);}}
     if(!mkCats().length&&!Object.keys(sc).length){const ad=el("button","primary","+ הוספת קטגוריות לדירוג");ad.type="button";ad.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};
       b.append(el("div","mini","עוד לא נקבעו קטגוריות לדירוג במחלקה."),ad);}
     [...new Set([...mkCats(),...Object.keys(sc)])].forEach(c=>{const w=el("div","mkcat"),h=el("div","mkch");h.append(el("b",null,c));const st=el("div","mkstars");
