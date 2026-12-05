@@ -374,6 +374,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const opening=!hide&&el_.hidden;el_.hidden=hide;
       if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:170,easing:"cubic-bezier(.2,.7,.2,1)"});}catch(_){}});
     try{mkNames();}catch(_){}
+    {const st=$("tileStats");if(st){const on=!!realAdmin&&!asUser;if(st.hidden===on)st.hidden=!on;if(on){const n=allMembers.filter(m=>{const l=m.lastSeen&&(m.lastSeen.toMillis?m.lastSeen.toMillis():+m.lastSeen);return l&&Date.now()-l<864e5;}).length;$("cntSt").textContent=n+" נכנסו היום";}}}
     try{tabsUpdate();}catch(_){}
     if(ids.includes("v-home"))try{renderTileData();}catch(_){}
     $("bootStatus").hidden=true;
