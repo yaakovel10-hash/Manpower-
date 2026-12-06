@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>לוח שנה</title>
+<meta name="theme-color" content="#2347d4">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="לוח שנה">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical daily tool, calm and clear, a paper wall-calendar ("לוח") gone digital
+   IDEA: the Israeli printed luach - big Hebrew letter dates with small civil dates beside
+   PICTURE: the calendar grid itself, filling the first screen under a solid blue band
+   COLOUR and TYPE: white ground, deep ink, blue band/events, rose holidays, amber birthdays; Rubik + Frank Ruhl Libre for Hebrew dates
+   LAYOUT: sticky band (title, nav, view + calendar switch), grid, agenda under it, floating add button */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#17181c,#ececf0);--mute:light-dark(#646874,#9ea2ac);--line:light-dark(#e4e6eb,#2a2d34);--soft:light-dark(#f4f5f8,#1b1d22);--acc:light-dark(#2347d4,#7f99ff);--band:light-dark(#2347d4,#1a2b6e);--evbg:light-dark(#e7ecff,#1c2550);--hol:light-dark(#c3214d,#ff7a9c);--holbg:light-dark(#fde7ee,#3b1622);--bd:light-dark(#9a5b00,#f2b64c);--bdbg:light-dark(#fff1d6,#382910);--shab:light-dark(#f8f9fb,#16181c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hd{font-family:"Frank Ruhl Libre",Rubik,serif}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(3vw,12px,env(safe-area-inset-right)) 10px;box-shadow:0 2px 10px #0003}
+.row1{display:flex;align-items:center;gap:8px;max-width:980px;margin:auto}
+.ttl{flex:1;line-height:1.15}
+.ttl b{display:block;font-size:clamp(22px,5.5vw,30px);font-weight:700}
+.ttl span{font-size:14px;opacity:.85}
+.ib{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1f;color:#fff}
+.ib:active{background:#ffffff40}
+.tdy{height:44px;padding:0 12px;border-radius:12px;border:0;background:#fff;color:#1b2f8f;font-weight:500}
+.row2{display:flex;gap:8px;max-width:980px;margin:10px auto 0;flex-wrap:wrap}
+.seg{display:flex;background:#ffffff26;border-radius:12px;padding:3px;flex:1 1 auto}
+.seg button{flex:1;border:0;background:none;color:#fff;height:38px;border-radius:9px;font-size:15px;white-space:nowrap;padding:0 8px}
+.seg button[aria-pressed=true]{background:#fff;color:#1b2f8f;font-weight:500}
+.seg.cal{flex:0 1 190px}
+.stat{max-width:980px;margin:8px auto 0;font-size:13px;display:flex;align-items:center;gap:6px;opacity:.92;min-height:20px;flex-wrap:wrap}
+.stat .dot{width:8px;height:8px;border-radius:50%;background:#9fb0ff;flex:none}
+.stat .dot.ok{background:#62e3a2}.stat .dot.off{background:#ffc25c}.stat .dot.err{background:#ff8fa8}
+.stat button{border:0;background:#fff;color:#1b2f8f;border-radius:8px;padding:3px 10px;font-size:13px}
+</style>
+<header class="top">
+  <div class="row1">
+    <button class="ib" id="prev" aria-label="הקודם"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="ttl"><b class="hd" id="ttl">&nbsp;</b><span id="sub">&nbsp;</span></div>
+    <button class="tdy" id="today">היום</button>
+    <button class="ib" id="next" aria-label="הבא"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="ib" id="opts" aria-label="הגדרות וסנכרון"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="row2">
+    <div class="seg" id="views" role="group" aria-label="תצוגה">
+      <button data-v="day">יום</button><button data-v="week">שבוע</button><button data-v="month">חודש</button><button data-v="year">שנה</button>
+    </div>
+    <div class="seg cal" id="modes" role="group" aria-label="סוג תאריך">
+      <button data-m="heb">עברי</button><button data-m="greg">לועזי</button>
+    </div>
+  </div>
+  <div class="stat" id="stat"><span class="dot"></span><span>טוען…</span></div>
+</header>
+
+<style>
+main{max-width:980px;margin:auto;padding:8px max(2vw,6px) 110px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:13px;color:var(--mute);padding:4px 0}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-right:1px solid var(--line)}
+.cell{border-left:1px solid var(--line);border-bottom:1px solid var(--line);min-height:clamp(70px,13vw,108px);padding:3px 3px 4px;position:relative;touch-action:manipulation;overflow:hidden}
+.cell.shab{background:var(--shab)}
+.cell.out .dn{opacity:.38}.cell.out .ch{opacity:.5}
+.dn{display:flex;justify-content:space-between;align-items:baseline;gap:2px;line-height:1.1}
+.dn b{font-size:clamp(16px,4.4vw,21px);font-weight:700}
+.dn small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.tdy .dn b{background:var(--acc);color:#fff;border-radius:8px;padding:0 5px}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.cell.insel{background:var(--evbg)}
+.ch{margin-top:3px;font-size:12px;line-height:1.35;border-radius:5px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--evbg);color:var(--acc)}
+.ch.hol{background:var(--holbg);color:var(--hol)}.ch.minor{background:none;color:var(--hol);padding:0 2px}
+.ch.fast,.ch.rc{background:none;color:var(--mute);padding:0 2px}
+.ch.bday{background:var(--bdbg);color:var(--bd)}
+.ch.pend{outline:1px dashed currentColor;outline-offset:-1px}
+.more{font-size:12px;color:var(--mute);padding:0 3px}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:8px 0 0}
+</style>
+<main id="main" aria-live="polite"></main>
+
+<style>
+.ag{margin-top:14px;border-top:3px solid var(--ink);padding-top:10px}
+.agh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.agh h2{margin:0;font-size:22px;line-height:1.15}
+.agh span{color:var(--mute);font-size:14px}
+.it{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;border:0;background:none;padding:10px 4px;border-bottom:1px solid var(--line);min-height:48px}
+.it .tm{flex:0 0 56px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
+.it .bar{flex:0 0 4px;align-self:stretch;border-radius:3px;background:var(--acc)}
+.it.hol .bar,.it.minor .bar{background:var(--hol)}.it.bday .bar{background:var(--bd)}.it.fast .bar,.it.rc .bar{background:var(--line)}
+.it .tx{flex:1}.it .tx small{display:block;color:var(--mute);font-size:13px}
+.it.pend .tx b::after{content:" · ממתין לסנכרון";font-weight:400;font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);padding:14px 4px}
+.addday{margin-top:12px;border:1px dashed var(--acc);color:var(--acc);background:none;border-radius:12px;height:46px;width:100%}
+.wrow{display:flex;gap:10px;border-bottom:1px solid var(--line);padding:10px 4px;min-height:74px;touch-action:manipulation}
+.wrow.shab{background:var(--shab)}.wrow.insel{background:var(--evbg)}
+.wrow .wd{flex:0 0 74px;text-align:center;line-height:1.15}
+.wrow .wd i{font-style:normal;font-size:13px;color:var(--mute);display:block}
+.wrow .wd b{font-size:26px;display:block}
+.wrow .wd small{font-size:13px;color:var(--mute)}
+.wrow.tdy .wd b{color:var(--acc)}
+.wrow .ws{flex:1;display:flex;flex-direction:column;gap:4px}
+.wrow .ch{font-size:14px;padding:3px 8px;margin:0;border-radius:7px;text-align:start;border:0;width:100%}
+.hr{display:flex;border-top:1px solid var(--line);min-height:52px}
+.hr .h{flex:0 0 52px;font-size:13px;color:var(--mute);padding-top:3px;font-variant-numeric:tabular-nums}
+.hr .hs{flex:1;display:flex;flex-direction:column;gap:3px;padding:3px 0}
+.hr .ch{font-size:14px;padding:5px 8px;margin:0;border:0;text-align:start;width:100%}
+.yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+@media(min-width:600px){.yr{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.yr{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mm h3{margin:0 0 4px;font-size:17px;border:0;background:none;padding:4px 0;color:var(--acc);text-align:start;width:100%}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;row-gap:1px}
+.mg span{padding:3px 0;border-radius:6px;position:relative}
+.mg .h{color:var(--mute)}
+.mg .hol{color:var(--hol);font-weight:700}.mg .td{background:var(--acc);color:#fff}
+.mg .ev::after{content:"";position:absolute;bottom:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}
+.mg .bd::after{background:var(--bd)}
+.mg .insel{background:var(--evbg)}
+</style>
+
+<style>
+.fab{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:20px;width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #2347d466;z-index:6}
+.fab svg.i{width:28px;height:28px}
+.ov{position:fixed;inset:0;background:#0007;z-index:20;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sh{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px max(24px,env(safe-area-inset-bottom))}
+.sh h2{margin:0 0 12px;font-size:24px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);display:grid;place-items:center}
+.f{display:block;margin:0 0 12px}
+.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.f input:not([type=checkbox]),.f select,.f textarea{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:16px}
+.f textarea{height:84px;padding:10px 12px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hn{font-size:13px;color:var(--acc);margin-top:3px;min-height:18px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px}
+.ck input{width:22px;height:22px;accent-color:var(--acc)}
+.ck small{display:block;color:var(--mute);font-size:13px}
+.pr{width:100%;height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:17px;font-weight:500;margin-top:6px}
+.sec{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--soft);margin-top:8px}
+.dng{width:100%;height:48px;border-radius:14px;border:1px solid var(--hol);color:var(--hol);background:none;margin-top:8px}
+.dng.arm{background:var(--hol);color:#fff}
+.err{color:var(--hol);font-size:14px;margin:6px 0}
+.kv{margin:0 0 12px;line-height:1.6}.kv b{font-weight:500}.kv div{color:var(--mute);font-size:15px}
+.note{font-size:14px;color:var(--mute);line-height:1.5;margin:10px 0}
+</style>
+<button class="fab" id="fab" aria-label="הוספת אירוע"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+/* ================= Hebrew calendar core (Calendrical Calculations) ================= */
+//CORE-START
+const EPOCH=-1373427;
+const hLeap=y=>((7*y+1)%19+19)%19<7;
+const elapsed=y=>{const m=Math.floor((235*y-234)/19),p=12084+13753*m;let d=29*m+Math.floor(p/25920);if((3*(d+1))%7<3)d++;return d};
+const nyCache={};
+const newYear=y=>{if(nyCache[y]!=null)return nyCache[y];const a=elapsed(y-1),b=elapsed(y),c=elapsed(y+1);const cor=c-b===356?2:(b-a===382?1:0);return nyCache[y]=EPOCH+b+cor};
+const yLen=y=>newYear(y+1)-newYear(y);
+const mLen=(m,y)=>{if([2,4,6,10,13].includes(m))return 29;if(m===12&&!hLeap(y))return 29;if(m===8&&yLen(y)%10!==5)return 29;if(m===9&&yLen(y)%10===3)return 29;return 30};
+const lastM=y=>hLeap(y)?13:12;
+function rdFromHeb(y,m,d){let r=newYear(y)+d-1;if(m<7){for(let i=7;i<=lastM(y);i++)r+=mLen(i,y);for(let i=1;i<m;i++)r+=mLen(i,y)}else{for(let i=7;i<m;i++)r+=mLen(i,y)}return r}
+function hebFromRD(rd){let y=Math.floor((rd-EPOCH)/(35975351/98496));while(newYear(y+1)<=rd)y++;while(newYear(y)>rd)y--;let m=rd<rdFromHeb(y,1,1)?7:1;while(rd>rdFromHeb(y,m,mLen(m,y)))m++;return{y,m,d:rd-rdFromHeb(y,m,1)+1}}
+const rdFromYMD=(y,m,d)=>Date.UTC(y,m-1,d)/864e5+719163;
+const ymd=rd=>{const t=new Date((rd-719163)*864e5);return[t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()]};
+const dow=rd=>((rd%7)+7)%7;
+const HM=['','ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר','אדר ב׳'];
+const hmName=(m,y)=>m===12&&hLeap(y)?'אדר א׳':HM[m];
+const monthsOfHebYear=y=>{const a=[7,8,9,10,11,12];if(hLeap(y))a.push(13);return a.concat([1,2,3,4,5,6])};
+function gem(n){const L=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק'],[90,'צ'],[80,'פ'],[70,'ע'],[60,'ס'],[50,'נ'],[40,'מ'],[30,'ל'],[20,'כ'],[10,'י'],[9,'ט'],[8,'ח'],[7,'ז'],[6,'ו'],[5,'ה'],[4,'ד'],[3,'ג'],[2,'ב'],[1,'א']];let s='';n%=1000;while(n>0){if(n===15){s+='טו';break}if(n===16){s+='טז';break}for(const[v,c]of L)if(n>=v){s+=c;n-=v;break}}return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'}
+const hCache={};
+function holidays(y){
+  if(hCache[y])return hCache[y];
+  const H={};const f=(m,d)=>rdFromHeb(y,m,d);
+  const add=(rd,n,k)=>{(H[rd]=H[rd]||[]).push({n,k})};
+  const A=hLeap(y)?13:12;
+  add(f(7,1),'ראש השנה','hol');add(f(7,2),'ראש השנה','hol');
+  let g=f(7,3);if(dow(g)===6)g++;add(g,'צום גדליה','fast');
+  add(f(7,9),'ערב יום כיפור','minor');add(f(7,10),'יום כיפור','hol');
+  add(f(7,14),'ערב סוכות','minor');add(f(7,15),'סוכות','hol');
+  for(let d=16;d<=20;d++)add(f(7,d),'חול המועד סוכות','minor');
+  add(f(7,21),'הושענא רבה','minor');add(f(7,22),'שמיני עצרת · שמחת תורה','hol');
+  add(f(8,29),'סיגד','minor');
+  const h1=f(9,25);for(let i=0;i<8;i++)add(h1+i,'חנוכה · יום '+gem(i+1),'minor');
+  add(f(10,10),'צום עשרה בטבת','fast');
+  add(f(11,15),'ט״ו בשבט','minor');
+  if(hLeap(y))add(f(12,14),'פורים קטן','minor');
+  let te=f(A,13);if(dow(te)===6)te-=2;add(te,'תענית אסתר','fast');
+  add(f(A,14),'פורים','hol');add(f(A,15),'שושן פורים','minor');
+  add(f(1,14),'ערב פסח','minor');add(f(1,15),'פסח','hol');
+  for(let d=16;d<=20;d++)add(f(1,d),'חול המועד פסח','minor');
+  add(f(1,21),'שביעי של פסח','hol');
+  let sh=f(1,27);if(dow(sh)===5)sh--;else if(dow(sh)===0)sh++;add(sh,'יום השואה','minor');
+  let at=f(2,5);if(dow(at)===5)at--;else if(dow(at)===6)at-=2;else if(dow(at)===1)at++;
+  add(at-1,'יום הזיכרון','minor');add(at,'יום העצמאות','hol');
+  add(f(2,18),'ל״ג בעומר','minor');add(f(2,28),'יום ירושלים','minor');
+  add(f(3,5),'ערב שבועות','minor');add(f(3,6),'שבועות','hol');
+  let t17=f(4,17);if(dow(t17)===6)t17++;add(t17,'צום י״ז בתמוז','fast');
+  let a9=f(5,9);if(dow(a9)===6)a9++;add(a9,'תשעה באב','fast');
+  add(f(5,15),'ט״ו באב','minor');add(f(6,29),'ערב ראש השנה','minor');
+  for(const m of monthsOfHebYear(y)){if(m===7)continue;const r=f(m,1);add(r,'ראש חודש '+hmName(m,y),'rc');const pm=m===1?A:(m===8?7:m-1);if(mLen(pm,y)===30)add(r-1,'ראש חודש '+hmName(m,y),'rc')}
+  return hCache[y]=H;
+}
+const holOn=rd=>{const y=hebFromRD(rd).y;return holidays(y)[rd]||[]};
+//CORE-END
+
+/* ================= storage & state ================= */
+const LS={get(k,d){try{const v=localStorage.getItem('luach.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('luach.'+k,JSON.stringify(v))}catch(e){}}};
+const now=new Date();const TODAY=rdFromYMD(now.getFullYear(),now.getMonth()+1,now.getDate());
+const S=Object.assign({mode:'greg',view:'month',f:{rc:true,minor:true,bday:true}},LS.get('ui',{}));
+S.cursor=TODAY;S.sel=TODAY;
+let local=LS.get('local',[]);      // events made on this device (+ delete marks for Google events)
+let gev=LS.get('gev',[]);          // cached Google events
+let G=Object.assign({at:0,wins:[]},LS.get('g',{}));
+const saveUI=()=>LS.set('ui',{mode:S.mode,view:S.view,f:S.f});
+const saveData=()=>{LS.set('local',local);LS.set('gev',gev);LS.set('g',{at:G.at,wins:G.wins})};
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jerusalem'}catch(e){return 'Asia/Jerusalem'}})();
+
+const GM=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const GMs=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
+const WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const WDL=['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=rd=>ymd(rd).map((v,i)=>String(v).padStart(i?2:4,'0')).join('-');
+const rdIso=s=>{const[a,b,c]=s.slice(0,10).split('-').map(Number);return rdFromYMD(a,b,c)};
+const hebStr=rd=>{const h=hebFromRD(rd);return gem(h.d)+' '+hmName(h.m,h.y)+' '+gem(h.y)};
+const gregStr=rd=>{const[y,m,d]=ymd(rd);return d+' ב'+GM[m-1]+' '+y};
+const prim=rd=>{if(S.mode==='heb')return gem(hebFromRD(rd).d);return String(ymd(rd)[2])};
+const second=rd=>{if(S.mode==='heb'){const[,m,d]=ymd(rd);return d===1?'1 '+GMs[m-1]:String(d)}const h=hebFromRD(rd);return h.d===1?hmName(h.m,h.y):gem(h.d)};
+
+/* ================= events for a day ================= */
+function sameAnniv(ev,rd){
+  const s=rdIso(ev.start);if(rd<s)return false;
+  if(ev.recur==='yearly'){const a=ymd(s),b=ymd(rd);return a[1]===b[1]&&a[2]===b[2]}
+  if(ev.recur==='hyearly'){const a=hebFromRD(s),b=hebFromRD(rd);let am=a.m;if(am>=12&&!hLeap(b.y))am=12;else if(am===12&&!hLeap(a.y)&&hLeap(b.y))am=13;
+    let ad=Math.min(a.d,mLen(am,b.y));return am===b.m&&ad===b.d}
+  return rd<=rdIso(ev.end||ev.start);
+}
+function itemsFor(rd){
+  const out=[];
+  for(const h of holOn(rd)){if(h.k==='rc'&&!S.f.rc)continue;if(h.k!=='hol'&&h.k!=='rc'&&!S.f.minor)continue;out.push({k:h.k,t:h.n,o:0})}
+  const dead=new Set(local.filter(e=>e.tomb).map(e=>e.gid));
+  const owned=new Set(local.filter(e=>e.gid&&!e.tomb).map(e=>e.gid));
+  const all=local.filter(e=>!e.tomb).concat(gev.filter(e=>!dead.has(e.gid)&&!(e.series&&dead.has(e.series))&&!owned.has(e.gid)));
+  for(const e of all){if(!sameAnniv(e,rd))continue;if(e.type==='bday'&&!S.f.bday)continue;
+    out.push({k:e.type==='bday'?'bday':'ev',t:e.title,e,tm:e.allDay?'':e.t1,o:e.type==='bday'?1:(e.allDay?2:3),pend:!!e.pending})}
+  return out.sort((a,b)=>a.o-b.o||(a.tm||'').localeCompare(b.tm||''));
+}
+const chipCls=it=>'ch '+(it.k==='hol'?'hol':it.k==='minor'?'minor':it.k==='fast'?'fast':it.k==='rc'?'rc':it.k==='bday'?'bday':'')+(it.pend?' pend':'');
+
+/* ================= ranges per view ================= */
+function monthOf(rd){
+  if(S.mode==='heb'){const h=hebFromRD(rd);const s=rdFromHeb(h.y,h.m,1);return{s,n:mLen(h.m,h.y),t:hmName(h.m,h.y)+' '+gem(h.y),h}}
+  const[y,m]=ymd(rd);const s=rdFromYMD(y,m,1);return{s,n:rdFromYMD(m===12?y+1:y,m===12?1:m+1,1)-s,t:GM[m-1]+' '+y}
+}
+function spanText(a,b){
+  if(S.mode==='heb'){const[y1,m1]=ymd(a),[y2,m2]=ymd(b);return m1===m2?GM[m1-1]+' '+y1:GM[m1-1]+(y1!==y2?' '+y1:'')+' – '+GM[m2-1]+' '+y2}
+  const h1=hebFromRD(a),h2=hebFromRD(b);return h1.m===h2.m?hmName(h1.m,h1.y)+' '+gem(h1.y):hmName(h1.m,h1.y)+' – '+hmName(h2.m,h2.y)+' '+gem(h2.y)
+}
+function visibleRange(){
+  const c=S.cursor;
+  if(S.view==='day')return[c,c];
+  if(S.view==='week'){const s=c-dow(c);return[s,s+6]}
+  if(S.view==='month'){const m=monthOf(c);return[m.s-dow(m.s),m.s+m.n+6]}
+  if(S.mode==='heb'){const y=hebFromRD(c).y;return[newYear(y),newYear(y+1)-1]}
+  const y=ymd(c)[0];return[rdFromYMD(y,1,1),rdFromYMD(y,12,31)]
+}
+
+/* ================= render ================= */
+const main=document.getElementById('main');
+const $=id=>document.getElementById(id);
+function render(){
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  ({day:rDay,week:rWeek,month:rMonth,year:rYear})[S.view]();
+  renderStat();
+  const[a,b]=visibleRange();ensureLater(a-31,b+31);
+}
+function rMonth(){
+  const m=monthOf(S.cursor);$('ttl').textContent=m.t;$('sub').textContent=spanText(m.s,m.s+m.n-1);
+  const st=m.s-dow(m.s),weeks=Math.ceil((dow(m.s)+m.n)/7);let h='<div class="wk">'+WD.map(w=>'<span>'+w+'</span>').join('')+'</div><div class="grid">';
+  for(let i=0;i<weeks*7;i++){const rd=st+i;const its=itemsFor(rd);const out=rd<m.s||rd>=m.s+m.n;
+    h+='<div class="cell'+(out?' out':'')+(rd===TODAY?' tdy':'')+(rd===S.sel?' sel':'')+(dow(rd)===6||its.some(x=>x.k==='hol')?' shab':'')+'" data-rd="'+rd+'"><div class="dn"><b class="hd">'+prim(rd)+'</b><small>'+esc(second(rd))+'</small></div>'+
+    its.slice(0,2).map(it=>'<div class="'+chipCls(it)+'">'+esc(it.t)+'</div>').join('')+(its.length>2?'<div class="more">+'+(its.length-2)+'</div>':'')+'</div>'}
+  h+='</div><p class="hint">לחיצה על יום מציגה אותו למטה · לחיצה ארוכה וגרירה מסמנת כמה ימים</p>'+agenda(S.sel);
+  main.innerHTML=h;
+}
+function itemRow(it){
+  const tm=it.e?(it.e.allDay?(it.e.start!==it.e.end&&it.e.end&&!it.e.recur||0?'כמה ימים':'כל היום'):esc(it.e.t1)+(it.e.t2?'<br>'+esc(it.e.t2):'')):'';
+  const sub=it.k==='bday'?'יום הולדת':it.k==='ev'?(it.e.src==='g'?'מגוגל':it.e.pending?'':'במכשיר בלבד'):it.k==='fast'?'צום':it.k==='rc'?'':'חג ומועד';
+  return '<button class="it '+it.k+(it.pend?' pend':'')+'" '+(it.e?'data-eid="'+esc(it.e.id)+'"':'tabindex="-1"')+'><span class="tm">'+tm+'</span><span class="bar"></span><span class="tx"><b>'+esc(it.t)+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
+}
+function agenda(rd){
+  const its=itemsFor(rd);const big=S.mode==='heb'?hebStr(rd):gregStr(rd);const sm=S.mode==='heb'?gregStr(rd):hebStr(rd);
+  return '<section class="ag"><div class="agh"><h2 class="hd">'+WDL[dow(rd)]+', '+esc(big)+'</h2><span>'+esc(sm)+'</span></div>'+
+    (its.length?its.map(itemRow).join(''):'<div class="empty">אין אירועים ביום הזה</div>')+
+    '<button class="addday" data-act="addsel">הוספת אירוע ליום הזה</button></section>';
+}
+function rWeek(){
+  const s=S.cursor-dow(S.cursor);
+  $('ttl').textContent=S.mode==='heb'?gem(hebFromRD(s).d)+' – '+hmName(hebFromRD(s+6).m,hebFromRD(s+6).y)+' '+gem(hebFromRD(s+6).d):ymd(s)[2]+'–'+ymd(s+6)[2]+' '+GM[ymd(s+6)[1]-1];
+  if(S.mode==='heb'){const a=hebFromRD(s),b=hebFromRD(s+6);$('ttl').textContent=gem(a.d)+(a.m!==b.m?' '+hmName(a.m,a.y):'')+' – '+gem(b.d)+' '+hmName(b.m,b.y)}
+  else{const a=ymd(s),b=ymd(s+6);$('ttl').textContent=a[2]+(a[1]!==b[1]?' '+GM[a[1]-1]:'')+' – '+b[2]+' '+GM[b[1]-1]}
+  $('sub').textContent=spanText(s,s+6);
+  let h='';for(let i=0;i<7;i++){const rd=s+i;const its=itemsFor(rd);
+    h+='<div class="wrow'+(rd===TODAY?' tdy':'')+(i===6?' shab':'')+'" data-rd="'+rd+'"><div class="wd"><i>'+WDL[i]+'</i><b class="hd">'+prim(rd)+'</b><small>'+esc(second(rd))+'</small></div><div class="ws">'+
+    its.map(it=>'<button class="'+chipCls(it)+'" '+(it.e?'data-eid="'+esc(it.e.id)+'"':'tabindex="-1"')+'>'+(it.tm?esc(it.tm)+' · ':'')+esc(it.t)+'</button>').join('')+'</div></div>'}
+  main.innerHTML=h+'<p class="hint">לחיצה על יום פותחת אותו · לחיצה ארוכה וגרירה מסמנת כמה ימים</p>';
+}
+function rDay(){
+  const rd=S.cursor;S.sel=rd;
+  $('ttl').textContent=WDL[dow(rd)]+' '+(S.mode==='heb'?gem(hebFromRD(rd).d)+' '+hmName(hebFromRD(rd).m,hebFromRD(rd).y):ymd(rd)[2]+' '+GM[ymd(rd)[1]-1]);
+  $('sub').textContent=S.mode==='heb'?gregStr(rd):hebStr(rd);
+  const its=itemsFor(rd);const allday=its.filter(i=>!i.tm);let h='<div class="ws" style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">'+allday.map(it=>'<button class="'+chipCls(it)+'" style="font-size:15px;padding:6px 10px;border:0;text-align:start" '+(it.e?'data-eid="'+esc(it.e.id)+'"':'tabindex="-1"')+'>'+esc(it.t)+'</button>').join('')+'</div>';
+  for(let hr=0;hr<24;hr++){const hh=String(hr).padStart(2,'0');const at=its.filter(i=>i.tm&&i.tm.slice(0,2)===hh);
+    h+='<div class="hr" data-hour="'+hr+'"><span class="h">'+hh+':00</span><div class="hs">'+at.map(it=>'<button class="'+chipCls(it)+'" data-eid="'+esc(it.e.id)+'">'+esc(it.tm)+(it.e.t2?'–'+esc(it.e.t2):'')+' · '+esc(it.t)+'</button>').join('')+'</div></div>'}
+  main.innerHTML=h+'<p class="hint">לחיצה על שעה פנויה מוסיפה אירוע בשעה הזו</p>';
+}
+function rYear(){
+  let months,title;
+  if(S.mode==='heb'){const y=hebFromRD(S.cursor).y;title=gem(y);months=monthsOfHebYear(y).map(m=>({s:rdFromHeb(y,m,1),n:mLen(m,y),t:hmName(m,y)}));$('sub').textContent=ymd(newYear(y))[0]+'–'+ymd(newYear(y+1)-1)[0]}
+  else{const y=ymd(S.cursor)[0];title=String(y);months=GM.map((t,i)=>{const s=rdFromYMD(y,i+1,1);return{s,n:rdFromYMD(i===11?y+1:y,i===11?1:i+2,1)-s,t}});$('sub').textContent=gem(hebFromRD(rdFromYMD(y,1,1)).y)+'–'+gem(hebFromRD(rdFromYMD(y,12,31)).y)}
+  $('ttl').textContent='שנת '+title;
+  let h='<div class="yr">';
+  for(const m of months){h+='<div class="mm"><h3><button class="hd" data-month="'+m.s+'" style="all:inherit;cursor:pointer">'+esc(m.t)+'</button></h3><div class="mg">'+WD.map(w=>'<span class="h">'+w+'</span>').join('')+'<span></span>'.repeat(dow(m.s));
+    for(let i=0;i<m.n;i++){const rd=m.s+i;const its=itemsFor(rd);const c=[];if(rd===TODAY)c.push('td');if(its.some(x=>x.k==='hol'))c.push('hol');if(its.some(x=>x.k==='ev'))c.push('ev');else if(its.some(x=>x.k==='bday'))c.push('ev','bd');
+      h+='<span data-rd="'+rd+'" class="'+c.join(' ')+'">'+(S.mode==='heb'?gem(i+1).replace(/[׳״]/g,''):i+1)+'</span>'}
+    h+='</div></div>'}
+  main.innerHTML=h+'</div>';
+}
+
+/* ================= navigation ================= */
+function step(dir){
+  const c=S.cursor;
+  if(S.view==='day')S.cursor=c+dir;
+  else if(S.view==='week')S.cursor=c+7*dir;
+  else if(S.view==='month'){const m=monthOf(c);S.cursor=dir>0?m.s+m.n:monthOf(m.s-1).s;S.sel=S.cursor}
+  else if(S.mode==='heb'){const y=hebFromRD(c).y+dir;S.cursor=newYear(y)}
+  else{S.cursor=rdFromYMD(ymd(c)[0]+dir,1,1)}
+  if(S.view!=='month')S.sel=S.cursor;
+  render();
+}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('today').onclick=()=>{S.cursor=S.sel=TODAY;render()};
+$('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v;S.cursor=S.sel;saveUI();render()};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;saveUI();render()};
+$('fab').onclick=()=>openAdd(S.sel,S.sel);
+
+/* ================= tap, long press and drag ================= */
+let lp=null,noClick=false;
+const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('#main [data-rd]'):null};
+function paint(){const a=Math.min(lp.a,lp.b),b=Math.max(lp.a,lp.b);main.querySelectorAll('[data-rd]').forEach(c=>c.classList.toggle('insel',+c.dataset.rd>=a&&+c.dataset.rd<=b))}
+function startLP(x,y,t){if(S.view==='day')return;const c=t.closest&&t.closest('[data-rd]');if(!c)return;lp={x,y,a:+c.dataset.rd,b:+c.dataset.rd,on:false};lp.tm=setTimeout(()=>{if(!lp)return;lp.on=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}paint()},380)}
+function moveLP(x,y,ev){if(!lp)return false;if(!lp.on){if(Math.hypot(x-lp.x,y-lp.y)>10){clearTimeout(lp.tm);lp=null}return false}ev.preventDefault();const c=cellAt(x,y);if(c&&+c.dataset.rd!==lp.b){lp.b=+c.dataset.rd;paint()}return true}
+function endLP(ev){if(!lp)return;clearTimeout(lp.tm);const s=lp;lp=null;if(s.on){ev.preventDefault();noClick=true;setTimeout(()=>noClick=false,400);main.querySelectorAll('.insel').forEach(c=>c.classList.remove('insel'));openAdd(Math.min(s.a,s.b),Math.max(s.a,s.b))}}
+main.addEventListener('touchstart',e=>{if(e.touches.length===1)startLP(e.touches[0].clientX,e.touches[0].clientY,e.target);else{lp&&clearTimeout(lp.tm);lp=null}},{passive:true});
+main.addEventListener('touchmove',e=>moveLP(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+main.addEventListener('touchend',endLP);main.addEventListener('touchcancel',()=>{if(lp){clearTimeout(lp.tm);lp=null;main.querySelectorAll('.insel').forEach(c=>c.classList.remove('insel'))}});
+main.addEventListener('mousedown',e=>{if(e.button===0)startLP(e.clientX,e.clientY,e.target)});
+window.addEventListener('mousemove',e=>{if(lp&&lp.on)moveLP(e.clientX,e.clientY,e);else if(lp)moveLP(e.clientX,e.clientY,e)});
+window.addEventListener('mouseup',endLP);
+main.addEventListener('contextmenu',e=>e.preventDefault());
+main.addEventListener('click',e=>{
+  if(noClick)return;
+  const t=e.target;
+  if(t.closest('[data-act=addsel]'))return openAdd(S.sel,S.sel);
+  const ev=t.closest('[data-eid]');if(ev&&!(S.view==='month'&&t.closest('.grid')))return openDetail(ev.dataset.eid);
+  const mo=t.closest('[data-month]');if(mo){S.cursor=S.sel=+mo.dataset.month;S.view='month';saveUI();return render()}
+  const hr=t.closest('[data-hour]');if(hr&&S.view==='day')return openAdd(S.cursor,S.cursor,+hr.dataset.hour);
+  const c=t.closest('[data-rd]');if(!c)return;const rd=+c.dataset.rd;
+  if(S.view==='month'){S.sel=rd;const m=monthOf(S.cursor);if(rd<m.s||rd>=m.s+m.n)S.cursor=rd;render();const ag=main.querySelector('.ag');ag&&ag.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  else if(S.view==='week'){S.cursor=S.sel=rd;S.view='day';saveUI();render()}
+  else if(S.view==='year'){S.cursor=S.sel=rd;S.view='month';saveUI();render()}
+});
+
+/* ================= sheets ================= */
+const ov=$('ov'),sh=$('sh');
+const X='<button class="x" data-close aria-label="סגירה"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+function openSheet(html){sh.innerHTML=html;ov.classList.add('on');const f=sh.querySelector('input,button.pr');f&&setTimeout(()=>{try{f.focus({preventScroll:true})}catch(e){}},50)}
+const closeSheet=()=>{ov.classList.remove('on');sh.innerHTML=''};
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-close]'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+function openAdd(a,b,hour){
+  const t1=hour!=null?String(hour).padStart(2,'0')+':00':'09:00',t2=hour!=null?String(Math.min(hour+1,23)).padStart(2,'0')+':00':'10:00';
+  const canG=true;
+  openSheet('<h2>אירוע חדש'+X+'</h2><form id="af" novalidate>'+
+  '<label class="f"><span>כותרת</span><input name="title" required autocomplete="off" placeholder="למשל: שמירה, יציאה הביתה"></label>'+
+  '<label class="f"><span>סוג</span><select name="type"><option value="ev">אירוע</option><option value="bday">יום הולדת</option></select></label>'+
+  '<div class="two"><label class="f"><span>מתאריך</span><input type="date" name="s" value="'+iso(a)+'"><div class="hn" data-hn="s"></div></label>'+
+  '<label class="f"><span>עד תאריך</span><input type="date" name="e" value="'+iso(b)+'"><div class="hn" data-hn="e"></div></label></div>'+
+  '<label class="ck"><input type="checkbox" name="allDay" '+(hour==null?'checked':'')+'><span>כל היום</span></label>'+
+  '<div class="two" id="times" '+(hour==null?'hidden':'')+'><label class="f"><span>שעת התחלה</span><input type="time" name="t1" value="'+t1+'"></label><label class="f"><span>שעת סיום</span><input type="time" name="t2" value="'+t2+'"></label></div>'+
+  '<label class="f"><span>חזרה</span><select name="recur"><option value="">ללא</option><option value="yearly">כל שנה (תאריך לועזי)</option><option value="hyearly">כל שנה (תאריך עברי)</option></select></label>'+
+  '<label class="f"><span>הערות</span><textarea name="notes"></textarea></label>'+
+  '<label class="ck"><input type="checkbox" name="sync" '+(canG?'checked':'disabled')+'><span>לשמור גם ביומן גוגל<small id="synote">'+(canG?(tok()?'אם אין אינטרנט, יישלח אוטומטית כשיחזור החיבור':'יישלח לגוגל בפעם הבאה שתתחבר')+'':'')+'</small></span></label>'+
+  '<div class="err" id="aerr" role="alert"></div><button class="pr" type="submit">שמירה</button></form>');
+  const f=$('af');const hn=()=>{for(const k of['s','e']){const v=f.elements[k].value;sh.querySelector('[data-hn='+k+']').textContent=v?(S.mode==='heb'?gregStr(rdIso(v)):hebStr(rdIso(v))):''}};
+  hn();f.elements.s.oninput=()=>{if(f.elements.e.value<f.elements.s.value)f.elements.e.value=f.elements.s.value;hn()};f.elements.e.oninput=hn;
+  if(S.mode==='heb')sh.querySelectorAll('.hn').forEach(x=>x.style.color='var(--mute)');
+  f.elements.allDay.onchange=()=>{$('times').hidden=f.elements.allDay.checked};
+  f.elements.type.onchange=()=>{if(f.elements.type.value==='bday'){f.elements.recur.value='yearly';f.elements.allDay.checked=true;$('times').hidden=true;f.elements.e.value=f.elements.s.value;hn()}};
+  f.elements.recur.onchange=()=>{const h=f.elements.recur.value==='hyearly';if(canG){f.elements.sync.disabled=h;if(h)f.elements.sync.checked=false;$('synote').textContent=h?'גוגל לא תומך בחזרה לפי תאריך עברי, לכן זה נשמר רק במכשיר':'יישלח לגוגל ברגע שיש חיבור'}};
+  f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));const title=(v.title||'').trim();
+    if(!title){$('aerr').textContent='צריך לכתוב כותרת';return}
+    if(!v.s){$('aerr').textContent='צריך לבחור תאריך';return}
+    const end=v.e&&v.e>=v.s?v.e:v.s;const allDay=!!f.elements.allDay.checked;
+    if(!allDay&&end===v.s&&v.t2&&v.t2<v.t1){$('aerr').textContent='שעת הסיום לפני שעת ההתחלה';return}
+    const sync=!!f.elements.sync.checked&&!f.elements.sync.disabled;
+    const ev={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,type:v.type,allDay,start:v.s,end:v.recur?v.s:end,t1:allDay?'':v.t1,t2:allDay?'':v.t2,recur:v.recur||'',notes:(v.notes||'').trim(),sync,pending:sync?'create':null,src:'l'};
+    local.push(ev);saveData();closeSheet();S.sel=rdIso(v.s);render();if(sync)flush();
+  };
+}
+function findEv(id){return local.find(e=>e.id===id)||gev.find(e=>e.id===id)}
+function openDetail(id){
+  const e=findEv(id);if(!e)return;const s=rdIso(e.start),en=rdIso(e.end||e.start);
+  const when=(rd)=>WDL[dow(rd)]+', '+(S.mode==='heb'?hebStr(rd):gregStr(rd));const alt=rd=>S.mode==='heb'?gregStr(rd):hebStr(rd);
+  const src=e.src==='g'?'ביומן גוגל':e.pending==='create'?'ממתין לסנכרון עם גוגל':e.pending==='unsure'?'לא ברור אם נשמר בגוגל':e.gid?'ביומן גוגל':'במכשיר בלבד';
+  const rec=e.recur==='yearly'?'חוזר כל שנה (לועזי)':e.recur==='hyearly'?'חוזר כל שנה (עברי)':'';
+  openSheet('<h2>'+esc(e.title)+X+'</h2><div class="kv"><b>'+esc(when(s))+'</b><div>'+esc(alt(s))+'</div>'+(en!==s&&!e.recur?'<b>עד '+esc(when(en))+'</b><div>'+esc(alt(en))+'</div>':'')+
+  '<div>'+(e.allDay?'כל היום':esc(e.t1)+(e.t2?' – '+esc(e.t2):''))+(rec?' · '+rec:'')+'</div><div>'+(e.type==='bday'?'יום הולדת · ':'')+src+'</div>'+(e.notes?'<p style="color:var(--ink);white-space:pre-wrap">'+esc(e.notes)+'</p>':'')+(e.err?'<div class="err">'+esc(e.err)+'</div>':'')+'</div>'+
+  (e.pending==='unsure'?'<button class="sec" id="retry">לנסות לשמור בגוגל שוב</button>':'')+
+  (e.ro?'<p class="note">'+(e.type==='bday'?'יום הולדת מאנשי הקשר בגוגל. משנים אותו באנשי הקשר.':'האירוע הזה שייך ליומן של מישהו אחר ואי אפשר למחוק אותו מכאן.')+'</p>':'<button class="dng" id="del">'+(e.series?'מחיקת כל הסדרה (גם מגוגל)':'מחיקה'+(e.src==='g'||e.gid?' (גם מגוגל)':''))+'</button>'));
+  const r=$('retry');if(r)r.onclick=()=>{e.pending='create';saveData();closeSheet();render();flush()};
+  const d=$('del');if(d)d.onclick=()=>{if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='לחיצה נוספת מוחקת';return}
+    if(e.src==='g'){local.push({id:'t'+e.id,tomb:true,gid:e.series||e.gid,cal:e.cal,pending:'delete'});if(e.series)gev=gev.filter(x=>x.series!==e.series)}
+    else{local=local.filter(x=>x.id!==e.id);if(e.gid)local.push({id:'t'+e.id,tomb:true,gid:e.gid,cal:e.cal||'primary',pending:'delete'})}
+    saveData();closeSheet();render();flush()};
+}
+function openOpts(){
+  openSheet('<h2>הגדרות'+X+'</h2>'+
+  '<label class="ck"><input type="checkbox" data-f="minor" '+(S.f.minor?'checked':'')+'><span>מועדים, צומות וימי זיכרון<small>החגים המרכזיים מוצגים תמיד</small></span></label>'+
+  '<label class="ck"><input type="checkbox" data-f="rc" '+(S.f.rc?'checked':'')+'><span>ראשי חודשים</span></label>'+
+  '<label class="ck"><input type="checkbox" data-f="bday" '+(S.f.bday?'checked':'')+'><span>ימי הולדת</span></label>'+
+  '<p class="note"><b>סנכרון עם גוגל:</b> '+esc(G.msg||'')+(G.at?'<br>סנכרון אחרון: '+new Date(G.at).toLocaleString('he-IL'):'')+'</p>'+
+  (LS.get('email','')?'<p class="note">חשבון גוגל: '+esc(LS.get('email',''))+'</p>':'')+'<button class="pr" id="syncnow">'+(tok()?'לסנכרן עכשיו':'להתחבר לגוגל ולסנכרן')+'</button>'+(tok()?'<button class="sec" id="gout">להתנתק מגוגל</button>':'')+
+  '<p class="note">כל האירועים, כולל אלה שמגיעים מגוגל, נשמרים במכשיר ומוצגים גם בלי אינטרנט. אירוע שנוסף בלי חיבור נשלח לגוגל כשהחיבור חוזר. ימי ההולדת מגוגל מגיעים מאנשי הקשר שלך. ההתחברות לגוגל תקפה לשעה, ואחר כך לחיצה אחת מחדשת אותה.</p><p class="note"><b>להתקנה כאפליקציה:</b> באייפון, בספארי: שיתוף ← הוספה למסך הבית. באנדרואיד, בכרום: תפריט ← הוספה למסך הבית.</p>');
+  sh.querySelectorAll('[data-f]').forEach(c=>c.onchange=()=>{S.f[c.dataset.f]=c.checked;saveUI();render()});
+  $('syncnow').onclick=()=>{closeSheet();syncAll(true)};const go=$('gout');if(go)go.onclick=()=>{LS.set('tok',null);LS.set('was',0);cals=null;try{const a=fbAuth();a&&a.signOut()}catch(e){}closeSheet();setG('none','לא מחובר לגוגל. האירועים נשמרים במכשיר.','להתחבר לגוגל')};
+}
+$('opts').onclick=openOpts;
+
+/* ================= Google Calendar (direct, sign-in through Firebase like the manpower app) =================
+   A Firebase app signs in to Google only to get a Calendar token (about an hour). While it is valid,
+   everything syncs on its own; after that, one tap on "להתחבר לגוגל" renews it. */
+const FIREBASE_CONFIG={apiKey:"AIzaSyC-g0AaFEYJQrqTbq11R5kl0-yEKPdSi8c",authDomain:"soldier-management-76628.firebaseapp.com",projectId:"soldier-management-76628",appId:"1:621410368808:web:bd299df15b021a6367641d"};
+const SCOPES=["https://www.googleapis.com/auth/calendar.events","https://www.googleapis.com/auth/calendar.calendarlist.readonly"];
+const API="https://www.googleapis.com/calendar/v3";
+const ENABLE_URL="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=soldier-management-76628";
+let busy=false,cals=null;
+G.msg='';G.st='none';
+const tok=()=>{const t=LS.get('tok',null);return t&&t.exp>Date.now()+60000?t.t:null};
+const keepTok=c=>{if(c&&c.accessToken){LS.set('tok',{t:c.accessToken,exp:Date.now()+55*60000});LS.set('was',1);return true}return false};
+function fbAuth(){if(!window.firebase)return null;let a;try{a=firebase.app('luach')}catch(e){a=firebase.initializeApp(FIREBASE_CONFIG,'luach')}return a.auth()}
+async function login(){
+  const a=fbAuth();if(!a)throw Object.assign(new Error('nofb'),{code:'nofb'});
+  const p=new firebase.auth.GoogleAuthProvider();SCOPES.forEach(s=>p.addScope(s));
+  const hint=LS.get('email','');p.setCustomParameters(hint?{login_hint:hint}:{prompt:'select_account'});
+  try{const r=await a.signInWithPopup(p);if(r.user&&r.user.email)LS.set('email',r.user.email);if(!keepTok(r.credential))throw Object.assign(new Error('no-token'),{code:'no-token'})}
+  catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){LS.set('redir',1);await a.signInWithRedirect(p);return false}throw e}
+  return true;
+}
+function redirectBack(){if(!LS.get('redir',0))return;LS.set('redir',0);const a=fbAuth();if(!a)return;
+  a.getRedirectResult().then(r=>{if(r&&keepTok(r.credential)){if(r.user&&r.user.email)LS.set('email',r.user.email);syncAll()}}).catch(e=>{const[st,m,b]=errMsg(e);setG(st,m,b)})}
+async function gf(path,opt={}){
+  const t=tok();if(!t)throw Object.assign(new Error('token'),{code:'token'});
+  let r;try{r=await fetch(API+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}}))}catch(e){throw Object.assign(new Error('net'),{code:'net'})}
+  if(r.status===204)return null;const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(r.status===401)LS.set('tok',null);const e=new Error((j.error&&j.error.message)||('http '+r.status));e.status=r.status;e.reason=j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;if(r.status===401)e.code='token';throw e}
+  return j;
+}
+function renderStat(){
+  const st=$('stat');const cls=G.st==='ok'?'ok':G.st==='off'?'off':G.st==='err'?'err':'';
+  const pend=local.filter(e=>e.pending==='create'||e.pending==='delete').length;
+  let t=G.st==='busy'?'מסנכרן עם גוגל…':G.msg||'';
+  if(G.st==='ok'&&G.at)t='מסונכרן עם גוגל · '+new Date(G.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  if(pend)t+=' · '+pend+' ממתינים לשליחה';
+  st.innerHTML='<span class="dot '+cls+'"></span><span>'+esc(t)+'</span>'+(G.btn?'<button id="gbtn">'+esc(G.btn)+'</button>':'')+(G.link?'<a href="'+G.link+'" target="_blank" rel="noopener" style="color:#fff">להפעלה</a>':'');
+  const b=$('gbtn');if(b)b.onclick=()=>syncAll(true);
+}
+function setG(st,msg,btn,link){G.st=st;G.msg=msg;G.btn=btn||'';G.link=link||'';renderStat()}
+function errMsg(e){
+  const c=e&&e.code,m=String((e&&e.message)||'');
+  if(c==='token')return['off',LS.get('was',0)?'החיבור לגוגל פג (פג אחרי שעה). האירועים שמורים במכשיר.':'לא מחובר לגוגל. האירועים נשמרים במכשיר.','להתחבר לגוגל'];
+  if(c==='net')return['off','אין חיבור לגוגל כרגע. מוצגים הנתונים השמורים.','לנסות שוב'];
+  if(c==='nofb')return['off','רכיב ההתחברות לא נטען (אין אינטרנט?). האירועים נשמרים במכשיר.','לנסות שוב'];
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return['off','ההתחברות לגוגל בוטלה.','להתחבר לגוגל'];
+  if(e&&(e.reason==='accessNotConfigured'||/has not been used|is disabled/i.test(m)))return['err','שירות היומן של גוגל לא מופעל בפרויקט. צריך להפעיל אותו פעם אחת.','לנסות שוב',ENABLE_URL];
+  if(e&&(e.status===403||e.reason==='insufficientPermissions'))return['err','גוגל לא נתן הרשאה ליומן. התחבר שוב ואשר גישה ליומן.','להתחבר לגוגל'];
+  if(e&&e.status>=500)return['off','גוגל לא זמין כרגע. מוצגים הנתונים השמורים.','לנסות שוב'];
+  return['err','הסנכרון לא הצליח: '+m.slice(0,120),'לנסות שוב'];
+}
+function toLocal(s){if(!s)return null;if(s.length<=10)return{date:s.slice(0,10),t:''};const d=new Date(s);if(isNaN(d))return{date:s.slice(0,10),t:''};return{date:iso(rdFromYMD(d.getFullYear(),d.getMonth()+1,d.getDate())),t:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}}
+function normG(e,cal){
+  if(e.status==='cancelled')return null;
+  const s=toLocal(e.start&&(e.start.dateTime||e.start.date)),en=toLocal(e.end&&(e.end.dateTime||e.end.date));if(!s)return null;
+  const allDay=!s.t;let end=en?en.date:s.date;if(allDay&&en&&en.date>s.date)end=iso(rdIso(en.date)-1);
+  const bday=e.eventType==='birthday'||/#contacts@/.test(cal);
+  return{id:'g:'+cal+':'+e.id,gid:e.id,series:e.recurringEventId||'',cal,src:'g',title:e.summary||'(ללא כותרת)',type:bday?'bday':'ev',allDay,start:s.date,end,t1:allDay?'':s.t,t2:allDay?'':(en?en.t:''),recur:'',notes:e.description||'',ro:bday||(e.organizer&&e.organizer.self===false&&!e.guestsCanModify&&cal!=='primary')};
+}
+async function loadCals(){
+  if(cals)return;cals=[];let page='';
+  do{const L=await gf('/users/me/calendarList?maxResults=250'+(page?'&pageToken='+page:''));
+    for(const c of L.items||[])if(!/#holiday@|#weeknum@/.test(c.id)&&c.selected!==false&&!c.hidden)cals.push(c.primary?'primary':c.id);
+    page=L.nextPageToken||''}while(page);
+  if(!cals.includes('primary'))cals.unshift('primary');
+}
+async function fetchCal(cal,a,b){
+  const tmin=new Date(Date.UTC(...ymd(a))).toISOString(),tmax=new Date(Date.UTC(...ymd(b+1))).toISOString();
+  const out=[];let page='';
+  do{const L=await gf('/calendars/'+encodeURIComponent(cal)+'/events?singleEvents=true&maxResults=2500&timeMin='+encodeURIComponent(tmin)+'&timeMax='+encodeURIComponent(tmax)+(page?'&pageToken='+page:''));
+    for(const e of L.items||[]){const n=normG(e,cal);if(n)out.push(n)}page=L.nextPageToken||''}while(page);
+  return out;
+}
+const covered=(a,b)=>G.wins.some(w=>w[0]<=a&&w[1]>=b);
+async function pull(a,b){
+  for(const cal of cals){let evs;try{evs=await fetchCal(cal,a,b)}catch(e){if(e.status===404||(e.status===403&&cal!=='primary'))continue;throw e}
+    gev=gev.filter(e=>!(e.cal===cal&&rdIso(e.end||e.start)>=a&&rdIso(e.start)<=b));
+    const have=new Set(gev.map(e=>e.id));for(const e of evs)if(!have.has(e.id)){gev.push(e);have.add(e.id)}}
+  G.wins=G.wins.filter(w=>!(w[0]>=a&&w[1]<=b)).concat([[a,b]]).slice(-12);
+}
+function body(e){
+  const b={summary:(e.type==='bday'&&!/יום הולדת/.test(e.title)?'יום הולדת: ':'')+e.title,description:e.notes||''};
+  const endD=e.end||e.start;
+  if(e.allDay){b.start={date:e.start};b.end={date:iso(rdIso(endD)+1)}}
+  else{let et=e.t2,ed=endD;if(!et){const[h,m]=e.t1.split(':').map(Number);const t=Math.min(h*60+m+60,1439);et=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+    if(ed===e.start&&et<=e.t1)ed=iso(rdIso(e.start)+1);b.start={dateTime:e.start+'T'+e.t1+':00',timeZone:TZ};b.end={dateTime:ed+'T'+et+':00',timeZone:TZ}}
+  if(e.recur==='yearly')b.recurrence=['RRULE:FREQ=YEARLY'];
+  if(e.type==='bday')b.transparency='transparent';
+  return b;
+}
+async function flush(){
+  if(!tok()||!navigator.onLine)return renderStat();
+  for(const e of local.filter(x=>x.pending==='create')){
+    try{const r=await gf('/calendars/primary/events',{method:'POST',body:JSON.stringify(body(e))});e.gid=r.id;e.cal='primary';e.pending=null;e.err=''}
+    catch(x){if(x.code==='net'){e.pending='unsure'}else if(x.code!=='token'&&!(x.status>=500)){e.pending=null;e.sync=false;e.err='לא נשמר בגוגל: '+String(x.message||'').slice(0,140)}
+      saveData();const[st,m,b,l]=errMsg(x);setG(st,m,b,l);return render()}
+    saveData();
+  }
+  for(const t of local.filter(x=>x.pending==='delete')){
+    try{await gf('/calendars/'+encodeURIComponent(t.cal||'primary')+'/events/'+encodeURIComponent(t.gid),{method:'DELETE'})}
+    catch(x){if(!(x.status===404||x.status===410)){const[st,m,b,l]=errMsg(x);saveData();setG(st,m,b,l);return render()}}
+    local=local.filter(y=>y!==t);gev=gev.filter(y=>y.gid!==t.gid&&y.series!==t.gid);saveData();
+  }
+  render();
+}
+async function syncAll(manual){
+  if(!navigator.onLine){setG('off','אין אינטרנט. מוצגים הנתונים השמורים במכשיר.');return}
+  if(busy)return;
+  if(!tok()){if(!manual){const[st,m,b]=errMsg({code:'token'});setG(st,m,b);return}
+    try{if(!await login())return}catch(e){const[st,m,b,l]=errMsg(e);setG(st,m,b,l);return}}
+  busy=true;setG('busy','');
+  try{await loadCals();await flush();const[a,b]=visibleRange();if(manual)G.wins=[];await pull(Math.min(a,TODAY)-60,Math.max(b,TODAY)+400);G.at=Date.now();saveData();setG('ok','מחובר ליומן גוגל')}
+  catch(e){cals=null;const[st,m,b,l]=errMsg(e);setG(st,m,b,l)}
+  finally{busy=false;render()}
+}
+let lt=null;
+function ensureLater(a,b){if(!tok()||busy||!cals||!navigator.onLine||covered(a,b))return;clearTimeout(lt);lt=setTimeout(async()=>{if(busy)return;busy=true;try{await pull(a-60,b+120);saveData()}catch(e){const[st,m,bb,l]=errMsg(e);setG(st,m,bb,l)}finally{busy=false;render()}},500)}
+window.addEventListener('online',()=>syncAll());
+window.addEventListener('offline',()=>setG('off','אין אינטרנט. מוצגים הנתונים השמורים במכשיר.'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tok()&&Date.now()-G.at>10*60000)syncAll()});
+
+/* ================= start ================= */
+render();
+redirectBack();
+if(navigator.onLine&&tok())syncAll();else{const[st,m,b]=navigator.onLine?errMsg({code:'token'}):['off','אין אינטרנט. מוצגים הנתונים השמורים במכשיר.'];setG(st,m,b)}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+
+</body>
+</html>
