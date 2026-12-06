@@ -138,3 +138,17 @@ exports.pushNewMember = functions.firestore.document("members/{id}").onCreate(as
   const body = [d.name || "בלי שם", d.title && d.title !== "כללי" ? d.title : "", where].filter(Boolean).join(" · ");
   for (const u of devs) await send("nu", "👤 משתמש חדש נרשם", body, "stats", null, null, { onlyUid: u });
 });
+
+// daily backup of the whole database to a private bucket (kept 14 days by the bucket's lifecycle rule)
+exports.dailyBackup = functions.pubsub.schedule("0 3 * * *").timeZone("Asia/Jerusalem").onRun(async () => {
+  const { v1 } = require("@google-cloud/firestore");
+  const client = new v1.FirestoreAdminClient();
+  const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || JSON.parse(process.env.FIREBASE_CONFIG || "{}").projectId;
+  const day = new Date().toISOString().slice(0, 10);
+  const [op] = await client.exportDocuments({
+    name: client.databasePath(project, "(default)"),
+    outputUriPrefix: "gs://" + project + "-backups/" + day,
+    collectionIds: []
+  });
+  console.log("backup started", op.name);
+});

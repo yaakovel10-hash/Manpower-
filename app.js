@@ -8819,8 +8819,7 @@ const top=el("div","top");
       const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
       try{if(!fs)await fsReady;await qc(fs.doc("feedback/"+id).set(d));toast("תודה! המשוב נשלח ✓");closeSheet();}
       catch(e){console.warn(e);send.disabled=false;send.textContent="שליחת המשוב";er.hidden=false;
-        if(e&&e.code==="permission-denied"){er.textContent="המשוב עדיין לא מופעל בשרת. אפשר לשלוח אותו במייל במקום:";
-          const m=el("a","linkbtn","שליחה במייל");m.href="mailto:"+encodeURIComponent(ADMIN_EMAILS[0]||"")+"?subject="+encodeURIComponent("משוב על אפליקציית כוח אדם")+"&body="+encodeURIComponent(text);er.after(m);}
+        if(e&&e.code==="permission-denied"){er.textContent="המשוב עדיין לא מופעל בשרת. נסו שוב מאוחר יותר.";}
         else er.textContent=errMsg(e);}
     };
     b.append(row,lab,sc,er,send);setTimeout(()=>ta.focus(),250);
@@ -8852,20 +8851,35 @@ const top=el("div","top");
   function fastSave(now){
     if(fastT){clearTimeout(fastT);}fastT=null;if(!ready||!uid||!soldiersLoaded||fastLast===dataVer)return;
     const go=()=>{try{fastLast=dataVer;
-      const v=JSON.parse(JSON.stringify({ver:1,at:Date.now(),uid,email:authUser&&authUser.email||"",ev:!!(authUser&&authUser.emailVerified),isMaster,me,units,soldiers,weapons,events,requests}));
+      const v=JSON.parse(JSON.stringify({ver:1,at:Date.now(),uid,email:authUser&&authUser.email||"",ev:!!(authUser&&authUser.emailVerified),isMaster,adm:!!realAdmin,me,units,soldiers,weapons,events,requests}));
       fastPut(v).catch(e=>console.warn("fast",e));}catch(e){console.warn("fast",e);}};
     if(now)go();else (window.requestIdleCallback||(f=>setTimeout(f,50)))(go,{timeout:4000});
   }
   // leaving the app: save right away (the phone may close it before an idle moment comes)
   addEventListener("pagehide",()=>fastSave(true));
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")fastSave(true);});
+  /* SHA-256 סינכרוני קטן, לבדיקת מנהל לפי טביעה בלי לשמור מייל בקוד */
+  function sha256s(s){const K=[],H=[];let n=2,i=0;const fr=x=>(x-(x|0))*4294967296|0;
+    for(;i<64;n++){let p=1;for(let d=2;d*d<=n;d++)if(n%d===0){p=0;break;}if(p){if(i<8)H[i]=fr(Math.pow(n,1/2));K[i++]=fr(Math.pow(n,1/3));}}
+    const b=Array.from(new TextEncoder().encode(s)),l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);
+    for(let j=7;j>=0;j--)b.push(j>3?0:(l>>>(j*8))&255);
+    const r=(x,y)=>(x>>>y)|(x<<(32-y)),h=H.slice(),w=[];
+    for(let o=0;o<b.length;o+=64){for(let t=0;t<64;t++){if(t<16)w[t]=(b[o+t*4]<<24)|(b[o+t*4+1]<<16)|(b[o+t*4+2]<<8)|b[o+t*4+3];
+      else{const a1=w[t-15],a2=w[t-2];w[t]=(w[t-16]+(r(a1,7)^r(a1,18)^(a1>>>3))+w[t-7]+(r(a2,17)^r(a2,19)^(a2>>>10)))|0;}}
+      let [A,B,C,D,E,F,G,Hh]=h;
+      for(let t=0;t<64;t++){const t1=(Hh+(r(E,6)^r(E,11)^r(E,25))+((E&F)^(~E&G))+K[t]+w[t])|0,t2=((r(A,2)^r(A,13)^r(A,22))+((A&B)^(A&C)^(B&C)))|0;
+        Hh=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}
+      [A,B,C,D,E,F,G,Hh].forEach((v,k)=>h[k]=(h[k]+v)|0);}
+    return h.map(v=>(v>>>0).toString(16).padStart(8,"0")).join("");}
+  const adminHash=(email,ev)=>!!ev&&!!email&&(typeof ADMIN_HASHES!=="undefined"?ADMIN_HASHES:[]).includes(sha256s(String(email).trim().toLowerCase()));
+  function adminClaim(u){if(!u||!u.getIdTokenResult)return;u.getIdTokenResult().then(r=>{if(r&&r.claims&&r.claims.admin&&authUser===u&&!realAdmin){realAdmin=true;if(!previewing())isAdmin=true;isMaster=isMaster||isAdmin;asUserBanner();try{route();}catch(_){}}}).catch(()=>{});}
   function fastStart(){
     let on=false;try{on=localStorage.getItem("signedIn")==="1";}catch(_){}
     if(!on||!window.indexedDB)return;
     fastGet().then(v=>{
       if(!v||v.ver!==1||fastDone||!v.uid||!v.me)return;
       fastUid=v.uid;authUser={uid:v.uid,email:v.email,emailVerified:v.ev};uid=v.uid;
-      isAdmin=!!v.ev&&ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(String(v.email||"").toLowerCase());isMaster=!!v.isMaster||isAdmin;
+      isAdmin=!!v.adm||adminHash(v.email,v.ev);isMaster=!!v.isMaster||isAdmin;
       realAdmin=isAdmin;if(previewing()){isAdmin=false;isMaster=false;}asUserBanner();
       me=pvMe(v.me);units=v.units||[];soldiers=v.soldiers||[];weapons=v.weapons||[];events=v.events||[];requests=v.requests||[];soldiersLoaded=true;
       verS++;verW++;verE++;verR++;verU++;verMe++;dataVer++;fastLast=dataVer;
@@ -8912,8 +8926,8 @@ const top=el("div","top");
     if(keep){unsubs=[];mgmtUnsubs=[];scopeKey=null;tokens={};allMembers=[];}
     else{stopAll();me=null;units=[];}
     editingMe=false;isMaster=false;linkDone=false;
-    isAdmin=!!u&&u.emailVerified&&ADMIN_EMAILS.map(x=>x.toLowerCase()).includes((u.email||"").toLowerCase());
-    realAdmin=isAdmin;if(previewing())isAdmin=false;asUserBanner();
+    isAdmin=!!u&&adminHash(u.email,u.emailVerified);
+    realAdmin=isAdmin;if(previewing())isAdmin=false;asUserBanner();adminClaim(u);
     try{startFb();}catch(e){console.warn(e);}
     if(!u){try{localStorage.removeItem("signedIn");localStorage.removeItem("homeSnap");}catch(_){}fastClear();painted=false;ready=true;route();return;}
     try{localStorage.setItem("signedIn","1");}catch(_){}

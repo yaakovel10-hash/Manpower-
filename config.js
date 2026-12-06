@@ -9,8 +9,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "621410368808",
   appId: "1:621410368808:web:bd299df15b021a6367641d"
 };
-/* המייל של מנהל המערכת (חשבון Google). חייב להיות זהה לרשימה בקובץ firestore.rules */
-const ADMIN_EMAILS = ["yaakovel10@gmail.com"];
+/* מנהל המערכת: טביעת SHA-256 של המייל בלבד (המייל עצמו לא נשמר בקוד). אפשר גם הרשאת admin בחשבון */
+const ADMIN_HASHES = ["9fb43dd0e84efbf52e89473b7a160164aafe7744308a9c39555050be2578c7ce"];
 /* התראות Push (גם כשהאפליקציה סגורה, גם באייפון): המפתח הציבורי מ-Firebase ← Project settings ← Cloud Messaging ← Web Push certificates */
 const FCM_VAPID_KEY = "BBRDqq7BOcn5a_rGCkn9kY0NlAHctvbelHqzkPxNQafqIe7tw6WC2xunJOq2sXUfzHjNWQKlEsJtnw6Tg3Bkyzk";
 /* ================================================================ */

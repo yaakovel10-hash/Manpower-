@@ -76,6 +76,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
@@ -94,6 +95,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
     messagingSenderId:"621410368808",
     appId:"1:621410368808:web:bd299df15b021a6367641d"
   });
+  try{if(firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LefZSEuAAAAAKFkBHMfJSVMv6wFGJ013fgpVAbW"),true);}catch(e){console.warn("appcheck",e);}
   const fs=firebase.firestore();
   let link=null,F=null;
 
