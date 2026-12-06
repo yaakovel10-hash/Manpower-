@@ -7780,11 +7780,16 @@ const top=el("div","top");
   // the list scrolls with a finger; the fade shows only while there is more below
   const dFade=box=>box.classList.toggle("fade",box.scrollTop+box.clientHeight<box.scrollHeight-2);
   const dFitRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>dFitOne(e.target))):null;
-  // two cards side by side only when their text is about the same height; otherwise each gets the full width and its own height
+  // the two small cards always sit side by side, as tall as the shorter one's text (never empty space);
+  // whatever doesn't fit in the taller one scrolls inside it with a fade
   let dPairW=0;addEventListener("resize",()=>{if(innerWidth!==dPairW){dPairW=innerWidth;dPair();}});
   function dPair(){const D=$("homeDash");if(!D||!D.offsetParent)return;const C=[...D.querySelectorAll(":scope > .dcard.dneed")];if(C.length!==2)return;
-    D.classList.remove("stack");D.classList.add("meas");const h=C.map(c=>c.getBoundingClientRect().height);D.classList.remove("meas");
-    D.classList.toggle("stack",Math.abs(h[0]-h[1])>56);}
+    const L=C.map(c=>c.querySelector(".dlist"));if(L.some(x=>!x))return;
+    L.forEach(l=>l.style.maxHeight="none");D.classList.add("meas");
+    const h=C.map(c=>c.getBoundingClientRect().height),lh=L.map(l=>l.getBoundingClientRect().height);
+    const T=Math.max(Math.min(h[0],h[1]),170);
+    L.forEach((l,i)=>{l.style.maxHeight=Math.max(60,T-(h[i]-lh[i]))+"px";});D.classList.remove("meas");
+    L.forEach(l=>dFitOne(l));}
   function dFit(box){box.classList.add("dwrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
   function renderDash(){
     try{renderChk();}catch(e){console.warn("chk",e);}
