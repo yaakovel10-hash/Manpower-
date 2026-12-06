@@ -7023,10 +7023,11 @@ const top=el("div","top");
     if(!b){b=el("div","asuser");b.id="asUserBar";document.body.append(b);}
     const ROLE={1:'מח"ט',2:'מג"ד',3:'מ"פ',4:'מ"מ',5:'מ"כ'};
     b.textContent="";{const sp=el("span"),pu=unitById(pvUnitId()),base=unitById(pvBase()),isUp=!!(pu&&base&&pu.depth<base.depth);
-      sp.append(icon("eye"),"כך רואה "+(pu?ROLE[pu.depth]||"מפקד":"מפקד")+" ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp);
+      const eye=icon("eye","aseye");eye.setAttribute("aria-label","כיווץ / פתיחה");sp.append(eye,"כך רואה "+(pu?ROLE[pu.depth]||"מפקד":"מפקד")+" ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp);
       if(base&&base.depth>1){const sw=el("button","assw",isUp?"כ"+(ROLE[base.depth]||"מפקד"):"כ"+(ROLE[base.depth-1]||"מפקד"));sw.type="button";sw.onclick=()=>setAsUser(true,isUp?"m":"up");b.append(sw);}
       const x=el("button",null,"יציאה");x.type="button";x.onclick=()=>setAsUser(false);b.append(x);
       const g=el("span","asgrip");g.innerHTML='<svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>';b.prepend(g);}
+    {let m=false;try{m=localStorage.getItem("mp-asuser-min")==="1";}catch(_){}b.classList.toggle("min",m);}
     asUserDrag(b);}
   // the banner floats over the page (nothing moves under it) and can be dragged anywhere; the spot is remembered
   function asUserDrag(b){
@@ -7035,9 +7036,12 @@ const top=el("div","top");
     if(!b.__pos){b.__pos=1;try{const p=JSON.parse(localStorage.getItem("mp-asuser-pos")||"null");if(p)requestAnimationFrame(()=>put(p[0]*innerWidth,p[1]*innerHeight));}catch(_){}}
     if(b.__drag)return;b.__drag=1;
     let st=null;
-    b.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=b.getBoundingClientRect();st={dx:e.clientX-r.left,dy:e.clientY-r.top,id:e.pointerId,mv:false};try{b.setPointerCapture(e.pointerId);}catch(_){}});
-    b.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;st.mv=true;b.classList.add("dragging");st.p=put(e.clientX-st.dx,e.clientY-st.dy);e.preventDefault();});
-    const end=e=>{if(!st)return;b.classList.remove("dragging");if(st.mv&&st.p)try{localStorage.setItem("mp-asuser-pos",JSON.stringify([st.p[0]/innerWidth,st.p[1]/innerHeight]));}catch(_){}st=null;};
+    b.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=b.getBoundingClientRect();st={dx:e.clientX-r.left,dy:e.clientY-r.top,id:e.pointerId,mv:false,x0:e.clientX,y0:e.clientY,eye:!!e.target.closest(".aseye")||b.classList.contains("min")};try{b.setPointerCapture(e.pointerId);}catch(_){}});
+    b.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;if(!st.mv&&Math.hypot(e.clientX-st.x0,e.clientY-st.y0)<6)return;st.mv=true;b.classList.add("dragging");st.p=put(e.clientX-st.dx,e.clientY-st.dy);e.preventDefault();});
+    const end=e=>{if(!st)return;b.classList.remove("dragging");
+      // a tap on the eye (or on the small circle) folds the banner into a circle and back
+      if(!st.mv&&st.eye&&e.type==="pointerup"){const m=!b.classList.contains("min");b.classList.toggle("min",m);try{localStorage.setItem("mp-asuser-min",m?"1":"0");}catch(_){}
+        if(b.classList.contains("moved")){const r=b.getBoundingClientRect();b.style.left=Math.max(4,Math.min(innerWidth-r.width-4,r.left))+"px";}}if(st.mv&&st.p)try{localStorage.setItem("mp-asuser-pos",JSON.stringify([st.p[0]/innerWidth,st.p[1]/innerHeight]));}catch(_){}st=null;};
     b.addEventListener("pointerup",end);b.addEventListener("pointercancel",end);}
 
   /* ---------- usage: each commander's phone counts its own opens, screens and hours (one small record per user per day) ---------- */

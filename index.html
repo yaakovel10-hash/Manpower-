@@ -1355,6 +1355,11 @@ a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
 .asuser .asgrip{display:flex;align-items:center;padding:2px 2px 2px 0;opacity:.75;cursor:grab}
 .asuser .asgrip svg{width:14px;height:18px}
 .asuser.moved{transform:none}
+.asuser .aseye{cursor:pointer;padding:2px}
+.asuser.min{padding:9px;gap:0!important}
+.asuser.min>*:not(span:not(.asgrip)),.asuser.min .asgrip{display:none!important}
+.asuser.min>span{margin:0!important;font-size:0}
+.asuser.min .aseye{width:22px!important;height:22px!important;padding:0}
 .asuser.dragging{opacity:.85;cursor:grabbing}
 /* the name always comes first in full; the פק"ל goes after it, or to the next line when there's no room */
 .nwn.haspk{flex-wrap:wrap;row-gap:2px}
@@ -3324,6 +3329,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=0ea8733010"></script>
+<script src="app.js?v=c6d0ccaa29"></script>
 </body>
 </html>
