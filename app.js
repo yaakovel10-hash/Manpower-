@@ -6589,6 +6589,9 @@ const top=el("div","top");
       if(late.length)add("tasks","bad",(late.length===1?"משימה אחת":late.length+" משימות")+" באיחור",late.slice(0,3).map(x=>x.title).join(" · "),goHash("tasks"));
       if(urg.length)add("tasks","warn",(urg.length===1?"משימה דחופה אחת פתוחה":urg.length+" משימות דחופות פתוחות"),urg.slice(0,3).map(x=>x.title).join(" · "),goHash("tasks"));
       if(tod.length)add("tasks","info","להיום: "+tod.length+(tod.length===1?" משימה":" משימות"),tod.slice(0,3).map(x=>x.title).join(" · "),goHash("tasks"));
+      // every other open task still needs doing: it shows under "דורש טיפול" too
+      const rest=O.filter(x=>!late.includes(x)&&!urg.includes(x)).sort((a,b)=>(a.pri||3)-(b.pri||3));
+      if(rest.length)add("tasks","warn",rest.length===1?"משימה אחת פתוחה":rest.length+" משימות פתוחות",rest.slice(0,3).map(x=>x.title).join(" · "),goHash("tasks"));
     }
     {// ת"ש: soldiers with no parents' phone or emergency number
       const miss=S.filter(s=>{const h=tsHas(s);return !h.par||!h.em;});
