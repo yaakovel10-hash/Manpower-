@@ -2083,6 +2083,34 @@ html body #homeTiles .tile .td svg.ei,html body #homeTiles>.tile svg.ei,html bod
 #v-soldier :is(.fpentry,.dlhead) .ico{width:20px;height:20px;margin-inline-end:10px}
 #v-soldier .dlbox{margin-top:0}
 #v-soldier .tiles.three{margin-top:12px}
+
+/* incident log (discipline / safety): write now, decide at the end of the week */
+.pumode{margin:0 0 12px}
+.incform{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:14px}
+.incform textarea{min-height:58px;resize:vertical;width:100%;box-sizing:border-box}
+.incform .picker{min-width:0}
+.incrow{display:flex;gap:8px;align-items:flex-start}
+.incrow .picker{flex:1;min-width:0}
+.incrow .searchbox{position:relative;top:0;margin:0;height:46px;min-width:0}
+.incrow .searchbox input{min-width:0}
+.incrow input[type=date]{flex:none;width:128px;height:46px;padding:0 8px;box-sizing:border-box}
+.incwk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:16px 2px 8px}
+.incwk b{font-size:16px}
+.incwk .mini{font-size:13px}
+.incit{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:11px 13px;margin-bottom:8px;display:grid;gap:6px}
+.incit .t1{display:flex;align-items:flex-start;gap:10px}
+.incit .t1 .d{flex:none;font-size:12.5px;color:var(--muted);font-weight:700;min-width:44px;padding-top:2px}
+.incit .t1 .tx{flex:1;min-width:0;font-size:15.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.incit .who{display:flex;flex-wrap:wrap;gap:6px;padding-inline-start:54px}
+.incit .who a,.incit .who span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--fg);text-decoration:none}
+.incit .by{font-size:12px;color:var(--muted);align-self:center}
+.incit .acts{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding-inline-start:54px}
+.incit .acts .sp{flex:1}
+.incit .acts .linkbtn,.incit .acts .del{font-size:13px;padding:4px 2px;min-height:0}
+.incit .acts .ghost.sm,.incit .acts .approve.sm{min-height:34px;padding:0 12px;font-size:14px}
+.incit.done{opacity:.78}
+.incit .st{font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--tile);color:var(--muted)}
+.incit .st.pun{color:var(--warn)}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2897,6 +2925,21 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 
   <section id="v-pun" hidden>
     <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1>מענים</h1><span class="count" id="puCount"></span><button class="pencil wa" type="button" id="puWa" aria-label="שליחת המענים בוואטסאפ"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></button></div>
+    <div class="seg small pumode" id="puMode" role="tablist"><button type="button" data-m="pun" class="on">מענים</button><button type="button" data-m="disc">משמעת</button><button type="button" data-m="safe">בטיחות</button></div>
+    <div id="incView" hidden>
+      <form class="incform" id="incForm" autocomplete="off">
+        <textarea id="incTxt" rows="2" maxlength="300" placeholder="מה קרה?"></textarea>
+        <div class="pusel" id="incSel"></div>
+        <div class="incrow"><div class="picker" id="incPick"></div><input type="date" id="incDate" class="ltrin" aria-label="מתי קרה"></div>
+        <p class="err" id="incErr" hidden></p>
+        <button class="primary" type="submit" id="incSave">+ רישום אירוע</button>
+      </form>
+      <div id="incList"></div>
+      <div class="empty" id="incEmpty" hidden></div>
+      <button class="histbtn" type="button" id="incHistBtn" aria-expanded="false">טופלו</button>
+      <div id="incHist" hidden></div>
+    </div>
+    <div id="punView">
     <div class="pusum" id="puSum"></div>
     <div class="punext" id="puNext"></div>
     <button class="primary" type="button" id="openPU">+ מענה חדש</button>
@@ -2927,6 +2970,7 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
     <ul class="list pulist" id="puList"></ul>
     <button class="histbtn" type="button" id="puHistBtn" aria-expanded="false">היסטוריה</button>
     <ul class="list pulist hist" id="puHist" hidden></ul>
+    </div>
   </section>
 
   <!-- ת"ש: soldiers' personal details in one place -->
@@ -3355,6 +3399,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=c5aa88fc4f"></script>
+<script src="app.js?v=82ba7c1fdc"></script>
 </body>
 </html>
