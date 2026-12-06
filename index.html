@@ -2034,6 +2034,9 @@ html body #homeTiles .tile .td svg.ei,html body #homeTiles>.tile svg.ei,html bod
 .mkdur{margin:6px 0 8px}.mkaddl{max-height:38vh;overflow:auto}
 .mkdcat{cursor:pointer}.mkdcat.open .mkdn b,.mkdcat.open .mkdn .mini{white-space:normal;overflow:visible}
 .mkdsub{grid-column:1/-1;display:grid;gap:4px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--fg) 5%,transparent)}.mkdsub div{display:flex;justify-content:space-between;font-size:14px}
+.lockov{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}.lockov.out{opacity:0;transition:opacity .2s}
+.lockcard{display:grid;gap:12px;justify-items:center;width:min(340px,86vw);padding:26px 20px;border-radius:20px;background:var(--surface);border:1px solid var(--line);text-align:center}.lockcard>b{font-size:20px}.lockic{font-size:34px;color:var(--accent)}
+.lockcard .primary{width:100%}.lockpin{width:100%;text-align:center;font-size:24px!important;letter-spacing:.4em;padding:12px!important}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3305,6 +3308,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=9fbb145d40"></script>
+<script src="app.js?v=d3b5c61b9e"></script>
 </body>
 </html>

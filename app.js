@@ -6709,6 +6709,54 @@ const top=el("div","top");
     return {body,sub:v=>{ts.textContent=v;}};
   }
 
+
+  /* ---------- app lock: fingerprint / face (the phone's own lock) or a PIN, on this phone only ---------- */
+  const LK={get:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}};
+  const lockOn=()=>LK.get("mp-lock")==="1";
+  const lockMins=()=>+(LK.get("mp-lock-min")||"1");
+  const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+  async function pinHash(p){const salt=LK.get("mp-lock-salt")||(()=>{const v=b64u(crypto.getRandomValues(new Uint8Array(16)));LK.set("mp-lock-salt",v);return v;})();
+    const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+"|"+p));return b64u(d);}
+  async function bioAvailable(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());}catch(_){return false;}}
+  async function bioRegister(){const ch=crypto.getRandomValues(new Uint8Array(32));
+    const c=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:"מעקב כוח אדם"},user:{id:new TextEncoder().encode(String(uid||"u")).slice(0,64),name:(me&&me.name)||"מפקד",displayName:(me&&me.name)||"מפקד"},
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000}});
+    LK.set("mp-lock-cred",b64u(c.rawId));return true;}
+  async function bioCheck(){const id=LK.get("mp-lock-cred");if(!id)return false;
+    const r=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:ub64(id)}],userVerification:"required",timeout:60000}});return !!r;}
+  let lockShown=false,lkHidAt=0;
+  function lockScreen(){if(lockShown||!lockOn()||!uid)return;lockShown=true;
+    const o=el("div","lockov");o.id="lockOv";const card=el("div","lockcard");
+    card.append(el("div","lockic","🔒"),el("b",null,"האפליקציה נעולה"),el("div","mini",(me&&me.name?me.name+" · ":"")+"פותחים כדי להמשיך"));
+    const err=el("p","err");err.hidden=true;
+    const done=()=>{lockShown=false;o.classList.add("out");setTimeout(()=>o.remove(),200);};
+    if(LK.get("mp-lock-cred")){const bb=el("button","primary","פתיחה בטביעת אצבע / זיהוי פנים");bb.type="button";
+      bb.onclick=async()=>{err.hidden=true;try{if(await bioCheck())done();}catch(e){err.hidden=false;err.textContent="לא נפתח. נסו שוב"+(LK.get("mp-lock-pin")?" או הקישו קוד":"")+".";}};card.append(bb);
+      setTimeout(()=>bb.click(),250);}
+    if(LK.get("mp-lock-pin")){const pi=el("input","lockpin");pi.type="password";pi.inputMode="numeric";pi.autocomplete="off";pi.maxLength=8;pi.placeholder="קוד";
+      const go=async()=>{if(await pinHash(pi.value)===LK.get("mp-lock-pin"))done();else{err.hidden=false;err.textContent="קוד שגוי";pi.value="";try{haptic(false);}catch(_){}}};
+      pi.oninput=()=>{if(pi.value.length>=4&&pi.value.length===(+LK.get("mp-lock-len")||4))go();};pi.onkeydown=e=>{if(e.key==="Enter")go();};card.append(pi);if(!LK.get("mp-lock-cred"))setTimeout(()=>pi.focus(),200);}
+    const out=el("button","linkbtn","לא מצליח לפתוח? יציאה מהחשבון");out.type="button";out.onclick=()=>{["mp-lock","mp-lock-cred","mp-lock-pin","mp-lock-len"].forEach(k=>LK.set(k,null));done();logout();};
+    card.append(err,out);o.append(card);document.body.append(o);}
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){lkHidAt=Date.now();return;}
+    if(lockOn()&&lkHidAt&&Date.now()-lkHidAt>=lockMins()*60000)lockScreen();});
+  // a fresh open locks right away
+  {let first=true;const t=setInterval(()=>{if(!first)return clearInterval(t);if(uid&&ready){first=false;clearInterval(t);if(lockOn())lockScreen();}},150);setTimeout(()=>clearInterval(t),20000);}
+  function lockSettings(b){const g=shGroup(b,"🔒 נעילת אפליקציה",lockOn()?"פעילה":"כבויה · מומלץ להפעיל"),B=g.body;
+    B.append(el("div","rsnote","אם הטלפון אובד, אף אחד לא נכנס לנתוני החיילים בלי טביעת האצבע / הפנים שלך או קוד. הנעילה רק בטלפון הזה."));
+    shTog(B,"נעילה בפתיחה ואחרי יציאה מהאפליקציה","",lockOn(),async v=>{
+      if(!v){["mp-lock","mp-lock-cred","mp-lock-pin","mp-lock-len"].forEach(k=>LK.set(k,null));g.sub("כבויה");toast("הנעילה כובתה");return;}
+      // set up: the phone's fingerprint / face if it has one, and a PIN as a backup
+      closeSheet();setTimeout(async()=>{const s2=sheet("הפעלת נעילה");const bio=await bioAvailable();
+        s2.append(el("div","mini",bio?"קודם מאשרים טביעת אצבע / פנים, ואז בוחרים קוד גיבוי של 4–8 ספרות.":"הטלפון לא תומך בטביעת אצבע לאפליקציות אינטרנט, אז הנעילה תהיה בקוד של 4–8 ספרות."));
+        const p1=el("input","lockpin");p1.type="password";p1.inputMode="numeric";p1.maxLength=8;p1.placeholder="קוד";const p2=el("input","lockpin");p2.type="password";p2.inputMode="numeric";p2.maxLength=8;p2.placeholder="שוב את הקוד";
+        const er=el("p","err");er.hidden=true;const ok=el("button","primary","הפעלה");ok.type="button";s2.append(p1,p2,er,ok);
+        ok.onclick=async()=>{er.hidden=true;if(!/^\d{4,8}$/.test(p1.value)){er.hidden=false;er.textContent="קוד של 4 עד 8 ספרות";return;}if(p1.value!==p2.value){er.hidden=false;er.textContent="הקודים לא זהים";return;}
+          if(bio){try{await bioRegister();}catch(e){LK.set("mp-lock-cred",null);toast("טביעת אצבע לא הופעלה, רק קוד");}}
+          LK.set("mp-lock-pin",await pinHash(p1.value));LK.set("mp-lock-len",String(p1.value.length));LK.set("mp-lock","1");closeSheet();toast("הנעילה הופעלה");};},220);});
+    const sel=el("select");[[0,"מיד"],[1,"אחרי דקה"],[5,"אחרי 5 דקות"],[15,"אחרי רבע שעה"]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;sel.append(o);});sel.value=String(lockMins());
+    sel.onchange=()=>LK.set("mp-lock-min",sel.value);const lb=el("label","f","נעילה כשחוזרים לאפליקציה");lb.append(sel);B.append(lb);}
   /* ---------- line icons instead of emoji (one stroke style across the app) ---------- */
   const ICO={
     pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -6800,6 +6848,7 @@ const top=el("div","top");
           if(previewing())PV.tileManual=!v;else prefWrite({tileManual:!v}).catch(e=>toast(errMsg(e)));
           if(v){applyTileOrder();}tdSig="";renderTileData();});
         B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על כרטיסייה וגרירה למקום החדש."));}
+      lockSettings(b);
       navSettings(b);
       wgSettings(b);
       {const ks=Object.keys(RUB).filter(rubOn),sum=()=>{const m=ks.filter(muted).length,c=pnCfg(),ph=c.on&&pnSupported()&&Notification.permission==="granted";return (m?m+" מושתקות":"הכול פעיל")+" · בטלפון: "+(ph?"פועל":"כבוי");};
