@@ -2979,6 +2979,9 @@ const top=el("div","top");
     else [["*","כל הכיתות"],["א","כיתה א"],["ב","כיתה ב"],["ג","כיתה ג"],["","ללא כיתה"]].forEach(([a,b])=>add(a,b));
     sel.value=v;if(sel.value!==v)sel.value="*";return sel.value;
   }
+  // the home line: short enough to sit on one row together with the unit
+  function homeDay(){const d=new Date(),k=todayKey().split("-");let h="";try{h=hParts?hebFull(d).replace(/\s+ת[^\s]*$/,""):"";}catch(_){}
+    return DOWL[d.getDay()]+" "+Number(k[2])+"."+Number(k[1])+(h?" · "+h:"");}
   function fmtToday(){const d=new Date();return "יום "+DOWL[d.getDay()]+", "+fmtG(todayKey())+(hParts?" · "+hebFull(d):"");}
   // one row = a slide switch: drag the knob to the right to mark, back to the left to unmark
   // a short "click" like flipping a physical switch (Android: vibrate; iPhone 18+: native switch haptic)
@@ -7380,7 +7383,7 @@ const top=el("div","top");
   /* ---------- v2 shell: greeting, platoon status board, to-do strip, bottom tabs ---------- */
   function hello(){const h=new Date().getHours(),fn=String((me&&me.name)||"").trim().split(/\s+/)[0]||"";
     const g=h>=5&&h<12?"בוקר טוב":h>=12&&h<17?"צהריים טובים":h>=17&&h<22?"ערב טוב":"לילה טוב";
-    $("hello").textContent=g+(fn?", "+fn:"");const vn=viewName();$("helloSub").textContent=fmtToday()+(vn?" · "+vn:"");}
+    $("hello").textContent=g+(fn?", "+fn:"");const vn=viewName();$("helloSub").textContent=homeDay()+(vn?" · "+vn:"");}
   const AWAY_C=["var(--info)","var(--warn)","var(--plum)","var(--teal)","var(--sand)","var(--steel)"];
   function renderBoard(){
     const b=$("board");if(!b)return;hello();if(!homeClassic){b.hidden=true;return;} // the soldiers card on the home screen shows the same split now
