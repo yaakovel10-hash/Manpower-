@@ -1021,6 +1021,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const sq=squadSelect($("atSquad")),m=getMarks(rollKey("att")),checked=m.size>0,G=new Map(),miss=[];
     const S=vis(soldiers).filter(s=>sqOk(s,sq)||(isCmdSoldier(s)&&sqOk(s,sq,true)));
     const add=(g,n)=>{if(!G.has(g))G.set(g,[]);G.get(g).push(n);};
+    // soldiers who are not on the platoon's list but always go into the report, each in the status picked for him
+    rep1X().forEach(x=>{if(x&&x.name&&x.g)add(x.g,x.name);});
     S.forEach(s=>{const a=awayInfo(s.id),n=cleanName(s.name);
       if(a){let g=a.tag||"היעדרות";
         if(g==='בקש"צ'){const r=visRO(requests).find(x=>x.soldierId===s.id&&x.status==="approved"&&reqOutNow(x));const why=r&&String(r.reason||"").trim();if(why&&why.length<=22)g=why;}
@@ -1032,13 +1034,36 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     [...G.entries()].sort((x,y)=>y[1].length-x[1].length).forEach(([g,N])=>block(g,N));
     if(miss.length)block("נפקד",miss);
     return {txt:L.join("\n"),abs:[...G.values()].reduce((n,x)=>n+x.length,0),miss:miss.length,checked};}
+  const rep1Doc=()=>{const u=unitById(viewUnitId());return u?visRO(events).find(x=>x.id==="rep1x-"+u.id):null;};
+  const rep1X=()=>{const d=rep1Doc();return (d&&Array.isArray(d.items))?d.items:[];};
+  async function rep1XSave(items){const u=unitById(viewUnitId());if(!u){toast("בחרו קודם מסגרת מוצגת");return false;}
+    return await write("events/rep1x-"+u.id,{kind:"rep1x",unit:Object.assign({},u.path),items,by:uid,at:Date.now()});}
   function rep1Open(){const r=rep1Text();const b=sheet("דוח 1");
     b.append(el("div","mini",[r.abs?"היעדרויות: "+r.abs:"אין היעדרויות",!r.checked?"הנוכחות היום עוד לא נבדקה, אז אין נפקדים":r.miss?'נפקדים (לא סומנו בנוכחות): '+r.miss:"אין נפקדים"].join(" · ")+". אפשר לתקן את הטקסט לפני השליחה."));
     const ta=el("textarea","rep1");ta.value=r.txt;ta.rows=Math.min(18,r.txt.split("\n").length+1);ta.dir="rtl";b.append(ta);
     const row=el("div","row2"),wa=el("button","primary","שליחה בוואטסאפ"),cp=el("button","ghost","העתקה");wa.type=cp.type="button";
     wa.onclick=()=>sendWA(ta.value);
     cp.onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);toast("הועתק");}catch(_){ta.select();document.execCommand("copy");toast("הועתק");}};
-    row.append(wa,cp);b.append(row);}
+    row.append(wa,cp);b.append(row);
+    // fixed extra soldiers
+    b.append(el("h3","d1h","חיילים קבועים בדוח"));
+    b.append(el("div","mini","חיילים שלא ברשימת המחלקה ותמיד מופיעים בדוח, כל אחד במצב שבחרתם."));
+    const box=el("div","rep1x");b.append(box);
+    const G0=['אשקלון','חפש"ש','גימלים','מיוחדת','עמיעד','שבוע נופש','נפקד','רמ 2'];
+    const dl=el("datalist");dl.id="rep1g";[...new Set(rep1X().map(x=>x.g).concat(G0))].forEach(g=>{const o=el("option");o.value=g;dl.append(o);});b.append(dl);
+    const redraw=()=>{box.textContent="";const X=rep1X();
+      if(!X.length)box.append(el("div","mini","עוד אין."));
+      X.forEach((x,i)=>{const r1=el("div","rep1xr");r1.append(el("b",null,x.name),el("span","rep1xg",x.g));
+        const del=el("button","linkbtn danger","הסרה");del.type="button";
+        del.onclick=async()=>{const L=rep1X().slice();L.splice(i,1);if(await rep1XSave(L)){setTimeout(()=>{redraw();ta.value=rep1Text().txt;},150);}};
+        r1.append(del);box.append(r1);});};
+    redraw();
+    const f=el("div","rep1xf"),nm=el("input"),gp=el("input"),ad=el("button","ghost","+ הוספה");
+    nm.type=gp.type="text";nm.placeholder="שם החייל";nm.maxLength=40;gp.placeholder="מצב (למשל אשקלון)";gp.maxLength=24;gp.setAttribute("list","rep1g");ad.type="button";
+    ad.onclick=async()=>{const n=nm.value.trim(),g=gp.value.trim();if(!n){nm.focus();return;}if(!g){gp.focus();return;}
+      ad.disabled=true;const ok=await rep1XSave(rep1X().concat([{name:n,g}]));ad.disabled=false;
+      if(ok){nm.value="";setTimeout(()=>{redraw();ta.value=rep1Text().txt;},150);toast("נוסף לדוח");}};
+    f.append(nm,gp,ad);b.append(f);}
   /* ---------- soldiers ---------- */
   /* ---------- bulk select & delete ---------- */
   const bulk={k:null,sel:new Set(),vis:[]};
