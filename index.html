@@ -1785,8 +1785,9 @@ html.glass .locbtn.away{background:linear-gradient(160deg,color-mix(in srgb,var(
 .locsub{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--info);margin:-2px 4px 8px}
 /* Google Calendar sync (לו"ז) */
 .gcal{margin:8px 0 12px}
-.gcalbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
-.gcalbtn .ico{width:19px;height:19px;color:var(--info)}
+.gcalrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gcalbtn{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:68px;padding:8px 6px;line-height:1.25;text-align:center;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.gcalbtn .ico{width:22px;height:22px;color:var(--info)}
 .gcalbtn.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
 .gcalbtn.on .ico{color:var(--ok)}
 .gcalbtn:disabled{opacity:.6}
@@ -2462,7 +2463,7 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
       <button class="ghost" type="button" id="scSetDone">סגירת ההגדרות</button>
     </form>
     <div class="row2"><button class="primary" type="button" id="openSE">+ הוספת אירוע</button><button class="ghost" type="button" id="openSP">📋 הדבקת לו"ז</button></div>
-    <div class="gcal" id="gcalBox"><button class="gcalbtn" type="button" id="gcalBtn">סנכרון ליומן Google</button><button class="ghost gcpull" type="button" id="gcalPull">ייבוא מיומן Google (גם יומן פלוגתי) ללו"ז</button><div class="gcalst" id="gcalSt"></div></div>
+    <div class="gcal" id="gcalBox"><div class="gcalrow"><button class="gcalbtn" type="button" id="gcalBtn">ייצוא ליומן Google</button><button class="gcalbtn" type="button" id="gcalPull">ייבוא מיומן Google</button></div><div class="gcalst" id="gcalSt"></div></div>
     <form class="add" id="formSP" hidden>
       <label class="f">מדביקים את הלו"ז (שורה לכל אירוע, שעה בהתחלה)<textarea id="spText" rows="8" placeholder="לו&quot;ז למחר:&#10;4:35 - השכמה&#10;6:25 - הזנקה&#10;12:00 - ארוחת צהריים"></textarea></label>
       <label class="f">לאיזה יום<input type="date" id="spDate" required></label>
@@ -3312,6 +3313,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=0c87cba074"></script>
+<script src="app.js?v=05979ff9bf"></script>
 </body>
 </html>

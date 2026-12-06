@@ -3812,7 +3812,8 @@ const top=el("div","top");
     gcTimer=setTimeout(()=>{if(!gcTok()){gcStatus();return;}const s=gcSigNow();if(s===gcLastSig&&gcLS.get("mp-gcal-at"))return;gcSync(false);},4000);}
   function gcStatus(st,msg){const b=$("gcalBtn"),t=$("gcalSt");if(!b||!t)return;const on=gcLS.get("mp-gcal-on")==="1",at=+gcLS.get("mp-gcal-at")||0,tok=!!gcTok();
     b.disabled=st==="busy";b.classList.toggle("on",on&&tok&&st!=="err");
-    b.textContent="";b.append(icon("cal"),st==="busy"?"מסנכרן…":on?(tok?"סנכרון עכשיו ליומן Google":"חיבור מחדש וסנכרון ליומן Google"):"סנכרון ליומן Google");
+    {const p=$("gcalPull");if(p&&!p.querySelector(".ico")){p.textContent="";p.append(icon("calIn"),el("span","","ייבוא מיומן Google"));}}
+    b.textContent="";b.append(icon("calOut"),el("span","",st==="busy"?"מסנכרן…":on&&!tok?"חיבור מחדש וייצוא":"ייצוא ליומן Google"));
     const ago=at?(()=>{const m=Math.round((Date.now()-at)/60000);return m<1?"עכשיו":m<60?"לפני "+m+" ד׳":m<1440?"לפני "+Math.round(m/60)+" ש׳":"ב-"+fmtG(key(new Date(at))).slice(0,-5);})():"";
     t.className="gcalst"+(st==="err"?" err":"");
     t.textContent=st==="err"?msg:st==="busy"?"":on?(at?"סונכרן "+ago+". ":"")+(tok?"שינויים בלו\"ז מועתקים ליומן אוטומטית.":"החיבור ל-Google פג (כל שעה). לחיצה אחת מחדשת ומעדכנת את היומן.")+(msg?" "+msg+".":""):
@@ -6795,6 +6796,8 @@ const top=el("div","top");
   const ICO={
     pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
     cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    calOut:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 18v-5M9.6 15.2 12 12.8l2.4 2.4"/>',
+    calIn:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.6v5M9.6 15.4 12 17.8l2.4-2.4"/>',
     out:'<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
     doc:'<path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
     check:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
