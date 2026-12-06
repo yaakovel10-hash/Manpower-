@@ -1565,8 +1565,8 @@ body.hc .tdemptynote{display:none}
 .moreic svg{width:30px;height:30px}
 .moret{font-size:13px;font-weight:600;line-height:1.2}
 .morei .tb{position:absolute;top:6px;left:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.moreex{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.morex{flex:1;min-width:30%;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
+.moreex{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.morex{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 4px 10px;border-radius:16px;border:1px solid var(--line);background:none;color:var(--fg);font:inherit;font-size:13px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}
 .tabbar .tb.dot{min-width:9px!important;width:9px;height:9px!important;padding:0!important}
 /* "עוד": your bar on top; long-press a rubric and drop it on a slot */
 .navzone{margin:0 0 14px;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));border:1px dashed var(--line-2)}
@@ -1653,7 +1653,8 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .dmrow .ico.dic{width:16px;height:16px;margin:0;color:var(--muted)}
 .alrow .ico.alic{width:16px;height:16px;margin:2px 0 0;color:var(--muted)}
 .alrow.al-del .ico.alic{color:var(--danger)}
-.morex .ico{width:17px;height:17px}
+.morex .ico{width:24px;height:24px}
+.morex .tb{position:absolute;top:6px;left:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .asuser .ico{color:inherit;width:17px;height:17px}
 /* opening animation runs from JS (Web Animations), so moving a card never restarts it */
 .vz .vb{transform-box:fill-box;transform-origin:50% 100%}
@@ -3313,6 +3314,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=05979ff9bf"></script>
+<script src="app.js?v=02669846fb"></script>
 </body>
 </html>

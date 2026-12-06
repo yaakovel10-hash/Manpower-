@@ -7967,7 +7967,13 @@ const top=el("div","top");
         w.append(ch);b.append(w);}}
     const ex=el("div","moreex");
     const lk=(t,f)=>{const [ic,tt]=emoSplit(t),x=el("button","morex");if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();setTimeout(f,120);};ex.append(x);};
-    lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("👆 מדריך: איך עושים",()=>{closeSheet();setTimeout(openTours,250);});
+    lk("🔔 התראות",()=>openBell("home"));
+    {const bn=$("homeBellN");if(bn&&!bn.hidden&&bn.textContent)ex.lastChild.append(el("span","tb",bn.textContent));}
+    // whatever else sits on the home screen is reachable from here too
+    if(!$("openUnits").hidden)lk("🗂 ניהול מסגרות וקישורים",()=>{location.hash="units";});
+    if(!$("fbNew").hidden)lk("📥 משובים חדשים",()=>openFbInbox());
+    {const q=$("obHelp");if(q&&!q.hidden)lk("🧭 איך מתחילים",()=>q.click());}
+    lk('🎒 הצל"מ שלי',()=>{location.hash="mine";});lk("⚙︎ הגדרות",()=>openGear("home"));lk("📖 מדריך: איך עושים",()=>{closeSheet();setTimeout(openTours,250);});
     b.append(ex);
   }
   // the bar on top + every rubric below. "more": a tap opens the rubric. "set": tap a slot, then a rubric (or a rubric fills the first empty slot).
