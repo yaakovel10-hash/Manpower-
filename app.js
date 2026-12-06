@@ -3325,9 +3325,16 @@ const top=el("div","top");
         const p=el("div","vfp"),f=el("i");f.style.width=(L.length?d/L.length*100:0).toFixed(1)+"%";p.append(f);
         b.append(ic,el("b",null,all?'כל הצל"מ':t),el("span","vfn",(()=>{const u=L.reduce((n,w)=>n+wq(w),0);return u===1?"פריט אחד":u+" פריטים";})()+(d?" · "+d+" נבדקו":"")),p);
         if(L.length&&d===L.length)b.append(el("span","vfok","✓"));else if(fl){const x=el("span","vfflt","⚠ "+fl);x.title=fl+" עם תקלה";b.append(x);}
-        b.onclick=()=>{vfTouched=true;tsel.value=all?"*":t;renderVerify();scrollTo({top:0});};cats.append(b);};
+        b.onclick=()=>{if(b.__lp){b.__lp=false;return;}vfTouched=true;tsel.value=all?"*":t;renderVerify();scrollTo({top:0});};
+        if(!all){let tm=0,x0=0,y0=0;const stop=()=>clearTimeout(tm);
+          b.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;b.__lp=false;stop();tm=setTimeout(()=>{b.__lp=true;try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}vfCatMenu(t);},520);});
+          b.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop();});
+          ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,stop));
+          b.addEventListener("contextmenu",e=>e.preventDefault());}
+        cats.append(b);};
       types.forEach(t=>card(t,W.filter(w=>wType(w.type)===t)));
       if(types.length>1)card("*",W,true);
+      if(types.length)cats.append(el("div","mini vfhint","לחיצה ארוכה על כרטיסייה: עריכת השם או איחוד עם כרטיסיות אחרות."));
       progress($("vfBar"),$("vfCount"),dn,W.length);
       return;
     }
@@ -3413,7 +3420,8 @@ const top=el("div","top");
   addEventListener("hashchange",()=>{if(location.hash!=="#verify")vfTouched=false;});
   $("vfType").onchange=()=>{vfTouched=true;renderVerify();};
   // rename a kind ("שחם" → "שח\"ם"): every item of that kind changes; a name that already exists merges them
-  $("vfRen").onclick=()=>{const old=$("vfType").value;if(!old||old==="*")return;
+  $("vfRen").onclick=()=>vfRenameOpen($("vfType").value,true);
+  function vfRenameOpen(old,stay){if(!old||old==="*")return;
     const L=vis(weapons).filter(w=>wType(w.type)===old),others=[...new Set(vis(weapons).map(w=>wType(w.type)))].filter(t=>t!==old).sort((a,b)=>a.localeCompare(b,"he"));
     const b=sheet("שינוי שם הסוג");
     {const u=L.reduce((n,w)=>n+wq(w),0);b.append(el("div","mini","השם ישתנה "+(u===1?"לפריט האחד":"לכל "+u+" הפריטים")+" מסוג \""+old+"\". אם תכתבו שם של סוג שכבר קיים, הפריטים יצטרפו אליו."));}
@@ -3429,9 +3437,40 @@ const top=el("div","top");
       sv.disabled=true;
       try{const ops=L.map(w=>bt=>bt.update(fs.doc("weapons/"+w.id),{type:n}));
         for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(f=>f(bt));await qc(bt.commit());}
-        L.forEach(w=>{w.type=n;});verW++;closeSheet();toast("השם שונה ל\""+n+"\"");vfWant=n;vfTouched=true;renderVerify();}
+        L.forEach(w=>{w.type=n;});verW++;closeSheet();toast("השם שונה ל\""+n+"\"");if(stay){vfWant=n;vfTouched=true;}renderVerify();}
       catch(e){console.warn(e);sv.disabled=false;er.hidden=false;er.textContent="השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
-    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;b.append(er,sv,cn);setTimeout(()=>{try{inp.focus();inp.select();}catch(_){}},250);};
+    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;b.append(er,sv,cn);setTimeout(()=>{try{inp.focus();inp.select();}catch(_){}},250);}
+  // long press on a kind's card: rename it, or merge several cards under one name
+  function vfCatMenu(t){const L=vis(weapons).filter(w=>wType(w.type)===t),u=L.reduce((n,w)=>n+wq(w),0);
+    const b=sheet(t);b.append(el("div","mini",u===1?"פריט אחד":u+" פריטים"));
+    const r=el("button","primary","✎ עריכת השם");r.type="button";r.onclick=()=>{closeSheet();setTimeout(()=>vfRenameOpen(t,false),250);};
+    const m=el("button","ghost","⧉ איחוד עם כרטיסיות אחרות");m.type="button";m.onclick=()=>{closeSheet();setTimeout(()=>vfMergeOpen([t]),250);};
+    const o=el("button","ghost","פתיחת הרשימה");o.type="button";o.onclick=()=>{closeSheet();vfTouched=true;$("vfType").value=t;vfWant=t;renderVerify();scrollTo({top:0});};
+    b.append(r,m,o);}
+  function vfMergeOpen(pre){
+    const W=vis(weapons),cnt=t=>W.filter(w=>wType(w.type)===t).reduce((n,w)=>n+wq(w),0);
+    const types=[...new Set(W.map(w=>wType(w.type)))].sort((x,y)=>cnt(y)-cnt(x)||x.localeCompare(y,"he"));
+    const sel=new Set(pre);const b=sheet("איחוד כרטיסיות");
+    b.append(el("div","mini","מסמנים את הכרטיסיות שהן בעצם אותו דבר, ובוחרים להן שם אחד. כל הפריטים שבהן יעברו לשם הזה."));
+    const box=el("div","vfmerge");b.append(box);
+    const Lb=el("label","f","השם המאוחד");const inp=el("input");inp.type="text";inp.maxLength=40;inp.setAttribute("list","vfMrgL");Lb.append(inp);
+    const dl=el("datalist");dl.id="vfMrgL";types.forEach(t=>{const o=el("option");o.value=t;dl.append(o);});
+    let typed=false;inp.oninput=()=>{typed=true;upd();};
+    const sum=el("div","mini");sum.style.fontWeight="600";
+    const upd=()=>{if(!typed){const best=[...sel].sort((x,y)=>cnt(y)-cnt(x))[0]||"";inp.value=best;}
+      const n=[...sel].reduce((s,t)=>s+cnt(t),0);sum.textContent=sel.size>1?"יאוחדו "+sel.size+" כרטיסיות · "+n+" פריטים":"סמנו לפחות שתי כרטיסיות.";sv.disabled=sel.size<2;};
+    const draw=()=>{box.textContent="";types.forEach(t=>{const on=sel.has(t),r=el("button","vfmr"+(on?" on":""));r.type="button";
+      const ic=el("span","vfmic");svgSet(ic,weaponIcon((W.find(w=>wType(w.type)===t)||{}).type||t));
+      r.append(el("span","vfmck",on?"✓":""),ic,el("b",null,t),el("span","mini",String(cnt(t))));
+      r.onclick=()=>{on?sel.delete(t):sel.add(t);draw();upd();};box.append(r);});};
+    const er=el("p","err");er.hidden=true;const sv=el("button","primary","איחוד");sv.type="button";
+    sv.onclick=async()=>{const n=wType(inp.value);if(!inp.value.trim()){er.hidden=false;er.textContent="כתבו שם.";return;}
+      const L=W.filter(w=>sel.has(wType(w.type))&&wType(w.type)!==n);sv.disabled=true;
+      try{for(let i=0;i<L.length;i+=400){const bt=fs.batch();L.slice(i,i+400).forEach(w=>bt.update(fs.doc("weapons/"+w.id),{type:n}));await qc(bt.commit());}
+        L.forEach(w=>{w.type=n;});verW++;closeSheet();toast("אוחדו "+sel.size+" כרטיסיות ל\""+n+"\"");renderVerify();}
+      catch(e){console.warn(e);sv.disabled=false;er.hidden=false;er.textContent="השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
+    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
+    b.append(Lb,dl,sum,er,sv,cn);draw();upd();}
   $("vfBack").onclick=()=>{$("vfType").value="";vfTouched=false;renderVerify();scrollTo({top:0});};$("vfSquad").onchange=renderVerify;$("vfWho").onchange=renderVerify;$("vfUnstored").onchange=renderVerify;
   $("vfReset").onclick=()=>{const ty=$("vfType").value;if(!ty)return;setMarks(rollKey("vf",ty),new Set());renderVerify();toast("הבדיקה אופסה");};
 

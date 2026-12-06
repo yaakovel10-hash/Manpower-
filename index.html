@@ -2134,6 +2134,14 @@ body:not(.hc) #homeTiles>.tile.tdtall{height:auto!important;max-height:none!impo
 .rep1xg{font-size:13px;color:var(--muted);background:var(--tile);border-radius:999px;padding:1px 9px}
 .rep1xf{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;margin-top:4px}
 .rep1xf input{min-width:0}
+.vfmerge{display:grid;gap:6px;margin:10px 0;max-height:46vh;overflow:auto}
+.vfmr{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.vfmr b{flex:1;min-width:0}
+.vfmr.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.vfmck{width:22px;height:22px;flex:none;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent)}
+.vfmr.on .vfmck{border-color:var(--accent)}
+.vfmic{width:30px;height:30px;flex:none;color:var(--muted)}.vfmic svg{width:100%;height:100%}
+.vfcat{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3420,6 +3428,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=051b03f342"></script>
+<script src="app.js?v=f71698a184"></script>
 </body>
 </html>
