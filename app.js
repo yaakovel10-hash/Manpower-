@@ -7865,7 +7865,8 @@ const top=el("div","top");
       if(!O.length)return {empty:"אין משימות פתוחות",lab:"פתוחות",note:D?pl(D,"משימה אחת","משימות")+" הושלמו השבוע":""};
       const late=O.filter(x=>x.due&&x.due<t).length;
       return {n:O.length,lab:"פתוחות",segs:[[O.filter(x=>x.pri===1).length,"bad","דחוף"],[O.filter(x=>x.pri===2).length,"warn","חשוב"],[O.filter(x=>x.pri!==1&&x.pri!==2).length,"info","בינוני"]],
-        note:late?"⏰ "+late+" באיחור":D?D+" הושלמו השבוע":""};}
+        note:late?"⏰ "+late+" באיחור":D?D+" הושלמו השבוע":"",
+        items:O.slice().sort((x,y)=>((x.due&&x.due<t)?0:1)-((y.due&&y.due<t)?0:1)||(x.pri||3)-(y.pri||3)).map(x=>[x.due&&x.due<t||x.pri===1?"bad":x.pri===2?"warn":"info",x.title||"",x.due&&x.due<t?"באיחור":x.due===t?"היום":x.due?shortD(x.due):""])};}
     if(k==="goals"){const G=glEv(),act=G.filter(g=>!g.due||g.due>=t);if(!G.length)return {empty:"אין הישגים נדרשים",lab:"עומדים"};
       let ok=0,tot=0;act.forEach(g=>{const x=glStat(g);ok+=x.n;tot+=x.tot;});
       const nx=act.filter(g=>g.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
@@ -7998,6 +7999,12 @@ const top=el("div","top");
     tx.append(lg,el("div","tdn",d.note||(k==="absent"?"7 הימים הקרובים":k==="reqs"?"מי בחוץ ב־7 הימים הקרובים":" ")));
     b.append(tx);
     try{b.append(tdViz(k,d));}catch(e){console.warn("viz",k,e);}
+    // the open items themselves (tasks): up to 5, the rest as "ועוד"
+    t.classList.toggle("tdtall",!d.empty&&!!(d.items&&d.items.length));
+    if(!d.empty&&d.items&&d.items.length){const L=el("div","tditems");
+      d.items.slice(0,5).forEach(([c,tx,dt])=>{const r=el("div","tdit");const i=el("i");i.style.background=TD_C[c]||c;r.append(i,el("span",null,tx));if(dt)r.append(el("small",c==="bad"&&dt==="באיחור"?"late":"",dt));L.append(r);});
+      if(d.items.length>5)L.append(el("div","tdit more","ועוד "+(d.items.length-5)));
+      b.append(L);}
   }
   var tdQ=false,tdSig="";
   var homeClassic=(()=>{try{return localStorage.getItem("mp-home")==="classic";}catch(_){return false;}})();
