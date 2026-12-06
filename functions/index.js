@@ -169,3 +169,106 @@ exports.statusTick = functions.pubsub.schedule("*/15 6-23 * * *").timeZone("Asia
   }
   console.log("status ticks", out.length);
 });
+
+/* ================= לוח השנה (yaakovel10-hash.github.io/Luach): חיבור קבוע ליומן גוגל =================
+   גוגל נותן לדף בדפדפן גישה לשעה בלבד. כאן השרת שומר מפתח רענון (מוצפן בסיסמה שנמצאת רק בטלפון)
+   ומחדש את הגישה בלי שהמשתמש יצטרך להתחבר שוב. ההגדרה: bash tools/gcal.sh ב-Cloud Shell. */
+const GC_BASE = "https://us-central1-soldier-management-76628.cloudfunctions.net";
+const GC_ORIGIN = "https://yaakovel10-hash.github.io";
+const GC_SCOPES = "openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+const gcFn = fn => functions.runWith({ secrets: ["GCAL_ID", "GCAL_SECRET"] }).https.onRequest(fn);
+const gcId = sid => "gcal/" + crypto.createHash("sha256").update("id:" + sid).digest("hex");
+const gcKey = sid => crypto.createHash("sha256").update("key:" + sid).digest();
+function gcSeal(sid, text) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", gcKey(sid), iv);
+  const enc = Buffer.concat([c.update(String(text), "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), enc].map(b => b.toString("base64")).join(".");
+}
+function gcOpen(sid, box) {
+  const [iv, tag, enc] = String(box).split(".").map(x => Buffer.from(x, "base64"));
+  const d = crypto.createDecipheriv("aes-256-gcm", gcKey(sid), iv); d.setAuthTag(tag);
+  return Buffer.concat([d.update(enc), d.final()]).toString("utf8");
+}
+const gcSidOk = s => /^[a-f0-9]{48,96}$/.test(String(s || ""));
+function gcCors(req, res) {
+  res.set("Access-Control-Allow-Origin", GC_ORIGIN); res.set("Vary", "Origin");
+  res.set("Access-Control-Allow-Headers", "Content-Type"); res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if (req.method === "OPTIONS") { res.status(204).send(""); return true; }
+  return false;
+}
+async function gcGoogle(params) {
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(Object.assign({ client_id: process.env.GCAL_ID, client_secret: process.env.GCAL_SECRET }, params)) });
+  return { ok: r.ok, j: await r.json().catch(() => ({})) };
+}
+const gcEsc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// 1) the app opens this; it sends the user to Google's consent page
+exports.gcalStart = gcFn((req, res) => {
+  const sid = String(req.query.sid || "");
+  if (!gcSidOk(sid)) return res.status(400).send("bad request");
+  const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  const p = { client_id: process.env.GCAL_ID, redirect_uri: GC_BASE + "/gcalCallback", response_type: "code", scope: GC_SCOPES,
+    access_type: "offline", prompt: "consent", include_granted_scopes: "true", state: sid };
+  if (req.query.hint) p.login_hint = String(req.query.hint).slice(0, 200);
+  Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v));
+  res.redirect(u.toString());
+});
+
+// 2) Google sends the user back here; the long-lived key is saved (encrypted)
+exports.gcalCallback = gcFn(async (req, res) => {
+  const page = (ok, msg) => res.status(200).set("Content-Type", "text/html; charset=utf-8").send(
+    `<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>לוח שנה</title></head>` +
+    `<body style="margin:0;background:#000;color:#eee;font:18px system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;text-align:center">` +
+    `<div><div style="font-size:52px;color:${ok ? "#2fae66" : "#ff6a6a"}">${ok ? "&#10003;" : "&#10007;"}</div><p>${gcEsc(msg)}</p>` +
+    `<p style="color:#999;font-size:15px">אפשר לסגור את החלון ולחזור ללוח השנה</p></div>` +
+    `<script>setTimeout(function(){try{window.close()}catch(e){}},1200)</script></body></html>`);
+  try {
+    const { code, state, error } = req.query;
+    if (error || !code || !gcSidOk(state)) return page(false, "ההתחברות בוטלה");
+    const { ok, j } = await gcGoogle({ code: String(code), redirect_uri: GC_BASE + "/gcalCallback", grant_type: "authorization_code" });
+    if (!ok || !j.refresh_token) return page(false, "גוגל לא נתן גישה קבועה (" + (j.error_description || j.error || "אין מפתח רענון") + ")");
+    let email = "";
+    try { email = JSON.parse(Buffer.from(String(j.id_token).split(".")[1], "base64url").toString()).email || ""; } catch (_) {}
+    await db.doc(gcId(state)).set({ rt: gcSeal(state, j.refresh_token), at: gcSeal(state, j.access_token),
+      exp: Date.now() + (Number(j.expires_in || 3600) - 120) * 1000, email: gcSeal(state, email), created: Date.now() });
+    page(true, "יומן גוגל מחובר" + (email ? " – " + email : ""));
+  } catch (e) { console.error("gcalCallback", e); page(false, "שגיאה בחיבור, נסה שוב"); }
+});
+
+// 3) the app asks for a fresh access token whenever it needs one (no login)
+exports.gcalToken = gcFn(async (req, res) => {
+  if (gcCors(req, res)) return;
+  try {
+    const sid = String((req.body && req.body.sid) || "");
+    if (!gcSidOk(sid)) return res.status(400).json({ error: "bad" });
+    const ref = db.doc(gcId(sid)), s = await ref.get();
+    if (!s.exists) return res.status(404).json({ error: "none" });
+    const d = s.data(), email = d.email ? gcOpen(sid, d.email) : "";
+    if (d.at && d.exp > Date.now() + 60000) return res.json({ access_token: gcOpen(sid, d.at), expires_at: d.exp, email });
+    const { ok, j } = await gcGoogle({ refresh_token: gcOpen(sid, d.rt), grant_type: "refresh_token" });
+    if (!ok) {
+      if (j.error === "invalid_grant") { await ref.delete(); return res.status(401).json({ error: "revoked" }); }
+      return res.status(502).json({ error: j.error || "google" });
+    }
+    const exp = Date.now() + (Number(j.expires_in || 3600) - 120) * 1000;
+    await ref.update({ at: gcSeal(sid, j.access_token), exp });
+    res.json({ access_token: j.access_token, expires_at: exp, email });
+  } catch (e) { console.error("gcalToken", e); res.status(500).json({ error: "server" }); }
+});
+
+// 4) disconnect: tell Google to cancel the key and forget it
+exports.gcalLogout = gcFn(async (req, res) => {
+  if (gcCors(req, res)) return;
+  try {
+    const sid = String((req.body && req.body.sid) || "");
+    if (!gcSidOk(sid)) return res.status(400).json({ error: "bad" });
+    const ref = db.doc(gcId(sid)), s = await ref.get();
+    if (s.exists) {
+      try { await fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(gcOpen(sid, s.data().rt)), { method: "POST" }); } catch (_) {}
+      await ref.delete();
+    }
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: "server" }); }
+});
