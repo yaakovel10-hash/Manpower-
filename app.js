@@ -6745,7 +6745,7 @@ const top=el("div","top");
 
   /* ---------- app lock: fingerprint / face (the phone's own lock) or a PIN, on this phone only ---------- */
   const LK={get:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}};
-  const LOCK_OFF=true;/* disabled for now; set false to bring it back */
+  const LOCK_OFF=false;/* disabled for now; set false to bring it back */
   const lockOn=()=>!LOCK_OFF&&LK.get("mp-lock")==="1";
   const lockMins=()=>+(LK.get("mp-lock-min")||"1");
   const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
