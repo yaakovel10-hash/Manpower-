@@ -6175,7 +6175,7 @@ const top=el("div","top");
 
   /* ---------- חניכת מ"כים: practicing squad leaders, rated 1–5 stars per category, daily or weekly ---------- */
   const MK_CATS=["פיקוד ושליטה","מתן תדריך והוראות","מקצועיות","סדר ומשמעת","יחס לחיילים","דוגמה אישית","יוזמה ואחריות"];
-  let mkPer="day",mkDay=null;
+  let mkPer="run",mkDay=null;
   const mkUnit=()=>unitById(viewUnitId());
   const mkCfg=()=>{const u=mkUnit();return u?visRO(events).find(x=>x.kind==="mkcfg"&&x.id==="mkcfg-"+u.id):null;};
   // each commander rates by his own categories (saved on his account, so on every phone); otherwise the unit's, otherwise the default
@@ -6188,10 +6188,14 @@ const top=el("div","top");
   const mkTrainees=()=>{const c=mkCfg(),t=todayKey();return c?(c.ids||[]).filter(id=>{const p=c.per&&c.per[id];return !p||!p.to||p.to>=t;}).map(id=>soldierById(id)).filter(Boolean):[];};
   const weekStart=k=>{const d=parseKey(k);d.setDate(d.getDate()-d.getDay());return key(d);};
   const mkKey=(per,k)=>per==="week"?weekStart(k):k;
+  // a trainee is rated once for his whole training period (every older daily/weekly rating inside it counts too)
+  const mkRunKey=sid=>{const p=mkPerOf(sid);return (p&&p.from)||"all";};
+  const mkRunEnd=sid=>{const p=mkPerOf(sid);return (p&&p.to)||"";};
   const mkEvalId=(sid,per,k)=>"mkev-"+sid+"-"+per+"-"+mkKey(per,k);
   const mkEvals=()=>visRO(events).filter(x=>x.kind==="mkev");
   // a week counts its weekly evaluation and every daily one inside it
   function mkScores(sid,per,k){const L=mkEvals().filter(x=>x.soldierId===sid);
+    if(per==="run"){const f=mkRunKey(sid),e=mkRunEnd(sid);return L.filter(x=>x.per==="run"?x.key===f:(f==="all"||((x.per==="week"?key(addD(parseKey(x.key),6)):x.key)>=f&&(!e||x.key<=e))));}
     if(per==="day")return L.filter(x=>x.per==="day"&&x.key===k);
     const ws=weekStart(k),we=key(new Date(parseKey(ws).getTime()+6*864e5));return L.filter(x=>x.per==="week"?x.key===ws:(x.key>=ws&&x.key<=we));}
   function mkAvg(E,cat){const v=[];E.forEach(x=>{const sc=x.scores||{};Object.keys(sc).forEach(c=>{if((!cat||c===cat)&&sc[c]>0)v.push(sc[c]);});});return {avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0,n:v.length};}
@@ -6215,8 +6219,8 @@ const top=el("div","top");
     const vals=L=>{const v=[];L.forEach(x=>Object.values(x.scores||{}).forEach(n=>{if(n>0)v.push(n);}));return v;};
     const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
     // 1. three numbers
-    {const k=el("div","fdk"),todayE=E.filter(x=>x.per==="day"&&x.key===t),did=new Set(todayE.map(x=>x.soldierId).filter(id=>T.some(s=>s.id===id))).size;
-      const t1=el("div");t1.append(vzRingS([[did,"ok"],[Math.max(0,T.length-did),"mute"]],T.length?did+"/"+T.length:"—",anim),el("span",null,"הוערכו היום"));
+    {const k=el("div","fdk"),did=T.filter(s=>mkScores(s.id,"run").length).length;
+      const t1=el("div");t1.append(vzRingS([[did,"ok"],[Math.max(0,T.length-did),"mute"]],T.length?did+"/"+T.length:"—",anim),el("span",null,"הוערכו"));
       const t2=el("div"),b2=el("b",null,String(ids.length));t2.append(b2,el("span",null,'מ"כים תרגלו'));if(anim)countUp(b2,String(ids.length));
       const av=mean(vals(E)),t3=el("div"),b3=el("b",null,av?"★"+av.toFixed(1):"—");t3.append(b3,el("span",null,"ממוצע כללי"));
       k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}
@@ -6271,7 +6275,7 @@ const top=el("div","top");
       if(!ul.children.length)ul.append(el("div","mini","לא נמצא."));};
     q.oninput=draw;draw();
     b.append(el("div","wsht","לכמה זמן?"));
-    const ch=el("div","chips mkdur"),D=[[1,"יום"],[3,"3 ימים"],[7,"שבוע"],[14,"שבועיים"],[0,"עד תאריך"]];
+    const ch=el("div","chips mkdur"),D=[[7,"שבוע"],[1,"יום"],[3,"3 ימים"],[14,"שבועיים"],[0,"עד תאריך"]];
     const dt=el("input");dt.type="date";dt.hidden=true;dt.min=todayKey();
     const drawC=()=>{ch.textContent="";D.forEach(([n,l])=>{const x=el("button","chipbtn"+(days===n?" on":""),l);x.type="button";x.onclick=()=>{days=n;dt.hidden=n!==0;drawC();};ch.append(x);});};drawC();
     dt.onchange=()=>{to=dt.value;};b.append(ch,dt);
@@ -6287,18 +6291,18 @@ const top=el("div","top");
     try{renderMkDash();}catch(e){console.warn("mkdash",e);}
     const k=mkDay||todayKey(),T=mkTrainees(),R=mkRank(T,mkPer,k);
     document.querySelectorAll("#mkPer button").forEach(b=>b.classList.toggle("on",b.dataset.p===mkPer));
-    $("mkWhen").textContent=mkWhen();$("mkNext").disabled=mkKey(mkPer,k)>=mkKey(mkPer,todayKey());
+    $("mkWhen").textContent="";
     $("mkCount").textContent=T.length?R.filter(r=>r.n).length+"/"+T.length:"";
-    const done=R.filter(r=>r.n).length;$("cntMk").textContent=T.length?T.length+' מ"כים · '+done+" הוערכו היום":'בחירת מ"כים מתרגלים';
+    const done=R.filter(r=>r.n).length;$("cntMk").textContent=T.length?T.length+' מ"כים · '+done+" הוערכו":'בחירת מ"כים מתרגלים';
     const ul=$("mkList");ul.textContent="";
     $("mkPick").textContent=T.length?'✎ שינוי המ"כים המתרגלים':'+ בחירת מ"כים מתרגלים';
     if(!T.length&&!$("mkDash").textContent.trim())ul.append(el("li","empty",'עוד אין מ"כים מתרגלים. מוסיפים בכפתור למעלה, ואחר כך לוחצים על שם ומדרגים בכוכבים.'));
     T.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{const E=mkScores(so.id,mkPer,k),a=mkAvg(E);
-      const li=el("li","tap");li.dataset.fid=so.id;const n=el("div","mkn");n.append(el("b",null,so.name),el("span","mini",E.length?(mkPer==="week"?E.length+" הערכות השבוע":"הוערך"+(E[0].byName?' ע"י '+E[0].byName:"")):"עוד לא הוערך, לחצו כדי להעריך"));
+      const li=el("li","tap");li.dataset.fid=so.id;const n=el("div","mkn");n.append(el("b",null,so.name),el("span","mini",[mkRunTxt(so.id),E.length?"הוערך"+(E[0].byName?' ע"י '+E[0].byName:""):"עוד לא הוערך"].filter(Boolean).join(" · ")));
       li.append(n,el("span","mkavg"+(a.n?"":" none"),a.n?"★ "+a.avg.toFixed(1):"—"));li.onclick=()=>mkOpen(so);ul.append(li);});
     // the summary: who was best overall and in what
     const box=$("mkSum");box.textContent="";const rated=R.filter(r=>r.n);
-    if(rated.length){box.append(el("h2","sec","סיכום "+(mkPer==="week"?"השבוע":"היום")));const b=el("div","mkbest");
+    if(rated.length){box.append(el("h2","sec","סיכום"));const b=el("div","mkbest");
       rated.forEach((r,i)=>{const row=el("div","mkrow"+(i===0?" top":""));row.append(el("span","mkrk",String(i+1)),el("span","mkn",r.s.name),el("b","mkavg","★ "+r.avg.toFixed(1)));b.append(row);});
       b.append(el("h3","sec",'הכי טוב בכל קטגוריה'));
       mkAllCats(rated).forEach(c=>{let best=null,bv=0;rated.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});
@@ -6308,9 +6312,13 @@ const top=el("div","top");
         k1.forEach(t=>d.append(el("div","mini","👍 "+t)));i1.forEach(t=>d.append(el("div","mini","🔧 "+t)));b.append(d);});}
       box.append(b);}
   }
-  function mkOpen(so){const k=mkDay||todayKey(),id=mkEvalId(so.id,mkPer,k),cur=visRO(events).find(x=>x.id===id)||{};
+  // "6.12–12.12 · יום 2 מתוך 7"
+  function mkRunTxt(sid){const p=mkPerOf(sid);if(!p||!p.from)return "";const t=todayKey(),f=p.from,e=p.to||"";
+    const n=e?Math.round((parseKey(e)-parseKey(f))/864e5)+1:0,i=Math.min(n||1e9,Math.round((parseKey(t)-parseKey(f))/864e5)+1);
+    return "\u2066"+shortD(f)+(e&&e!==f?"–"+shortD(e):"")+"\u2069"+(n>1&&i>=1?" · יום "+i+" מתוך "+n:n===1?" · יום אחד":"");}
+  function mkOpen(so){const k=mkRunKey(so.id),id=mkEvalId(so.id,"run",k),cur=visRO(events).find(x=>x.id===id)||{};
     const sc=Object.assign({},cur.scores||{}),nt=Object.assign({},cur.notes||{});
-    const b=sheet(cleanName(so.name)+" · "+(mkPer==="week"?"סיכום שבוע":"סיכום יום"));b.append(el("div","mini",mkWhen()+(cur.byName?' · הוערך ע"י '+cur.byName:"")));
+    const b=sheet(cleanName(so.name)+" · סיכום תרגול");b.append(el("div","mini",[mkRunTxt(so.id),cur.byName?'הוערך ע"י '+cur.byName:""].filter(Boolean).join(" · ")));
     {const ed=el("button","linkbtn","⚙︎ קטגוריות לדירוג");ed.type="button";ed.style.justifySelf="start";ed.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};b.append(ed);}
     if(!mkCats().length&&!Object.keys(sc).length){const ad=el("button","primary","+ הוספת קטגוריות לדירוג");ad.type="button";ad.onclick=()=>{closeSheet();setTimeout(()=>mkCatsOpen(()=>mkOpen(so)),250);};
       b.append(el("div","mini","עוד לא נקבעו קטגוריות לדירוג במחלקה."),ad);}
@@ -6327,7 +6335,7 @@ const top=el("div","top");
     sv.onclick=async()=>{const S={},N={};Object.keys(sc).forEach(c=>{if(sc[c]>0)S[c]=sc[c];});Object.keys(nt).forEach(c=>{if(nt[c])N[c]=nt[c];});
       const keep=keepI.map(x=>x.value.trim()).filter(Boolean),improve=impI.map(x=>x.value.trim()).filter(Boolean);
       if(!Object.keys(S).length&&!keep.length&&!improve.length){er.hidden=false;er.textContent="סמנו כוכבים לפחות בקטגוריה אחת.";return;}
-      sv.disabled=true;const ok=await write("events/"+id,{kind:"mkev",soldierId:so.id,unit:Object.assign({},so.unit),per:mkPer,key:mkKey(mkPer,k),scores:S,notes:N,keep,improve,sum:"",by:uid,byName:(me&&me.name)||"",at:Date.now()});
+      sv.disabled=true;const ok=await write("events/"+id,{kind:"mkev",soldierId:so.id,unit:Object.assign({},so.unit),per:"run",key:k,scores:S,notes:N,keep,improve,sum:"",by:uid,byName:(me&&me.name)||"",at:Date.now()});
       sv.disabled=false;if(ok){closeSheet();toast("נשמר: "+cleanName(so.name)+(Object.keys(S).length?" ★"+mkAvg([{scores:S}]).avg.toFixed(1):""));renderMk();}};
     b.append(er,sv);
     if(cur.at){b.append(delBtn(async()=>{if(await remove("events/"+id)){closeSheet();renderMk();}},"🗑 מחיקת ההערכה"));}
@@ -6371,7 +6379,7 @@ const top=el("div","top");
   const mkStep=dir=>{const d=parseKey(mkDay||todayKey());d.setDate(d.getDate()+(mkPer==="week"?7:1)*dir);let k=key(d);if(k>todayKey())k=todayKey();mkDay=k===todayKey()?null:k;renderMk();};
   $("mkPrev").onclick=()=>mkStep(-1);$("mkNext").onclick=()=>mkStep(1);
   $("mkWa").onclick=()=>{const k=mkDay||todayKey(),R=mkRank(mkTrainees(),mkPer,k).filter(r=>r.n);if(!R.length){toast("עוד אין הערכות לשלוח");return;}
-    const L=['*'+mkName()+' – '+mkWhen()+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
+    const L=['*'+mkName()+' – '+fmtG(todayKey())+"*",""];R.forEach((r,i)=>L.push((i+1)+". "+r.s.name+" – ★"+r.avg.toFixed(1)));
     L.push("","*הכי טוב בכל קטגוריה:*");mkAllCats(R).forEach(c=>{let best=null,bv=0;R.forEach(r=>{const a=mkAvg(r.E,c);if(a.n&&a.avg>bv){bv=a.avg;best=r.s;}});if(best)L.push("• "+c+": "+cleanName(best.name)+" ★"+bv.toFixed(1));});
     const KI=R.map(r=>{const k1=[],i1=[];r.E.forEach(x=>{(x.keep||[]).forEach(t=>k1.push(t));(x.improve||[]).forEach(t=>i1.push(t));});return [r.s.name,k1,i1];}).filter(x=>x[1].length||x[2].length);
     if(KI.length){L.push("","*שימור ושיפור:*");KI.forEach(([nm,k1,i1])=>{L.push(nm+":");k1.forEach(t=>L.push("  👍 "+t));i1.forEach(t=>L.push("  🔧 "+t));});}
