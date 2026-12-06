@@ -7775,12 +7775,17 @@ const top=el("div","top");
     b.append(er,go,cn);
   }
   // a home card's list: full lines when everything fits, one line each when it doesn't, and a fade when even that is too much
-  const dFitOne=box=>{if(!box.clientHeight)return;box.classList.add("wrap");const over=()=>box.scrollHeight>box.clientHeight+2;
-    if(over())box.classList.remove("wrap");dFade(box);};
+  const dFitOne=box=>{if(!box.clientHeight)return;box.classList.add("dwrap");const over=()=>box.scrollHeight>box.clientHeight+2;
+    if(over())box.classList.remove("dwrap");dFade(box);};
   // the list scrolls with a finger; the fade shows only while there is more below
   const dFade=box=>box.classList.toggle("fade",box.scrollTop+box.clientHeight<box.scrollHeight-2);
   const dFitRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>dFitOne(e.target))):null;
-  function dFit(box){box.classList.add("wrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
+  // two cards side by side only when their text is about the same height; otherwise each gets the full width and its own height
+  let dPairW=0;addEventListener("resize",()=>{if(innerWidth!==dPairW){dPairW=innerWidth;dPair();}});
+  function dPair(){const D=$("homeDash");if(!D||!D.offsetParent)return;const C=[...D.querySelectorAll(":scope > .dcard.dneed")];if(C.length!==2)return;
+    D.classList.remove("stack");D.classList.add("meas");const h=C.map(c=>c.getBoundingClientRect().height);D.classList.remove("meas");
+    D.classList.toggle("stack",Math.abs(h[0]-h[1])>56);}
+  function dFit(box){box.classList.add("dwrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
   function renderDash(){
     try{renderChk();}catch(e){console.warn("chk",e);}
     const D=$("homeDash");if(!D)return;
@@ -7845,6 +7850,7 @@ const top=el("div","top");
       if(!L.length&&!sched)c.append(el("div","dok","יום שקט"));
       {const w=el("div","dlist");[...c.children].filter(x=>!x.classList.contains("dhead")).forEach(x=>w.append(x));c.append(w);c.classList.add("dneed");dFit(w);}
       D.append(c);}
+    requestAnimationFrame(()=>requestAnimationFrame(dPair));
   }
   /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */
   const TD_C={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--danger)",info:"var(--info)",plum:"var(--plum)",teal:"var(--teal)",sand:"var(--sand)",steel:"var(--steel)",mute:"var(--line-2)"};

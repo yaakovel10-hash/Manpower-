@@ -1660,11 +1660,16 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .rsact .ico{width:18px;height:18px}
 .dmrow .ico.dic{width:16px;height:16px;margin:0;color:var(--muted)}
 .dcard.dneed{display:flex;flex-direction:column}
-.dlist{flex:1 1 auto;min-height:0;contain:size;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y;width:100%;align-self:stretch}
+.dlist{flex:0 1 auto;min-height:0;max-height:232px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y;width:100%;align-self:stretch}
 .dlist::-webkit-scrollbar{display:none}
-#homeDash .dcard.dneed{min-height:236px}
-.dlist.wrap .dtki span{white-space:normal;overflow:visible}
-.dlist.wrap .dtki{align-items:flex-start}.dlist.wrap .dtki .ddot{margin-top:6px}
+/* the two small home cards take the height of their text (up to a limit, then they scroll) */
+.dneed .dml{flex:1 0 auto;max-width:100%}
+body:not(.hc) #homeDash.meas{align-items:start!important}
+body:not(.hc) #homeDash.stack{grid-template-columns:minmax(0,1fr)!important}
+#homeDash.stack .dneed .dlist{max-height:200px}
+.dneed .dmv{flex:0 1 auto;min-width:0;white-space:normal;text-align:end;line-height:1.25}
+.dlist.dwrap .dtki span{white-space:normal;overflow:visible}
+.dlist.dwrap .dtki{align-items:flex-start}.dlist.dwrap .dtki .ddot{margin-top:6px}
 .dlist.fade{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}
 .dneed .dhead{justify-content:flex-start;align-items:center;gap:8px}
 .dneed .dhead .dcount{font-size:12px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--danger) 18%,transparent)}
@@ -3410,6 +3415,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=06a611382a"></script>
+<script src="app.js?v=dd36aeb5f9"></script>
 </body>
 </html>
