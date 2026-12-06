@@ -6745,7 +6745,8 @@ const top=el("div","top");
 
   /* ---------- app lock: fingerprint / face (the phone's own lock) or a PIN, on this phone only ---------- */
   const LK={get:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}};
-  const lockOn=()=>LK.get("mp-lock")==="1";
+  const LOCK_OFF=true;/* disabled for now; set false to bring it back */
+  const lockOn=()=>!LOCK_OFF&&LK.get("mp-lock")==="1";
   const lockMins=()=>+(LK.get("mp-lock-min")||"1");
   const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
@@ -6881,7 +6882,7 @@ const top=el("div","top");
           if(previewing())PV.tileManual=!v;else prefWrite({tileManual:!v}).catch(e=>toast(errMsg(e)));
           if(v){applyTileOrder();}tdSig="";renderTileData();});
         B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על כרטיסייה וגרירה למקום החדש."));}
-      lockSettings(b);
+      if(!LOCK_OFF)lockSettings(b);
       secSettings(b);
       navSettings(b);
       wgSettings(b);
