@@ -7726,13 +7726,20 @@ const top=el("div","top");
       ks.sort((a,b)=>(rank(a)===0?0:1)-(rank(b)===0?0:1)||topicPri(a)-topicPri(b));
       const tot=ks.reduce((n,k)=>n+ALR[k].length,0),c=card("דורש טיפול",tot);
       if(!ks.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
-      else{ks.slice(0,3).forEach(k=>{mrow(c,el("i","ddot "+["bad","warn","info"][rank(k)]),RUB[k].n,String(ALR[k].length),()=>openBell(k),rank(k)===0?"bad":"");
-          // the tasks themselves under their row, as many as fit; the rest fades out
-          if(k==="tasks"){const O=tkOpen().slice().sort((x,y)=>((x.due&&x.due<t)?0:1)-((y.due&&y.due<t)?0:1)||(x.pri||3)-(y.pri||3));
-            if(O.length){const L=el("button","dtk");L.type="button";L.onclick=()=>{location.hash="tasks";};
-              O.forEach(x=>{const r=el("div","dtki");r.append(el("i","ddot "+(x.due&&x.due<t||x.pri===1?"bad":x.pri===2?"warn":"ok")),el("span",null,x.title||""));L.append(r);});
-              c.classList.add("dneed");c.append(L);requestAnimationFrame(()=>L.classList.toggle("fade",L.scrollHeight>L.clientHeight+2));}}});
-        if(ks.length>3){const m=el("button","dmore","+ עוד "+(ks.length-3)+" נושאים");m.type="button";m.onclick=()=>openBell("home");c.append(m);}}
+      else{
+        // every topic with its own items under it; as much as fits in the card, the rest fades out
+        c.classList.add("dneed");const hd=c.querySelector(".dhead");
+        hd.style.cursor="pointer";hd.onclick=()=>openBell("home");
+        const box=el("div","dlist");c.append(box);
+        ks.forEach(k=>{mrow(box,el("i","ddot "+["bad","warn","info"][rank(k)]),RUB[k].n,String(ALR[k].length),()=>openBell(k),rank(k)===0?"bad":"");
+          let I;
+          if(k==="tasks")I=tkOpen().slice().sort((x,y)=>((x.due&&x.due<t)?0:1)-((y.due&&y.due<t)?0:1)||(x.pri||3)-(y.pri||3)).map(x=>[x.due&&x.due<t||x.pri===1?"bad":x.pri===2?"warn":"ok",x.title||""]);
+          else I=ALR[k].map(x=>[x.lvl,String(x.t||"").replace(/^[^\p{L}\d]+/u,"")]);
+          if(!I.length)return;const L=el("button","dtk");L.type="button";L.onclick=()=>k==="tasks"?(location.hash="tasks"):openBell(k);
+          I.slice(0,3).forEach(([lv,tx])=>{const r=el("div","dtki");r.append(el("i","ddot "+lv),el("span",null,tx));L.append(r);});
+          
+          box.append(L);});
+        requestAnimationFrame(()=>box.classList.toggle("fade",box.scrollHeight>box.clientHeight+2));}
       D.append(c);}
     // 2. today: a running schedule when there is one (what's on now, how long left, what's next), then the most useful facts
     {const c=card("היום"),L=[];let sched=false;

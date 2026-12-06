@@ -1660,9 +1660,16 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .rsact .ico{width:18px;height:18px}
 .dmrow .ico.dic{width:16px;height:16px;margin:0;color:var(--muted)}
 .dcard.dneed{display:flex;flex-direction:column}
-.dtk{display:block;flex:1 1 auto;min-height:52px;contain:size;overflow:hidden;width:100%;padding:0 0 4px;margin:-2px 0 0;border:0;background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
-.dtk.fade{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
-.dtki{display:flex;align-items:center;gap:7px;padding:3px 15px 3px 0;font-size:12.5px;color:var(--muted);min-width:0}
+.dlist{flex:1 1 auto;min-height:150px;contain:size;overflow:hidden}
+.dlist.fade{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}
+.dneed .dhead{justify-content:flex-start;align-items:center;gap:8px}
+.dneed .dhead .dcount{font-size:12px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--danger) 18%,transparent)}
+.dneed .dhead .dgo{background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;margin-inline-start:auto}
+.dneed .dmrow{padding:5px 0 2px;font-size:13px}
+.dneed .dlist > .dmrow:first-child{border-top:0}
+.dtk{display:block;width:100%;padding:0 0 4px;margin:0;border:0;background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.dtki.more{padding-inline-start:28px;font-size:11.5px;opacity:.8}
+.dtki{display:flex;align-items:center;gap:7px;padding:1.5px 15px 1.5px 0;font-size:12px;line-height:1.35;color:var(--muted);min-width:0}
 .dtki span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtki .ddot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--info)}
 .dtki .ddot.bad{background:var(--danger)}.dtki .ddot.warn{background:var(--warn)}.dtki .ddot.ok{background:var(--ok)}
@@ -3345,6 +3352,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=1430b539b9"></script>
+<script src="app.js?v=848dabaac3"></script>
 </body>
 </html>
