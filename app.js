@@ -7776,9 +7776,11 @@ const top=el("div","top");
   }
   // a home card's list: full lines when everything fits, one line each when it doesn't, and a fade when even that is too much
   const dFitOne=box=>{if(!box.clientHeight)return;box.classList.add("wrap");const over=()=>box.scrollHeight>box.clientHeight+2;
-    if(over())box.classList.remove("wrap");box.classList.toggle("fade",over());};
+    if(over())box.classList.remove("wrap");dFade(box);};
+  // the list scrolls with a finger; the fade shows only while there is more below
+  const dFade=box=>box.classList.toggle("fade",box.scrollTop+box.clientHeight<box.scrollHeight-2);
   const dFitRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>dFitOne(e.target))):null;
-  function dFit(box){box.classList.add("wrap");if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
+  function dFit(box){box.classList.add("wrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
   function renderDash(){
     try{renderChk();}catch(e){console.warn("chk",e);}
     const D=$("homeDash");if(!D)return;

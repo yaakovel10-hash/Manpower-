@@ -1660,7 +1660,8 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .rsact .ico{width:18px;height:18px}
 .dmrow .ico.dic{width:16px;height:16px;margin:0;color:var(--muted)}
 .dcard.dneed{display:flex;flex-direction:column}
-.dlist{flex:1 1 auto;min-height:0;contain:size;overflow:hidden;width:100%;align-self:stretch}
+.dlist{flex:1 1 auto;min-height:0;contain:size;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y;width:100%;align-self:stretch}
+.dlist::-webkit-scrollbar{display:none}
 #homeDash .dcard.dneed{min-height:236px}
 .dlist.wrap .dtki span{white-space:normal;overflow:visible}
 .dlist.wrap .dtki{align-items:flex-start}.dlist.wrap .dtki .ddot{margin-top:6px}
@@ -3399,6 +3400,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=82ba7c1fdc"></script>
+<script src="app.js?v=98f127636b"></script>
 </body>
 </html>
