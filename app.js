@@ -443,11 +443,21 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.go;});
 
   /* ---------- join links ---------- */
+  // iPhone: an app added to the home screen keeps its own storage, so a link opened in Safari never reached it and people had to paste it.
+  // Now, while an invitation is waiting in Safari, the address keeps "?join=…" and the manifest steps aside, so "Add to Home Screen"
+  // saves the address with the invitation in it, and the new app opens already holding it.
+  const iosSafari=/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+  function joinKeep(){if(!iosSafari||!pendingJoin)return;
+    const q="?join="+pendingJoin.id+"."+pendingJoin.token;
+    if(location.search!==q)history.replaceState(null,"",location.pathname+q+location.hash);
+    document.querySelectorAll('link[rel="manifest"]').forEach(l=>l.remove());}
+  function joinDrop(){if(/[?&]join=/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);}
   function readJoin(){
-    const m=location.hash.match(/^#join=([A-Za-z0-9]+)\.([a-f0-9]+)$/);
+    const m=location.hash.match(/^#join=([A-Za-z0-9]+)\.([a-f0-9]+)$/)||location.search.match(/[?&]join=([A-Za-z0-9]+)\.([a-f0-9]+)/);
     if(m){pendingJoin={id:m[1],token:m[2]};try{localStorage.setItem("pendingJoin",JSON.stringify(pendingJoin));}catch(_){}
-      history.replaceState(null,"",location.pathname+location.search);}
+      if(/^#join=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search);}
     else if(!pendingJoin){try{const v=JSON.parse(localStorage.getItem("pendingJoin")||"null");if(v&&v.id&&v.token)pendingJoin=v;}catch(_){}}
+    if(pendingJoin&&iosSafari)joinKeep();else joinDrop();
   }
   // a join link pasted by hand: the iPhone home-screen app keeps its own storage, so a link opened in Safari doesn't reach it
   function useJoinText(t){
@@ -458,7 +468,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   }
   $("joinForm").onsubmit=e=>{e.preventDefault();useJoinText($("joinIn").value);};
   $("joinPaste").onclick=async()=>{try{const t=await navigator.clipboard.readText();$("joinIn").value=t;useJoinText(t);}catch(_){$("joinIn").focus();showErr("joinErr","לחצו לחיצה ארוכה בשדה ובחרו \"הדבקה\".");}};
-  function clearJoin(){pendingJoin=null;try{localStorage.removeItem("pendingJoin");}catch(_){}}
+  function clearJoin(){pendingJoin=null;try{localStorage.removeItem("pendingJoin");}catch(_){}joinDrop();}
   const joinLink=(u,tok)=>location.origin+location.pathname+"#join="+u.id+"."+tok;
   readJoin();
 
