@@ -3805,7 +3805,14 @@ const top=el("div","top");
     b.append(el("div","mini",'בוחרים יומן וטווח תאריכים, מסמנים את האירועים ומוסיפים אותם ללו"ז של '+gcName().replace(/^לו"ז · /,"")+". אירוע שכבר יובא לא יתווסף פעמיים."));
     const cs=el("select");cals.forEach(c=>{const o=el("option",null,(c.primary?"היומן הראשי":c.summaryOverride||c.summary||c.id));o.value=c.id;cs.append(o);});
     const lc=el("label","f","יומן");lc.append(cs);b.append(lc);
-    const last=gcLS.get("mp-gcal-pullcal");if(last&&cals.some(c=>c.id===last))cs.value=last;
+    // a company calendar that isn't in his list: paste its link or ID (shared with him, or public)
+    {const o=el("option",null,"יומן אחר (הדבקת קישור / מזהה)…");o.value="__other";cs.append(o);}
+    const oth=el("input");oth.type="text";oth.dir="ltr";oth.placeholder="קישור ליומן או מזהה, למשל ...@group.calendar.google.com";const lo=el("label","f","קישור או מזהה של היומן");lo.append(oth);lo.hidden=true;b.append(lo);
+    const calId=()=>{if(cs.value!=="__other")return cs.value;let v=oth.value.trim();if(!v)return "";
+      try{const u=new URL(v);const src=u.searchParams.get("src");if(src)return src;const cid=u.searchParams.get("cid");if(cid){try{const d=atob(cid.replace(/-/g,"+").replace(/_/g,"/"));if(/@/.test(d))return d;}catch(_){}return cid;}
+        const m=u.pathname.match(/\/calendar\/(?:ical|embed)\/([^/]+)/);if(m)return decodeURIComponent(m[1]);}catch(_){}
+      return v;};
+    const last=gcLS.get("mp-gcal-pullcal");if(last&&(cals.some(c=>c.id===last)||last==="__other"))cs.value=last;oth.value=gcLS.get("mp-gcal-pullother")||"";oth.oninput=()=>gcLS.set("mp-gcal-pullother",oth.value.trim());
     const r2=el("div","row2"),fa=el("input"),ta=el("input");fa.type=ta.type="date";fa.value=todayKey();{const d=new Date();d.setDate(d.getDate()+30);ta.value=key(d);}
     const l1=el("label","f","מתאריך"),l2=el("label","f","עד תאריך");l1.append(fa);l2.append(ta);r2.append(l1,l2);b.append(r2);
     const list=el("div","gclist"),err=el("p","err");err.hidden=true;const go=el("button","primary",'הוספה ללו"ז');go.type="button";go.disabled=true;
@@ -3820,14 +3827,15 @@ const top=el("div","top");
       const n=items.filter(x=>x.on&&!x.dup).length;go.disabled=!n;go.textContent=n?"הוספת "+n+' אירועים ללו"ז':'הוספה ללו"ז';};
     const load=async()=>{list.textContent="";list.append(el("div","mini","טוען אירועים…"));go.disabled=true;err.hidden=true;
       if(!fa.value||!ta.value||ta.value<fa.value){list.textContent="";list.append(el("div","mini","בחרו טווח תאריכים תקין."));return;}
+      lo.hidden=cs.value!=="__other";const CID=calId();if(!CID){list.textContent="";list.append(el("div","mini","מדביקים למעלה את הקישור ליומן הפלוגתי (מ\"הגדרות ושיתוף\" של היומן ב-Google) או את המזהה שלו."));return;}
       gcLS.set("mp-gcal-pullcal",cs.value);
       const tz=v=>new Date(parseKey(v).getTime()).toISOString();
-      try{let page="",E=[];do{const L=await gcFetch("/calendars/"+encodeURIComponent(cs.value)+"/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin="+encodeURIComponent(tz(fa.value))+"&timeMax="+encodeURIComponent(tz(gcNext(ta.value)))+(page?"&pageToken="+page:""),{read:true});E=E.concat(L.items||[]);page=L.nextPageToken||"";}while(page&&E.length<1000);
+      try{let page="",E=[];do{const L=await gcFetch("/calendars/"+encodeURIComponent(CID)+"/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin="+encodeURIComponent(tz(fa.value))+"&timeMax="+encodeURIComponent(tz(gcNext(ta.value)))+(page?"&pageToken="+page:""),{read:true});E=E.concat(L.items||[]);page=L.nextPageToken||"";}while(page&&E.length<1000);
         const have=new Set(unitEv().map(x=>x.gcalId).filter(Boolean)),same=new Set(unitEv().map(x=>x.date+"|"+(x.start||"")+"|"+(x.title||"").trim()));
         items=E.filter(e=>e.status!=="cancelled"&&e.start&&(e.start.date||e.start.dateTime)).map(e=>{const a=gcToApp(e),dup=have.has(e.id)||same.has(a.date+"|"+a.start+"|"+a.title);return {e,a,dup,on:!dup};});
         draw();}
       catch(e){list.textContent="";err.hidden=false;err.textContent=gcErrText(e);}};
-    cs.onchange=load;fa.onchange=load;ta.onchange=load;
+    cs.onchange=load;fa.onchange=load;ta.onchange=load;oth.onchange=load;
     go.onclick=async()=>{const sel=items.filter(x=>x.on&&!x.dup);if(!sel.length)return;go.disabled=true;go.textContent="מוסיף…";const now=Date.now();
       const res=await Promise.all(sel.map((x,i)=>write("events/"+newId(),{kind:"unit",soldierId:"",unit,title:x.a.title.slice(0,80),date:x.a.date,to:x.a.to,start:x.a.start,end:x.a.end,time:x.a.start,color:EV_COLORS[0],
         note:String(x.e.description||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,200),loc:String(x.e.location||"").slice(0,100),src:"gcal",gcalId:x.e.id,addedBy:uid,addedByName:(me&&me.name)||"",at:now+i})));
