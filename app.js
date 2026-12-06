@@ -2133,7 +2133,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     renderPhone(s);renderMore(s);
     renderStatus(s);
     renderSoldierLists(s);
-    {const N=sNotes(s),ul=$("dNotes");ul.textContent="";$("dNoteBox").classList.toggle("has",N.length>0);$("dNoteN").textContent=N.length?"("+N.length+")":"";
+    {const N=sNotes(s),ul=$("dNotes");ul.textContent="";$("dNoteBox").classList.toggle("has",N.length>0);$("dNoteN").textContent=N.length?String(N.length):"";
+      {const d=document.querySelector("#dNoteBox .nbhead .ndot");if(d)d.replaceWith(icon("note","secico"));}
      N.forEach(g=>{const li=el("li");const t=el("div","nltext",g.text);const meta=[g.by||"",g.at?new Date(g.at).toLocaleDateString("he-IL"):""].filter(Boolean).join(" · ");
        if(meta){const m=el("span","nlmeta"," · ");if(g.by){const pen=el("span","nlpen");pen.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>';m.append(pen);}
          m.append(meta);t.append(m);}
@@ -2355,9 +2356,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       back.onclick=()=>{back.disabled=true;returnReq(q,"requests");};
       r.append(back);box.append(r);
     });
-    const add=el("button","ghost sm stadd","+ תורנות / היעדרות");add.type="button";
+    const add=el("button","ghost sm secadd","+ היעדרות");add.type="button";add.setAttribute("aria-label","הוספת תורנות או היעדרות");
     add.onclick=()=>{location.hash="absent";setTimeout(()=>{$("openAB").click();const sel=$("abSoldier");if([...sel.options].some(o=>o.value===s.id))sel.value=s.id;},60);};
-    box.append(add);
+    head.append(add);
     punDetail(s);
     {const ov=fitOverall(s.id),n=fitUsed().filter(a=>(fitSeries(a).get(s.id)||[]).length).length;$("dFitN").textContent=ov==null?"":"ציון יחסי "+ov+" · "+n+" פעילויות";}
   }
@@ -6310,8 +6311,8 @@ const top=el("div","top");
   function punDetail(s){
     let box=$("dPun");if(!box){box=el("div","pdbox");box.id="dPun";$("dStatus").after(box);}
     box.textContent="";const L=punOpen().filter(x=>x.soldierId===s.id);
-    const nh=el("div","nh");nh.append(el("b",null,"מענים"+(L.length?" ("+L.length+")":"")));
-    const add=el("button","ghost sm","+ מענה");add.type="button";add.onclick=()=>{location.hash="pun";setTimeout(()=>{$("openPU").click();puPicked=[s.id];puDrawSel();},80);};
+    const nh=el("div","nh");nh.append(icon("scale","secico"),el("b",null,"מענים"),el("span","seccnt",L.length?String(L.length):""));
+    const add=el("button","ghost sm secadd","+ מענה");add.type="button";add.onclick=()=>{location.hash="pun";setTimeout(()=>{$("openPU").click();puPicked=[s.id];puDrawSel();},80);};
     nh.append(add);box.append(nh);
     if(L.length){const d=el("div","debt");d.style.display="flex";d.style.flexWrap="wrap";d.style.gap="6px";debtOf(L).P.forEach(p=>d.append(el("span","pubadge"+(p.k==="shabbat"?" sh":""),p.t)));box.append(d);
       L.forEach(x=>box.append(el("div","mini","• "+punTxt(x)+", "+(x.why||"")+(x.on?" · ירוצה "+shortD(x.on):""))));}
@@ -6802,6 +6803,8 @@ const top=el("div","top");
   const ICO={
     pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
     cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    scale:'<path d="M12 4v16M8 20h8M5 7h14M12 4l-7 3M12 4l7 3"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+    note:'<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15.5 20.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M15.5 20.5V16a.5.5 0 0 1 .5-.5h4.5M7.5 9h9M7.5 12.5h6"/>',
     calOut:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 18v-5M9.6 15.2 12 12.8l2.4 2.4"/>',
     calIn:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.6v5M9.6 15.4 12 17.8l2.4-2.4"/>',
     out:'<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/>',

@@ -2057,6 +2057,22 @@ html body #homeTiles .tile .td svg.ei,html body #homeTiles>.tile svg.ei,html bod
 .lockcard .primary{width:100%}.lockpin{width:100%;text-align:center;font-size:24px!important;letter-spacing:.4em;padding:12px!important}
 .acc.stale{border-inline-start:3px solid var(--warn)}.linkexp{margin:4px 2px 0}
 #homeTiles>.tile.nosens{display:none!important}
+
+/* soldier page: every section is the same card. Icon and title on the right, count next to them, the "+" action on the left */
+#v-soldier :is(.statusbox,.pdbox,.notebox){margin-top:12px!important;padding:12px 14px!important;border-radius:18px!important;border:1px solid var(--line)!important;background:var(--surface)!important;gap:8px!important}
+#v-soldier :is(.sthead,.pdbox .nh,.nbhead){display:flex;align-items:center;gap:10px;min-height:36px;justify-content:flex-start}
+#v-soldier :is(.sthead,.pdbox .nh,.nbhead) b{font-size:16px;font-weight:700}
+#v-soldier .secico{width:20px;height:20px;margin:0}
+#v-soldier .sthead .stdot{width:10px;height:10px;margin:0 5px;box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 22%,transparent)}
+#v-soldier .sthead .stdot.away{box-shadow:0 0 0 4px color-mix(in srgb,var(--teal) 22%,transparent)}
+#v-soldier .seccnt{font-size:12.5px;font-weight:700;color:var(--muted);background:var(--tile);border-radius:999px;padding:1px 8px}
+#v-soldier .seccnt:empty{display:none}
+#v-soldier .secadd{margin-inline-start:auto;min-height:34px;padding:0 12px;font-size:14px;width:auto;flex:none}
+#v-soldier .pdbox > .mini,#v-soldier .notebox .notelist{padding-inline-start:30px}
+#v-soldier :is(.fpentry,.dlhead){margin:12px 0 0;min-height:56px;padding:0 14px;border-radius:18px;background:var(--surface);font-size:16px;font-weight:700}
+#v-soldier :is(.fpentry,.dlhead) .ico{width:20px;height:20px;margin-inline-end:10px}
+#v-soldier .dlbox{margin-top:0}
+#v-soldier .tiles.three{margin-top:12px}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3155,7 +3171,7 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
     <div class="morebox" id="dMore" hidden></div>
     <div class="statusbox" id="dStatus"></div>
     <div class="notebox" id="dNoteBox">
-      <div class="nbhead"><strong><span class="ndot" aria-hidden="true"></span> הערות <span class="mini" id="dNoteN"></span></strong><button class="ghost sm" type="button" id="dNoteOpen">+ הערה</button></div>
+      <div class="nbhead"><span class="ndot" aria-hidden="true"></span><b>הערות</b><span class="seccnt" id="dNoteN"></span><button class="ghost sm secadd" type="button" id="dNoteOpen">+ הערה</button></div>
       <ul class="notelist" id="dNotes"></ul>
       <div class="nbadd" id="dNoteAdd" hidden>
         <input type="text" id="dNote" maxlength="300" placeholder="הערה חדשה…" enterkeyhint="done">
@@ -3329,6 +3345,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=c6d0ccaa29"></script>
+<script src="app.js?v=1430b539b9"></script>
 </body>
 </html>
