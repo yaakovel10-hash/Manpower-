@@ -5908,7 +5908,7 @@ const top=el("div","top");
   }
   // every screen's renderer; the hidden ones only refresh their home-tile numbers
   function renderAllFull(skip){
-    setTimeout(saveHomeSnap,0);
+    setTimeout(saveHomeSnap,0);try{stPush();}catch(_){}
     if(fs)setTimeout(syncWearNotes,0);
     if(fs)choresLater();
     const R=(id,f)=>{if(skip!==id)f();};
@@ -6903,7 +6903,9 @@ const top=el("div","top");
         B.append(el("div","rssub","מה נספר על הפעמון"));
         B.append(el("div","rsnote","מה שמושתק עדיין מופיע כשפותחים את הפעמון בתוך הכרטיסייה."));
         ks.forEach(k=>shTog(B,RUB[k].n,"",!muted(k),v=>{setMuted(k,!v);alertsRefresh();g.sub(sum());}));
-        try{pnSettings(B);}catch(e){console.warn(e);}}
+        try{pnSettings(B);}catch(e){console.warn(e);}
+        if(stAndroid()){B.append(el("div","rssub","מסך הנעילה"));
+          shTog(B,"סטטוס קבוע על מסך הנעילה","התראה אחת שקטה שמתעדכנת: מה עכשיו בלו\"ז, כמה בבסיס, ממתינים ומשימות. בלי צליל, מתחלפת במקום",stOn(),v=>{stSet(v).then(ok=>{if(ok)toast(v?"הסטטוס יופיע על מסך הנעילה":"הסטטוס כובה");});});}}
       {const FN={mil:"צבאי",clean:"נקי",plex:"קודם"},fsum=()=>"גופן "+FN[["mil","clean","plex"].find(k=>document.documentElement.classList.contains("f-"+k))||"mil"]+(showPk?' · פק"לים מוצגים':"");
         const g=shGroup(b,"🎨 תצוגה",fsum()),B=g.body;
       {const F=window.__FONTS||{},cur=["mil","clean","plex"].find(k=>document.documentElement.classList.contains("f-"+k))||"mil";
@@ -8359,11 +8361,35 @@ const top=el("div","top");
       const tok=await firebase.messaging().getToken({vapidKey:FCM_VAPID_KEY,serviceWorkerRegistration:reg});
       if(!tok){pushErr="לא התקבל מזהה מהשרת";return false;}
       const id=await sha(tok),u=myUnit(),c=pnCfg();
-      await fs.doc("pushTokens/"+id).set({token:tok,uid,unit:u?Object.assign({},u.path):null,depth:u?u.depth:0,on:!!c.on,t:c.t,at:Date.now(),dev:usDev(),adm:!!realAdmin});
+      await fs.doc("pushTokens/"+id).set({token:tok,uid,unit:u?Object.assign({},u.path):null,depth:u?u.depth:0,on:!!c.on,t:c.t,at:Date.now(),dev:usDev(),adm:!!realAdmin},{merge:true});
+      if(stOn()&&stAndroid())fs.doc("pushTokens/"+id).set({st:true},{merge:true}).catch(e=>console.warn("st",e));
       pushOn=true;try{localStorage.setItem("mp-push",id);}catch(_){}
       return true;
     }catch(e){console.warn("push",e);pushErr=String(e&&(e.code||e.message)||e);return false;}
   }
+  /* ---------- Android: one quiet status notification on the lock screen, replaced in place (never a new ping) ---------- */
+  const stOn=()=>{try{return localStorage.getItem("mp-stn")==="1";}catch(_){return false;}};
+  const stAndroid=()=>/Android/.test(navigator.userAgent);
+  let stT=null,stLast="";
+  function stSnap(){
+    const t=todayKey(),S=vis(soldiers).filter(s=>!isCmdSoldier(s)),here=S.filter(s=>!awayInfo(s.id)).length;
+    const pend=vis(requests).filter(r=>r.status==="pending").length,tk=rubOn("tasks")?tkOpen().length:0;
+    let alr=0;try{alr=Object.keys(ALR).filter(k=>rubOn(k)&&!muted(k)).reduce((n,k)=>n+ALR[k].length,0);}catch(_){}
+    let P=[];try{const R=schedRun(t);P=R.P.map((x,i)=>({s:R.m(x.start),e:R.endOf(i),t:String(x.title||"")}));}catch(_){}
+    return {on:true,day:t,at:Date.now(),unit:viewName()||"",here,tot:S.length,pend,tk,alr,P};}
+  function stPush(now){if(!stOn()||!stAndroid()||previewing()||!ready||!("serviceWorker" in navigator))return;
+    clearTimeout(stT);stT=setTimeout(async()=>{try{const s=stSnap(),sig=JSON.stringify(Object.assign({},s,{at:0}));if(sig===stLast&&!now)return;stLast=sig;
+      const reg=await navigator.serviceWorker.ready;if(reg.active)reg.active.postMessage({type:"status",snap:s});}catch(e){console.warn("status",e);}},now?0:2500);}
+  async function stSet(v){
+    try{localStorage.setItem("mp-stn",v?"1":"0");}catch(_){}
+    let id=null;try{id=localStorage.getItem("mp-push");}catch(_){}
+    if(v){if(Notification.permission!=="granted"){const p=await Notification.requestPermission();if(p!=="granted"){toast("צריך לאשר התראות לאפליקציה");try{localStorage.setItem("mp-stn","0");}catch(_){}return false;}}
+      if(!id){await pushRegister();try{id=localStorage.getItem("mp-push");}catch(_){}}
+      stLast="";stPush(true);}
+    else{try{const reg=await navigator.serviceWorker.ready;if(reg.active)reg.active.postMessage({type:"status",snap:{on:false}});}catch(_){}}
+    if(id&&fs)fs.doc("pushTokens/"+id).set({st:!!v},{merge:true}).catch(e=>console.warn("st",e));
+    return true;}
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stPush(true);});
   let pushErr="";
   // settings changed (types on/off, all off): tell the server
   function pushSync(){let id=null;try{id=localStorage.getItem("mp-push");}catch(_){}if(!id||!fs||!uid)return;const c=pnCfg();

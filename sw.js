@@ -1,6 +1,6 @@
 // מעקב כוח אדם – שמירת האפליקציה בטלפון כדי שתיפתח מיד, גם בלי אינטרנט.
 // הנתונים עצמם (חיילים, אמל"ח וכו') נשמרים על ידי Firebase, לא כאן.
-const CACHE = "manpower-v10";
+const CACHE = "manpower-v11";
 const SHELL = [
   "./",
   "./index.html",
@@ -68,13 +68,51 @@ function checkForUpdate() {
   return checking;
 }
 
-self.addEventListener("message", e => { if (e.data && e.data.type === "check") e.waitUntil(checkForUpdate()); });
+// Android lock-screen status: the app hands over a small summary; it is shown as one quiet notification that is replaced in place.
+// The server sends a "tick" every 15 minutes so "now / next" in the schedule moves on even when the app is closed.
+const ST_KEY = "./__status.json";
+async function stRead() { try { const c = await caches.open("mp-status"); const r = await c.match(ST_KEY); return r ? await r.json() : null; } catch (_) { return null; } }
+async function stWrite(s) { try { const c = await caches.open("mp-status"); await c.put(ST_KEY, new Response(JSON.stringify(s), { headers: { "Content-Type": "application/json" } })); } catch (_) {} }
+function ilNow() {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const g = t => (p.find(x => x.type === t) || {}).value || "";
+  return { day: g("year") + "-" + g("month") + "-" + g("day"), m: (+g("hour")) * 60 + (+g("minute")) };
+}
+const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+async function stShow(force) {
+  const s = await stRead();
+  const old = await self.registration.getNotifications({ tag: "mp-status" });
+  if (!s || !s.on) { old.forEach(n => n.close()); return; }
+  const N = ilNow(), today = s.day === N.day, P = today ? (s.P || []) : [];
+  let cur = null, next = null;
+  for (const x of P) { if (x.s <= N.m && N.m < x.e) cur = x; if (!next && x.s > N.m) next = x; }
+  const head = cur ? "עכשיו: " + cur.t + " · עד " + hm(cur.e) : next ? "הבא: " + next.t + " ב-" + hm(next.s) : (s.unit || "מעקב כוח אדם");
+  const parts = [];
+  if (today && s.tot) parts.push(s.here + "/" + s.tot + " בבסיס");
+  if (today && s.pend) parts.push(s.pend + " ממתינים לאישור");
+  if (today && s.tk) parts.push(s.tk + " משימות פתוחות");
+  if (today && s.alr) parts.push(s.alr + " דורשים טיפול");
+  if (cur && next) parts.unshift("אחר כך: " + next.t + " ב-" + hm(next.s));
+  const at = new Date(s.at || Date.now()).toLocaleTimeString("he-IL", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" });
+  const body = (parts.join(" · ") || "אין עדכונים להיום") + "\nעודכן " + at;
+  const title = (s.unit && (cur || next) ? s.unit + " · " : "") + head;
+  const sig = title + "|" + body;
+  if (!force && old.length && old[0].data && old[0].data.sig === sig) return;
+  await self.registration.showNotification(title, { body, tag: "mp-status", renotify: false, silent: true,
+    icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", data: { hash: "", sig } });
+}
+self.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.type === "check") e.waitUntil(checkForUpdate());
+  if (d.type === "status") e.waitUntil(stWrite(d.snap || { on: false }).then(() => stShow(true)));
+});
 
 // a push from the server (works when the app is closed, iPhone included): show it
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { data: { body: e.data.text() } }; } catch (__) {} }
   const m = d.data || {}, n = d.notification || {};
+  if (m.kind === "tick") { e.waitUntil(stShow(true)); return; }
   const noEmoji = s => String(s || "").replace(/(?:\p{Extended_Pictographic}|[✓✔✗✘✕])\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, "").replace(/\s{2,}/g, " ").trim();
   const title = noEmoji(m.title || n.title) || "מעקב כוח אדם", body = noEmoji(m.body || n.body);
   e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push"), renotify: true,

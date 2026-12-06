@@ -152,3 +152,20 @@ exports.dailyBackup = functions.pubsub.schedule("0 3 * * *").timeZone("Asia/Jeru
   });
   console.log("backup started", op.name);
 });
+
+// Android lock-screen status: every 15 minutes (06:00–23:45) a silent "tick" to the phones that turned it on,
+// so the schedule's "now / next" line moves on even while the app is closed. The phone builds the text itself.
+exports.statusTick = functions.pubsub.schedule("*/15 6-23 * * *").timeZone("Asia/Jerusalem").onRun(async () => {
+  const snap = await db.collection("pushTokens").where("st", "==", true).get();
+  const out = [];
+  snap.forEach(d => { const x = d.data(); if (x.token) out.push({ ref: d.ref, msg: { token: x.token, data: { kind: "tick" }, webpush: { headers: { Urgency: "normal", TTL: "600" } } } }); });
+  for (let i = 0; i < out.length; i += 500) {
+    const part = out.slice(i, i + 500);
+    const res = await admin.messaging().sendEach(part.map(x => x.msg));
+    await Promise.all(res.responses.map((r, j) => {
+      const c = (!r.success && r.error && r.error.code) || "";
+      return /not-registered|invalid-registration-token/.test(c) ? part[j].ref.delete().catch(() => null) : null;
+    }));
+  }
+  console.log("status ticks", out.length);
+});
