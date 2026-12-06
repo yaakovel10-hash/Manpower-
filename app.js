@@ -7710,6 +7710,11 @@ const top=el("div","top");
     const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
     b.append(er,go,cn);
   }
+  // a home card's list: full lines when everything fits, one line each when it doesn't, and a fade when even that is too much
+  const dFitOne=box=>{if(!box.clientHeight)return;box.classList.add("wrap");const over=()=>box.scrollHeight>box.clientHeight+2;
+    if(over())box.classList.remove("wrap");box.classList.toggle("fade",over());};
+  const dFitRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>dFitOne(e.target))):null;
+  function dFit(box){box.classList.add("wrap");if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
   function renderDash(){
     try{renderChk();}catch(e){console.warn("chk",e);}
     const D=$("homeDash");if(!D)return;
@@ -7741,7 +7746,7 @@ const top=el("div","top");
           I.slice(0,3).forEach(([lv,tx])=>{const r=el("div","dtki");r.append(el("i","ddot "+lv),el("span",null,tx));L.append(r);});
           
           box.append(L);});
-        requestAnimationFrame(()=>box.classList.toggle("fade",box.scrollHeight>box.clientHeight+2));}
+        dFit(box);}
       D.append(c);}
     // 2. today: a running schedule when there is one (what's on now, how long left, what's next), then the most useful facts
     {const c=card("היום"),L=[];let sched=false;
@@ -7756,7 +7761,7 @@ const top=el("div","top");
             const r1=el("div","drnow");r1.append(el("span","drtag","עכשיו"),el("b",null,P[ci].title));box.append(r1);
             const bar=el("div","drbar"),fill=el("i");fill.style.width=pct.toFixed(1)+"%";bar.append(fill);box.append(bar);
             box.append(el("div","drleft",(left>=60?Math.floor(left/60)+" ש׳ "+(left%60?left%60+" ד׳":""):left+" ד׳")+" נותרו · עד "+(P[ci].end||(P[ci+1]&&P[ci+1].start)||"")));}
-          (ni>=0?P.slice(ni,ni+(ci>=0?1:2)):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":"")+(ci>=0?" dim":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
+          (ni>=0?P.slice(ni,ni+4):[]).forEach((e,k)=>{const r=el("div","drnext"+(ci<0&&!k?" first":"")+(ci>=0?" dim":""));r.append(el("span","drt",e.start),el("span","drn",e.title));box.append(r);});
           c.append(box);}}catch(e){console.warn("run",e);}
       // today's movement: who leaves and who comes back today (requests and absences); otherwise whether attendance was checked
       {const S=vis(soldiers).filter(s=>!isCmdSoldier(s)),ids=new Set(S.map(s=>s.id)),d10=v=>String(v||"").slice(0,10);
@@ -7770,8 +7775,9 @@ const top=el("div","top");
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
       if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["alert",'תקלות אמל"ח',String(f),"#weapons"]);}
       try{if(L.length<3&&calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));L.push(["clock","שחרית",P[0][3]+"′","#sched"]);}}catch(_){}
-      L.slice(0,sched?1:3).forEach(([ic,lab,v,h])=>mrow(c,icon(ic,"dic"),lab,v,()=>{location.hash=h.slice(1);}));
+      L.forEach(([ic,lab,v,h])=>mrow(c,icon(ic,"dic"),lab,v,()=>{location.hash=h.slice(1);}));
       if(!L.length&&!sched)c.append(el("div","dok","יום שקט"));
+      {const w=el("div","dlist");[...c.children].filter(x=>!x.classList.contains("dhead")).forEach(x=>w.append(x));c.append(w);c.classList.add("dneed");dFit(w);}
       D.append(c);}
   }
   /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */

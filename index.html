@@ -1660,7 +1660,10 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .rsact .ico{width:18px;height:18px}
 .dmrow .ico.dic{width:16px;height:16px;margin:0;color:var(--muted)}
 .dcard.dneed{display:flex;flex-direction:column}
-.dlist{flex:1 1 auto;min-height:150px;contain:size;overflow:hidden}
+.dlist{flex:1 1 auto;min-height:0;contain:size;overflow:hidden;width:100%;align-self:stretch}
+#homeDash .dcard.dneed{min-height:236px}
+.dlist.wrap .dtki span{white-space:normal;overflow:visible}
+.dlist.wrap .dtki{align-items:flex-start}.dlist.wrap .dtki .ddot{margin-top:6px}
 .dlist.fade{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}
 .dneed .dhead{justify-content:flex-start;align-items:center;gap:8px}
 .dneed .dhead .dcount{font-size:12px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--danger) 18%,transparent)}
@@ -3352,6 +3355,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=b412252c35"></script>
+<script src="app.js?v=c5aa88fc4f"></script>
 </body>
 </html>
