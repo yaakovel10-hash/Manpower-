@@ -779,16 +779,22 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(units.some(u=>pathKey(u.path)===pathKey(path)))return showErr("unErr","המסגרת הזו כבר קיימת.");
     const id=newId(),tok=rnd(16);
     const btn=e.submitter;if(btn)btn.disabled=true;
-    const ok=await write("unitTokens/"+id,{token:tok},"unErr")&&await write("units/"+id,{path,depth,open:true,by:uid,at:Date.now(),tiles:Object.fromEntries(HIDEABLE.map(([k])=>[k,$("nuT-"+k).checked]))},"unErr");
+    const ok=await write("unitTokens/"+id,{token:tok,exp:Date.now()+7*864e5},"unErr")&&await write("units/"+id,{path,depth,open:true,by:uid,at:Date.now(),tiles:Object.fromEntries(HIDEABLE.map(([k])=>[k,$("nuT-"+k).checked]))},"unErr");
     if(btn)btn.disabled=false;
     if(ok){$("formU").hidden=true;$("openU").hidden=false;showErr("unErr","");}
   };
-  async function shareLink(u,tok){
+  /* join links expire: each share keeps the link alive for a week; "ביטול" makes every link sent so far stop working */
+  let tokExp={};const LINK_DAYS=7;
+  async function freshTok(u,tok,renew){const now=Date.now();let t=tok;
+    if(renew||!t){t=rnd(16);}
+    if(renew||!tokExp[u.id]||tokExp[u.id]-now<LINK_DAYS*864e5-36e5){const exp=now+LINK_DAYS*864e5;if(!(await write("unitTokens/"+u.id,{token:t,exp})))return null;tokens[u.id]=t;tokExp[u.id]=exp;}
+    return t;}
+  async function shareLink(u,tok){tok=await freshTok(u,tok);if(!tok)return;
     const link=joinLink(u,tok),text="הצטרפות ל"+unitLabel(u)+" באפליקציית כוח אדם:\n"+link;
     if(navigator.share){try{await navigator.share({title:"הצטרפות למסגרת",text});return;}catch(e){if(e&&e.name==="AbortError")return;}}
     window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
   }
-  async function copyLink(u,tok,btn){
+  async function copyLink(u,tok,btn){tok=await freshTok(u,tok);if(!tok)return;
     const link=joinLink(u,tok);
     try{await navigator.clipboard.writeText(link);btn.textContent="הועתק ✓";}
     catch(_){window.prompt("העתיקו את הקישור:",link);}
@@ -912,10 +918,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(u.open&&tok){
         const sh=el("button","primary sm","שליחת קישור");sh.type="button";sh.onclick=()=>shareLink(u,tok);
         const cp=el("button","ghost sm","העתקה");cp.type="button";cp.onclick=()=>copyLink(u,tok,cp);
-        row.append(sh,cp);
+        const rv=el("button","ghost sm","ביטול קישורים");rv.type="button";rv.onclick=async()=>{if(await freshTok(u,tok,true)){toast("כל הקישורים שנשלחו עד עכשיו בוטלו");renderUnits();}};
+        row.append(sh,cp,rv);
       }
       const tg=el("button","ghost sm",u.open?"סגירה":"פתיחה");tg.type="button";tg.onclick=()=>setOpen(u,!u.open);row.append(tg);
       c.append(row);
+      if(u.open&&tok){const ex=tokExp[u.id]||0;c.append(el("div","mini linkexp",ex?(ex>Date.now()?"הקישור בתוקף עד "+fmtG(key(new Date(ex))):"הקישור פג. שליחה מחדש מחדשת אותו לשבוע"):"קישור ישן בלי תוקף. שליחה הבאה תקבע לו תוקף של שבוע"));}
       {const tr=el("div","tilechk");tr.append(el("span","mini","כרטיסיות:"));
        HIDEABLE.forEach(([k,nm])=>{const lab=el("label","allday");const cb=el("input");cb.type="checkbox";cb.checked=!(u.tiles&&u.tiles[k]===false);
          cb.onchange=()=>{qc(fs.doc("units/"+u.id).update({["tiles."+k]:cb.checked}));toast(nm+(cb.checked?" יופיע":" יוסתר")+" כברירת מחדל ב"+unitLabel(u));};
@@ -972,6 +980,17 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // keep time-based info fresh while the app stays open
   setInterval(()=>{try{if(!document.hidden&&ready&&uid&&me&&!busy())renderAll();}catch(e){console.warn(e);}},60000);
   addEventListener("online",markSeen);
+  /* access review: everyone with an account, when they were last in, to which unit; long-unused accounts stand out and can be removed */
+  function openAccess(){const b=sheet("מי יכול להיכנס");const ms=t=>t?(t.toMillis?t.toMillis():+t):0,D=864e5,now=Date.now();
+    const L=allMembers.slice().sort((a,c)=>ms(a.lastSeen)-ms(c.lastSeen));
+    const old=L.filter(m=>m.id!==uid&&(!ms(m.lastSeen)||now-ms(m.lastSeen)>30*D));
+    b.append(el("div","mini",L.length+" חשבונות"+(old.length?" · "+old.length+" לא נכנסו 30 יום או יותר":"")+". מי שכבר לא בתפקיד (השתחרר, עבר יחידה) כדאי להסיר, כדי שלא יוכל להיכנס יותר."));
+    const ul=el("ul","list");
+    L.forEach(m=>{const t=ms(m.lastSeen),stale=m.id!==uid&&(!t||now-t>30*D),u=unitById(m.unitId);
+      const li=el("li",stale?"acc stale":"acc");const info=el("div","info");
+      info.append(el("div","n1",(m.name||"ללא שם")+(m.title?" · "+m.title:"")+(m.id===uid?" (אני)":"")),el("div","n3",u?unitLabel(u):"בלי מסגרת"),el("div","n3 seen",(stale?"⚠ ":"")+seenText(m.lastSeen)));
+      li.append(info);if(m.id!==uid)li.append(delBtn(async()=>{if(await remove("members/"+m.id)){li.remove();toast("הגישה של "+(m.name||"המשתמש")+" הוסרה");}},"הסרה"));ul.append(li);});
+    b.append(ul);}
   function seenText(ts){
     if(!ts||!ts.toDate)return "עוד לא נכנס מאז שהתחלנו לעקוב";
     const d=ts.toDate(),m=Math.floor((Date.now()-d)/60000);
@@ -6888,7 +6907,7 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
           shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));}
         shAct(B,"📅 הפעלת שירות היומן של Google (פעם אחת)",()=>{open("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project="+encodeURIComponent(FIREBASE_CONFIG.projectId),"_blank");});}
@@ -8747,7 +8766,7 @@ const top=el("div","top");
   function startMgmt(){
     mgmtUnsubs.forEach(u=>{try{u();}catch(_){}});mgmtUnsubs=[];tokens={};allMembers=[];
     if(!mgr())return;
-    mgmtUnsubs.push(fs.collection("unitTokens").onSnapshot(s=>{tokens={};s.docs.forEach(d=>tokens[d.id]=d.data().token);verT++;renderAll();},e=>console.warn("tokens",e)));
+    mgmtUnsubs.push(fs.collection("unitTokens").onSnapshot(s=>{tokens={};tokExp={};s.docs.forEach(d=>{tokens[d.id]=d.data().token;tokExp[d.id]=d.data().exp||0;});verT++;renderAll();},e=>console.warn("tokens",e)));
     mgmtUnsubs.push(fs.collection("members").onSnapshot(s=>{allMembers=s.docs.map(d=>({id:d.id,...d.data()}));
       // "last seen" changes all the time; only the management screen shows it
       const mk=JSON.stringify(allMembers.map(m=>Object.assign({},m,{lastSeen:0,lastMode:0})));
