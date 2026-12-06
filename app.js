@@ -6292,7 +6292,7 @@ const top=el("div","top");
     const done=R.filter(r=>r.n).length;$("cntMk").textContent=T.length?T.length+' מ"כים · '+done+" הוערכו היום":'בחירת מ"כים מתרגלים';
     const ul=$("mkList");ul.textContent="";
     $("mkPick").textContent=T.length?'✎ שינוי המ"כים המתרגלים':'+ בחירת מ"כים מתרגלים';
-    if(!T.length)ul.append(el("li","empty",'בוחרים חיילים מהמחלקה שמתרגלים פיקוד כמ"כים. אחר כך לוחצים על שם, ומדרגים בכוכבים לפי קטגוריות.'));
+    if(!T.length&&!$("mkDash").textContent.trim())ul.append(el("li","empty",'עוד אין מ"כים מתרגלים. מוסיפים בכפתור למעלה, ואחר כך לוחצים על שם ומדרגים בכוכבים.'));
     T.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{const E=mkScores(so.id,mkPer,k),a=mkAvg(E);
       const li=el("li","tap");li.dataset.fid=so.id;const n=el("div","mkn");n.append(el("b",null,so.name),el("span","mini",E.length?(mkPer==="week"?E.length+" הערכות השבוע":"הוערך"+(E[0].byName?' ע"י '+E[0].byName:"")):"עוד לא הוערך, לחצו כדי להעריך"));
       li.append(n,el("span","mkavg"+(a.n?"":" none"),a.n?"★ "+a.avg.toFixed(1):"—"));li.onclick=()=>mkOpen(so);ul.append(li);});
@@ -6331,6 +6331,11 @@ const top=el("div","top");
       sv.disabled=false;if(ok){closeSheet();toast("נשמר: "+cleanName(so.name)+(Object.keys(S).length?" ★"+mkAvg([{scores:S}]).avg.toFixed(1):""));renderMk();}};
     b.append(er,sv);
     if(cur.at){b.append(delBtn(async()=>{if(await remove("events/"+id)){closeSheet();renderMk();}},"🗑 מחיקת ההערכה"));}
+    {const u=mkUnit(),c=mkCfg();if(u&&c&&(c.ids||[]).includes(so.id)){const rm=el("button","linkbtn danger",'הסרה מהמ"כים המתרגלים');rm.type="button";rm.style.justifySelf="center";
+      rm.onclick=async()=>{if(!rm.dataset.sure){rm.dataset.sure="1";rm.textContent="לחיצה נוספת להסרה (ההערכות נשמרות)";setTimeout(()=>{delete rm.dataset.sure;rm.textContent='הסרה מהמ"כים המתרגלים';},4000);return;}
+        const cc=Object.assign({},c);delete cc.id;
+        const ok=await write("events/mkcfg-"+u.id,Object.assign(cc,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c.ids||[]).filter(x=>x!==so.id),by:uid,at:Date.now()}));
+        if(ok){closeSheet();toast("הוסר");renderMk();}};b.append(rm);}}
   }
   function mkPickOpen(){const u=mkUnit();if(!u){toast("בחרו מסגרת");return;}
     const c=mkCfg(),sel=new Set(c?c.ids||[]:[]);const b=sheet('מ"כים מתרגלים');
