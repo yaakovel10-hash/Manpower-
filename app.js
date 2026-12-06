@@ -7716,7 +7716,12 @@ const top=el("div","top");
       ks.sort((a,b)=>(rank(a)===0?0:1)-(rank(b)===0?0:1)||topicPri(a)-topicPri(b));
       const tot=ks.reduce((n,k)=>n+ALR[k].length,0),c=card("דורש טיפול",tot);
       if(!ks.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
-      else{ks.slice(0,3).forEach(k=>mrow(c,el("i","ddot "+["bad","warn","info"][rank(k)]),RUB[k].n,String(ALR[k].length),()=>openBell(k),rank(k)===0?"bad":""));
+      else{ks.slice(0,3).forEach(k=>{mrow(c,el("i","ddot "+["bad","warn","info"][rank(k)]),RUB[k].n,String(ALR[k].length),()=>openBell(k),rank(k)===0?"bad":"");
+          // the tasks themselves under their row, as many as fit; the rest fades out
+          if(k==="tasks"){const O=tkOpen().slice().sort((x,y)=>((x.due&&x.due<t)?0:1)-((y.due&&y.due<t)?0:1)||(x.pri||3)-(y.pri||3));
+            if(O.length){const L=el("button","dtk");L.type="button";L.onclick=()=>{location.hash="tasks";};
+              O.forEach(x=>{const r=el("div","dtki");r.append(el("i","ddot "+(x.due&&x.due<t||x.pri===1?"bad":x.pri===2?"warn":"ok")),el("span",null,x.title||""));L.append(r);});
+              c.classList.add("dneed");c.append(L);requestAnimationFrame(()=>L.classList.toggle("fade",L.scrollHeight>L.clientHeight+2));}}});
         if(ks.length>3){const m=el("button","dmore","+ עוד "+(ks.length-3)+" נושאים");m.type="button";m.onclick=()=>openBell("home");c.append(m);}}
       D.append(c);}
     // 2. today: a running schedule when there is one (what's on now, how long left, what's next), then the most useful facts

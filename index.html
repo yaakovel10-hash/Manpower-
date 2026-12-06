@@ -1654,6 +1654,13 @@ html:not(.f-mil) #homeDash .dhead b{font-size:15px}
 .rsghead .ico{width:20px;height:20px;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);margin-inline-end:10px;vertical-align:middle;box-sizing:content-box}
 .rsact .ico{width:18px;height:18px}
 .dmrow .ico.dic{width:16px;height:16px;margin:0;color:var(--muted)}
+.dcard.dneed{display:flex;flex-direction:column}
+.dtk{display:block;flex:1 1 auto;min-height:52px;contain:size;overflow:hidden;width:100%;padding:0 0 4px;margin:-2px 0 0;border:0;background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.dtk.fade{-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+.dtki{display:flex;align-items:center;gap:7px;padding:3px 15px 3px 0;font-size:12.5px;color:var(--muted);min-width:0}
+.dtki span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtki .ddot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--info)}
+.dtki .ddot.bad{background:var(--danger)}.dtki .ddot.warn{background:var(--warn)}.dtki .ddot.ok{background:var(--ok)}
 .alrow .ico.alic{width:16px;height:16px;margin:2px 0 0;color:var(--muted)}
 .alrow.al-del .ico.alic{color:var(--danger)}
 .morex .ico{width:24px;height:24px}
@@ -3317,6 +3324,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=03f26ddfa5"></script>
+<script src="app.js?v=904d2d37c5"></script>
 </body>
 </html>
