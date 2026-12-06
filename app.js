@@ -1051,7 +1051,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       t.value=[...t.options].some(o=>o.value===pv)?pv:"";
     }
     $("bulkMove").disabled=!n||!$("bulkTo").value;
-    $("bulkFlip").disabled=!n;
+    $("bulkFlip").disabled=!n;$("bulkSwap").hidden=bulk.k!=="s";$("bulkSwap").disabled=!n;
     if(!bulkArm)d.textContent="מחיקה";
   }
   $("editS").onclick=()=>setBulk(bulk.k==="s"?null:"s");
@@ -1092,6 +1092,17 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     catch(e){console.warn(e);toast(errMsg(e));}
     b0.disabled=false;
   };
+  // "כהן יוסי" → "יוסי כהן"; a family name that opens with בן / אבו / אל / דה / ואן / פון keeps its two words together
+  function swapName(n){const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(w.length<2)return n;
+    const k=/^(בן|בר|אבו|אבן|אל|דה|דל|ואן|פון|לה|די)$/.test(w[0])&&w.length>2?2:1;return w.slice(k).concat(w.slice(0,k)).join(" ");}
+  $("bulkSwap").onclick=async()=>{
+    const ids=[...bulk.sel];if(!ids.length)return;const b0=$("bulkSwap");b0.disabled=true;
+    try{for(let i=0;i<ids.length;i+=400){const b=fs.batch();
+        ids.slice(i,i+400).forEach(id=>{const x=soldiers.find(o=>o.id===id);if(x&&x.name)b.update(fs.doc("soldiers/"+id),{name:swapName(x.name)});});
+        await qc(b.commit());}
+      toast("הוחלף סדר השם ב-"+ids.length+" חיילים");}
+    catch(e){console.warn(e);toast(errMsg(e));}
+    b0.disabled=false;};
   $("bulkAll").onclick=()=>{
     const all=bulk.vis.length&&bulk.vis.every(id=>bulk.sel.has(id));
     bulk.vis.forEach(id=>all?bulk.sel.delete(id):bulk.sel.add(id));
