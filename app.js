@@ -8896,6 +8896,8 @@ const top=el("div","top");
   if(String(FIREBASE_CONFIG.apiKey).includes("PASTE")){show(["v-config"]);return;}
   if(!window.firebase){$("bootStatus").textContent="לא ניתן לטעון את Firebase. בדקו חיבור לאינטרנט.";return;}
   firebase.initializeApp(FIREBASE_CONFIG);
+  // App Check: proves requests come from this app (once enforced in the console, a copied API key alone can't read the database)
+  try{if(firebase.appCheck&&typeof RECAPTCHA_SITE_KEY==="string"&&RECAPTCHA_SITE_KEY)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),true);}catch(e){console.warn("appcheck",e);}
   auth=firebase.auth();fs=firebase.firestore();fsReadyR();
   try{alInstall();}catch(e){console.warn("actlog",e);}
   fs.enablePersistence({synchronizeTabs:true}).catch(e=>console.warn("offline cache",e&&e.code));
