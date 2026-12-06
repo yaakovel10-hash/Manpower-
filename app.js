@@ -178,7 +178,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // small text helpers run thousands of times per screen; remember their answers
   const memo=f=>{let m=new Map();return v=>{const k=v==null?"":String(v);let r=m.get(k);if(r===undefined){if(m.size>8000)m=new Map();r=f(k);m.set(k,r);}return r;};};
   const normU=memo(v=>String(v||"").replace(/["'׳״`]/g,"").replace(/\s+/g," ").trim());
-  const mgr=()=>isAdmin||isMaster;
+  const mgr=()=>(isAdmin||isMaster)&&!previewing();
   // a company with no unit of its own, made up for the company-commander preview
   function pvVirtual(id){const b=units.find(u=>u.id===id.slice(PV_UP.length));if(!b||b.depth<2)return null;const d=b.depth-1,p={};LV.slice(0,d).forEach(k=>{if(b.path[k])p[k]=b.path[k];});
     return {id,path:p,depth:d,open:true,virtual:true};}
@@ -8885,7 +8885,7 @@ const top=el("div","top");
       [A,B,C,D,E,F,G,Hh].forEach((v,k)=>h[k]=(h[k]+v)|0);}
     return h.map(v=>(v>>>0).toString(16).padStart(8,"0")).join("");}
   const adminHash=(email,ev)=>!!ev&&!!email&&(typeof ADMIN_HASHES!=="undefined"?ADMIN_HASHES:[]).includes(sha256s(String(email).trim().toLowerCase()));
-  function adminClaim(u){if(!u||!u.getIdTokenResult)return;u.getIdTokenResult().then(r=>{if(r&&r.claims&&r.claims.admin&&authUser===u&&!realAdmin){realAdmin=true;if(!previewing())isAdmin=true;isMaster=isMaster||isAdmin;asUserBanner();try{route();}catch(_){}}}).catch(()=>{});}
+  function adminClaim(u){if(!u||!u.getIdTokenResult)return;u.getIdTokenResult().then(r=>{if(r&&r.claims&&r.claims.admin&&authUser===u&&!realAdmin){realAdmin=true;if(previewing()){isAdmin=false;isMaster=false;}else{isAdmin=true;isMaster=true;}asUserBanner();try{route();}catch(_){}}}).catch(()=>{});}
   function fastStart(){
     let on=false;try{on=localStorage.getItem("signedIn")==="1";}catch(_){}
     if(!on||!window.indexedDB)return;
