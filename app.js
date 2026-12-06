@@ -1016,18 +1016,23 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     return "נכנס לאחרונה "+p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear()+" "+p(d.getHours())+":"+p(d.getMinutes())+(dd<30?" (לפני "+dd+" ימים)":"");
   }
 
-  /* ---------- דוח 1: who is not on base right now, grouped by why, ready for WhatsApp ---------- */
+  /* ---------- דוח 1: from the absences (with their reason) and from whoever was not marked in today's attendance (חוסרים) ---------- */
   function rep1Text(){
-    const G=new Map(),S=vis(soldiers).filter(s=>!s.left);
-    S.forEach(s=>{const a=awayInfo(s.id);if(!a)return;let g=a.tag||"היעדרות";
-      if(g==='בקש"צ'){const r=visRO(requests).find(x=>x.soldierId===s.id&&x.status==="approved"&&reqOutNow(x));const why=r&&String(r.reason||"").trim();if(why&&why.length<=22)g=why;}
-      if(!G.has(g))G.set(g,[]);G.get(g).push(cleanName(s.name));});
+    const sq=squadSelect($("atSquad")),m=getMarks(rollKey("att")),checked=m.size>0,G=new Map(),miss=[];
+    const S=vis(soldiers).filter(s=>sqOk(s,sq)||(isCmdSoldier(s)&&sqOk(s,sq,true)));
+    const add=(g,n)=>{if(!G.has(g))G.set(g,[]);G.get(g).push(n);};
+    S.forEach(s=>{const a=awayInfo(s.id),n=cleanName(s.name);
+      if(a){let g=a.tag||"היעדרות";
+        if(g==='בקש"צ'){const r=visRO(requests).find(x=>x.soldierId===s.id&&x.status==="approved"&&reqOutNow(x));const why=r&&String(r.reason||"").trim();if(why&&why.length<=22)g=why;}
+        add(g,n);}
+      else if(checked&&!m.has(s.id))miss.push(n);});
     const d=new Date(),L=["*דוח 1 "+(viewName()||"")+"🔰*",d.getDate()+"."+(d.getMonth()+1)];
-    [...G.entries()].sort((x,y)=>y[1].length-x[1].length).forEach(([g,N])=>{L.push("","*"+g+"* - "+N.length);N.sort((x,y)=>x.localeCompare(y,"he")).forEach((n,i)=>L.push((i+1)+". "+n));});
-    const away=[...G.values()].reduce((n,x)=>n+x.length,0);
-    return {txt:L.join("\n"),away};}
+    const block=(g,N)=>{L.push("","*"+g+"* - "+N.length);N.sort((x,y)=>x.localeCompare(y,"he")).forEach((n,i)=>L.push((i+1)+". "+n));};
+    [...G.entries()].sort((x,y)=>y[1].length-x[1].length).forEach(([g,N])=>block(g,N));
+    if(miss.length)block("חוסרים",miss);
+    return {txt:L.join("\n"),abs:[...G.values()].reduce((n,x)=>n+x.length,0),miss:miss.length,checked};}
   function rep1Open(){const r=rep1Text();const b=sheet("דוח 1");
-    b.append(el("div","mini",r.away?"מי לא בבסיס עכשיו, לפי הסיבה. אפשר לתקן את הטקסט לפני השליחה.":"כולם בבסיס עכשיו."));
+    b.append(el("div","mini",[r.abs?"היעדרויות: "+r.abs:"אין היעדרויות",!r.checked?"הנוכחות היום עוד לא נבדקה, אז אין חוסרים":r.miss?'חוסרים (לא סומנו בנוכחות): '+r.miss:"אין חוסרים"].join(" · ")+". אפשר לתקן את הטקסט לפני השליחה."));
     const ta=el("textarea","rep1");ta.value=r.txt;ta.rows=Math.min(18,r.txt.split("\n").length+1);ta.dir="rtl";b.append(ta);
     const row=el("div","row2"),wa=el("button","primary","שליחה בוואטסאפ"),cp=el("button","ghost","העתקה");wa.type=cp.type="button";
     wa.onclick=()=>sendWA(ta.value);
@@ -1071,7 +1076,6 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("bulkFlip").disabled=!n;$("bulkSwap").hidden=bulk.k!=="s";$("bulkSwap").disabled=!n;
     if(!bulkArm)d.textContent="מחיקה";
   }
-  $("atRep").onclick=rep1Open;
   $("editS").onclick=()=>setBulk(bulk.k==="s"?null:"s");
   $("editW").onclick=()=>setBulk(bulk.k==="w"?null:"w");
   $("bulkCancel").onclick=()=>setBulk(null);
@@ -6400,7 +6404,7 @@ const top=el("div","top");
         const ok=await write("events/mkcfg-"+u.id,{kind:"mkcfg",unit:Object.assign({},u.path),ids:(c&&c.ids)||[],cats:C,by:uid,at:Date.now()});if(!ok){sv.disabled=false;return;}closeSheet();toast("הקטגוריות נשמרו");renderMk();if(after)setTimeout(after,250);}
       catch(e){console.warn(e);sv.disabled=false;toast("השמירה לא הצליחה. בדקו חיבור.");}};
     if(!L.length)box.append(el("div","mini","עוד אין קטגוריות. לוחצים \"+ קטגוריה\" ומוסיפים את מה שרוצים לדרג."));b.append(add,sv);}
-  $("d1Btn").onclick=d1Open;
+  $("d1Btn").onclick=rep1Open;
   $("mkAdd").onclick=mkAddOpen;
   $("mkPick").onclick=mkPickOpen;
   $("mkCatsBtn").onclick=()=>mkCatsOpen();
@@ -7109,7 +7113,7 @@ const top=el("div","top");
   // a word under every icon button, so nobody has to guess what it does
   function iconWords(){
     const W=b=>b.classList.contains("obhelp")?"עזרה":b.classList.contains("bell")?"התראות":b.classList.contains("wa")?"וואטסאפ":b.classList.contains("rgear")||b.classList.contains("homegear")?"הגדרות":
-      b.id==="obImg"?"תמונה":b.id==="dEdit"?"עריכה":b.id==="editS"||b.id==="editW"?"בחירה":b.id==="atRep"?"דוח 1":"";
+      b.id==="obImg"?"תמונה":b.id==="dEdit"?"עריכה":b.id==="editS"||b.id==="editW"?"בחירה":"";
     document.querySelectorAll(".bartools .pencil,.hometools .pencil,.sh .pencil,#dEdit").forEach(b=>{if(b.querySelector(".plab"))return;const w=W(b);if(!w)return;b.append(el("span","plab",w));b.classList.add("haslab");});
   }
   {// home: the bell next to the gear, the gear opens the same sheet
