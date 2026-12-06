@@ -1018,7 +1018,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
 
   /* ---------- דוח 1: from the absences (with their reason) and from whoever was not marked in today's attendance (חוסרים) ---------- */
   function rep1Text(){
-    const sq=squadSelect($("atSquad")),m=getMarks(rollKey("att")),checked=m.size>0,G=new Map(),miss=[];
+    const sq=squadSelect($("atSquad")),m=getMarks(rollKey("att")),checked=m.size>0,G=new Map(),miss=[],here=[];
+    let loc="בבסיס";try{const l=viewLoc();if(l&&l.place)loc=String(l.place).trim();}catch(_){}
     const S=vis(soldiers).filter(s=>sqOk(s,sq)||(isCmdSoldier(s)&&sqOk(s,sq,true)));
     const add=(g,n)=>{if(!G.has(g))G.set(g,[]);G.get(g).push(n);};
     // soldiers who are not on the platoon's list but always go into the report, each in the status picked for him
@@ -1027,19 +1028,22 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(a){let g=a.tag||"היעדרות";
         if(g==='בקש"צ'){const r=visRO(requests).find(x=>x.soldierId===s.id&&x.status==="approved"&&reqOutNow(x));const why=r&&String(r.reason||"").trim();if(why&&why.length<=22)g=why;}
         add(g,n);}
-      else if(checked&&!m.has(s.id))miss.push(n);});
+      else if(checked&&!m.has(s.id))miss.push(n);
+      else here.push(n);});
     const d=new Date(),p2=v=>String(v).padStart(2,"0"),L=["*דוח 1 "+(viewName()||"")+"*",p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()];
     // "*אשקלון* 11" then the names; numbered when there is more than one
     const block=(g,N)=>{L.push("","*"+g+"* "+N.length);N.sort((x,y)=>x.localeCompare(y,"he")).forEach((n,i)=>L.push(N.length>1?(i+1)+". "+n:n));};
+    // first where the platoon itself is now (soldiers and commanders who are with it), then everyone else by why
+    if(here.length)block(loc,here.concat(G.get(loc)||[]));G.delete(loc);
     [...G.entries()].sort((x,y)=>y[1].length-x[1].length).forEach(([g,N])=>block(g,N));
     if(miss.length)block("נפקד",miss);
-    return {txt:L.join("\n"),abs:[...G.values()].reduce((n,x)=>n+x.length,0),miss:miss.length,checked};}
+    return {txt:L.join("\n"),loc,here:here.length,abs:[...G.values()].reduce((n,x)=>n+x.length,0),miss:miss.length,checked};}
   const rep1Doc=()=>{const u=unitById(viewUnitId());return u?visRO(events).find(x=>x.id==="rep1x-"+u.id):null;};
   const rep1X=()=>{const d=rep1Doc();return (d&&Array.isArray(d.items))?d.items:[];};
   async function rep1XSave(items){const u=unitById(viewUnitId());if(!u){toast("בחרו קודם מסגרת מוצגת");return false;}
     return await write("events/rep1x-"+u.id,{kind:"rep1x",unit:Object.assign({},u.path),items,by:uid,at:Date.now()});}
   function rep1Open(){const r=rep1Text();const b=sheet("דוח 1");
-    b.append(el("div","mini",[r.abs?"היעדרויות: "+r.abs:"אין היעדרויות",!r.checked?"הנוכחות היום עוד לא נבדקה, אז אין נפקדים":r.miss?'נפקדים (לא סומנו בנוכחות): '+r.miss:"אין נפקדים"].join(" · ")+". אפשר לתקן את הטקסט לפני השליחה."));
+    b.append(el("div","mini",[(r.loc==="בבסיס"?"בבסיס":"ב"+r.loc)+": "+r.here,r.abs?"היעדרויות: "+r.abs:"אין היעדרויות",!r.checked?"הנוכחות היום עוד לא נבדקה, אז אין נפקדים":r.miss?'נפקדים (לא סומנו בנוכחות): '+r.miss:"אין נפקדים"].join(" · ")+". אפשר לתקן את הטקסט לפני השליחה."));
     const ta=el("textarea","rep1");ta.value=r.txt;ta.rows=Math.min(18,r.txt.split("\n").length+1);ta.dir="rtl";b.append(ta);
     const row=el("div","row2"),wa=el("button","primary","שליחה בוואטסאפ"),cp=el("button","ghost","העתקה");wa.type=cp.type="button";
     wa.onclick=()=>sendWA(ta.value);
