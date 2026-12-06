@@ -1351,8 +1351,11 @@ a.approvals::after{content:"‹";color:var(--muted);font-size:18px}
 .asuser b,.asuser button{background:rgba(255,255,255,.22);border:0;color:inherit;font:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}
 .asuser{gap:6px!important;cursor:default!important}.asuser>span{margin-inline-end:4px;display:flex;align-items:center;gap:5px}
 .asuser .assw{background:#fff;color:var(--info)}
-body.asuser-on .bar{padding-top:46px}
-body.asuser-on .hero{padding-top:40px}
+.asuser{touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.asuser .asgrip{display:flex;align-items:center;padding:2px 2px 2px 0;opacity:.75;cursor:grab}
+.asuser .asgrip svg{width:14px;height:18px}
+.asuser.moved{transform:none}
+.asuser.dragging{opacity:.85;cursor:grabbing}
 /* the name always comes first in full; the פק"ל goes after it, or to the next line when there's no room */
 .nwn.haspk{flex-wrap:wrap;row-gap:2px}
 .nwn.haspk .nwt{flex:0 1 auto;white-space:normal;overflow:visible;overflow-wrap:anywhere}
@@ -3314,6 +3317,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=908cfec0b4"></script>
+<script src="app.js?v=03f26ddfa5"></script>
 </body>
 </html>
