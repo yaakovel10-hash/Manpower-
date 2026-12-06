@@ -374,6 +374,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const opening=!hide&&el_.hidden;el_.hidden=hide;
       if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:170,easing:"cubic-bezier(.2,.7,.2,1)"});}catch(_){}});
     try{mkNames();}catch(_){}
+    try{applySens();}catch(_){}
     {const st=$("tileStats");if(st){const on=!!realAdmin&&!asUser;if(st.hidden===on)st.hidden=!on;if(on){const n=allMembers.filter(m=>{const l=m.lastSeen&&(m.lastSeen.toMillis?m.lastSeen.toMillis():+m.lastSeen);return l&&Date.now()-l<864e5;}).length;$("cntSt").textContent=n+" נכנסו היום";}}}
     try{tabsUpdate();}catch(_){}
     if(ids.includes("v-home"))try{renderTileData();}catch(_){}
@@ -407,7 +408,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(h==="wear"){show(["v-wear"]);renderWear();return;}
     if(h==="gaps"){show(["v-gaps"]);renderGaps();return;}
     if(h==="reqs"){show(["v-reqs"]);renderReqList();return;}
-    if(h==="med"){show(["v-med"]);renderMedList();return;}
+    if(h==="med"){if(!canSens()){toast("מידע רגיש: רק מ\"מ וסמל");location.hash="";return;}show(["v-med"]);renderMedList();return;}
     if(h==="fit"){show(["v-fit"]);renderFit();return;}
     {const fm=h.match(/^fitp-(.+)$/);if(fm){fpSid=decodeURIComponent(fm[1]);show(["v-fitp"]);renderFitCard();scrollTo({top:0});return;}}
     if(h==="pun"){show(["v-pun"]);renderPun();return;}
@@ -415,7 +416,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(h==="tasks"){show(["v-tasks"]);renderTasks();return;}
     if(h==="stats"){if(!realAdmin){location.hash="";return;}show(["v-stats"]);renderStats();return;}
     {const gm=h==="goals"?[0,null]:h.match(/^goal-([A-Za-z0-9]+)$/);if(gm){glOpen=gm[1]||null;show(["v-goals"]);renderGoals();scrollTo({top:0});return;}}
-    if(h==="tash"){show(["v-tash"]);renderTash();return;}
+    if(h==="tash"){if(!canSens()){toast("מידע רגיש: רק מ\"מ וסמל");location.hash="";return;}show(["v-tash"]);renderTash();return;}
     if(h==="zreport"){show(["v-zr"]);renderZR();return;}
     if(h==="orbat"){show(["v-orbat"]);renderOrbat();return;}
     if(h==="nmr"||h==="veh"||h==="tank"){setVk(h);show(["v-nmr"]);renderNmr();return;}
@@ -980,6 +981,19 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // keep time-based info fresh while the app stays open
   setInterval(()=>{try{if(!document.hidden&&ready&&uid&&me&&!busy())renderAll();}catch(e){console.warn(e);}},60000);
   addEventListener("online",markSeen);
+  /* sensitive data (medical, ת"ש: parents' phones, address) can be limited to senior commanders of the platoon.
+     The platoon's מ"מ / סמל (or the developer) chooses; by default everyone in scope sees it, as before. */
+  const SENIOR=/^(מ["״]?מ|סמל|מ["״]?פ|סמ["״]?פ|רס["״]?פ|רס["״]?ל|קצין|מפקד מחלקה|מפקד פלוגה)$/;
+  const isSeniorMe=()=>realAdmin||mgr()||SENIOR.test(String((me&&me.title)||"").trim())||(()=>{const s=mySoldier&&mySoldier();return !!(s&&SENIOR.test(String(s.role||"").trim()));})();
+  function secCfg(){let u=null;try{u=unitById(viewUnitId())||myUnit();}catch(_){}const E=visRO(events);
+    while(u){const d=E.find(x=>x.id==="secfg-"+u.id);if(d)return d;u=units.find(x=>x.depth===u.depth-1&&sameUpTo(x.path,u.path,x.depth));}return null;}
+  const canSens=()=>{const c=secCfg();return !c||c.mode!=="senior"||isSeniorMe();};
+  function secSettings(b){if(!isSeniorMe())return;const u=(()=>{try{return unitById(viewUnitId())||myUnit();}catch(_){return null;}})();if(!u)return;
+    const c=secCfg(),on=!!(c&&c.mode==="senior");const g=shGroup(b,"🔒 מידע רגיש",on?'רק מ"מ וסמל':"כל המפקדים"),B=g.body;
+    B.append(el("div","rsnote",'פניות רפואיות, ת"ש, טלפונים של הורים וכתובות. כשמסומן, מ"כים במחלקה לא רואים אותם, רק מ"מ, סמל ומעלה.'));
+    shTog(B,'רק מ"מ וסמל רואים מידע רגיש',unitLabel(u),on,async v=>{const ok=await write("events/secfg-"+u.id,{kind:"secfg",unit:Object.assign({},u.path),mode:v?"senior":"all",by:uid,at:Date.now()});
+      if(ok){g.sub(v?'רק מ"מ וסמל':"כל המפקדים");toast(v?'מעכשיו רק מ"מ וסמל רואים מידע רגיש':"כל המפקדים רואים מידע רגיש");try{applySens();}catch(_){}}});}
+  function applySens(){const ok=canSens();["tileMed","tileTash"].forEach(id=>{const t=$(id);if(t){t.classList.toggle("nosens",!ok);}});const mb=$("dMoreBtn");if(mb)mb.hidden=!ok;}
   /* access review: everyone with an account, when they were last in, to which unit; long-unused accounts stand out and can be removed */
   function openAccess(){const b=sheet("מי יכול להיכנס");const ms=t=>t?(t.toMillis?t.toMillis():+t):0,D=864e5,now=Date.now();
     const L=allMembers.slice().sort((a,c)=>ms(a.lastSeen)-ms(c.lastSeen));
@@ -6526,8 +6540,8 @@ const top=el("div","top");
       const R=vis(requests);
       R.filter(r=>r.status==="pending"&&canDecideReq(r.unit)).forEach(r=>add("reqs","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("reqs")));
       R.filter(r=>r.status==="approved"&&(r.to||r.from)===t&&reqOutNow(r)).forEach(r=>add("reqs","info","חוזר היום: "+nm(r.soldierId),(r.toTime?"ב-⁦"+r.toTime+"⁩ · ":"")+(r.reason||""),toS(r.soldierId)));
-      medEv().filter(r=>r.status==="pending"&&canDecideReq(r.unit)).forEach(r=>add("med","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("med")));
-      medEv().filter(r=>r.status==="approved"&&(r.to||r.from)===t&&reqOutNow(r)).forEach(r=>add("med","info","חוזר היום: "+nm(r.soldierId),(r.toTime?"ב-⁦"+r.toTime+"⁩ · ":"")+(r.reason||""),toS(r.soldierId)));
+      if(canSens())medEv().filter(r=>r.status==="pending"&&canDecideReq(r.unit)).forEach(r=>add("med","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("med")));
+      if(canSens())medEv().filter(r=>r.status==="approved"&&(r.to||r.from)===t&&reqOutNow(r)).forEach(r=>add("med","info","חוזר היום: "+nm(r.soldierId),(r.toTime?"ב-⁦"+r.toTime+"⁩ · ":"")+(r.reason||""),toS(r.soldierId)));
     }
     {// gaps: per soldier, oldest first
       vis(soldiers).map(s=>({s,L:sNotes(s)})).filter(x=>x.L.length).sort((a,b)=>Math.min(...a.L.map(g=>g.at||0))-Math.min(...b.L.map(g=>g.at||0)))
@@ -6868,6 +6882,7 @@ const top=el("div","top");
           if(v){applyTileOrder();}tdSig="";renderTileData();});
         B.append(el("div","rsnote","לשינוי הסדר: לחיצה ארוכה על כרטיסייה וגרירה למקום החדש."));}
       lockSettings(b);
+      secSettings(b);
       navSettings(b);
       wgSettings(b);
       {const ks=Object.keys(RUB).filter(rubOn),sum=()=>{const m=ks.filter(muted).length,c=pnCfg(),ph=c.on&&pnSupported()&&Notification.permission==="granted";return (m?m+" מושתקות":"הכול פעיל")+" · בטלפון: "+(ph?"פועל":"כבוי");};
@@ -7900,7 +7915,7 @@ const top=el("div","top");
   }
   /* bottom bar: home plus the rubrics each commander picks (up to 4), in the order they pick */
   const NAV_MAX=3;
-  const navTiles=()=>[...document.querySelectorAll("#homeTiles > .tile")].filter(t=>!t.hidden);
+  const navTiles=()=>[...document.querySelectorAll("#homeTiles > .tile")].filter(t=>!t.hidden&&!t.classList.contains("nosens"));
   function navList(){
     const vis1=navTiles().map(t=>t.getAttribute("href").slice(1));
     let v=null;const P=prefSrc();if(P&&Array.isArray(P.navTabs))v=P.navTabs;else{try{const x=JSON.parse(localStorage.getItem("navTabs")||"null");if(Array.isArray(x))v=x;}catch(_){}}
