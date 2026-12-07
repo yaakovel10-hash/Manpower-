@@ -9202,7 +9202,7 @@ const top=el("div","top");
     const snap=JSON.parse(localStorage.getItem("homeSnap")||"null");
     if(snap&&localStorage.getItem("signedIn")==="1"&&(!location.hash||location.hash==="#")){
       Object.entries(snap.t||{}).forEach(([id,[t,h]])=>{const e=$(id);if(e){if(t!=null)e.textContent=t;e.hidden=h;}});
-      homeSnapUsed=true;
+      homeSnapUsed=true;vzAnim=false; // the cards are already on screen: redraw them in place, never replay the opening animation
       (snap.tiles||[]).forEach(([href,h,td])=>{const t=$("homeTiles").querySelector('a[href="'+href+'"]');if(t){t.hidden=h;$("homeTiles").append(t);if(td){const d=document.createElement("div");d.className="td";d.innerHTML=td;t.append(d);t.classList.add("hasd");}}});
       if(snap.view){const o=document.createElement("option");o.textContent=snap.view;$("viewUnit").append(o);}
       // same layout as last time: hidden empty cards, the summary cards in place, so nothing shifts when live data arrives
