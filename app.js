@@ -7822,7 +7822,13 @@ const top=el("div","top");
   const chkLeft=x=>{const m=Math.max(0,Math.ceil(((x.until||0)-Date.now())/60000));return m>=60?Math.floor(m/60)+" ש׳"+(m%60?" "+m%60+" ד׳":""):m+" ד׳";};
   const shortName=n=>{const t=String(n||"").trim().split(/\s+/);return t.length>2?t[0]+" "+t[t.length-1]:t.join(" ");};
   let chkT=0;
-  function chkCard(x,re){const ids=(x.ids||[]).filter(id=>soldierById(id)),done=x.done||{};const n=ids.filter(id=>done[id]).length,all=ids.length&&n===ids.length;
+  // who belongs on a quick roll call right now: whoever was on it and is still here (or already marked), plus anyone of that
+  // unit who came back since. Someone who became absent after it opened drops off by himself.
+  function chkIds(x){const done=x.done||{},u=x.unit||{},inU=s=>{const p=s.unit||{};return ["b","g","p","m","k"].every(k=>!u[k]||p[k]===u[k]);};
+    const L=(x.ids||[]).filter(id=>soldierById(id)&&(done[id]||!awayInfo(id)));const seen=new Set(L);
+    vis(soldiers).forEach(s=>{if(!seen.has(s.id)&&!awayInfo(s.id)&&inU(s))L.push(s.id);});
+    return L;}
+  function chkCard(x,re){const ids=chkIds(x),done=x.done||{};const n=ids.filter(id=>done[id]).length,all=ids.length&&n===ids.length;
       const c=el("div","chkcard"+(all?" alldone":""));
       if(all){const ok=el("div","chkok");ok.append(el("span","chkv","✓"),el("b",null,"כולם "+chkPast(x.title)),el("span","mini",n+" מתוך "+ids.length+" · נסגר בעוד "+chkLeft(x)));c.append(ok);
         const cl=el("button","linkbtn","סגירה");cl.type="button";cl.onclick=()=>patch("events/"+x.id,{until:Date.now()});c.append(cl);return c;}
