@@ -7931,7 +7931,7 @@ const top=el("div","top");
     const T=Math.max(Math.min(h[0],h[1]),170);
     L.forEach((l,i)=>{l.style.maxHeight=Math.max(60,T-(h[i]-lh[i]))+"px";});D.classList.remove("meas");
     L.forEach(l=>dFitOne(l));}
-  function dFit(box){box.classList.add("dwrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);requestAnimationFrame(()=>dFitOne(box));}
+  function dFit(box){box.classList.add("dwrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);if(box.isConnected)dFitOne(box);else requestAnimationFrame(()=>dFitOne(box));}
   function renderDash(){
     try{renderChk();}catch(e){console.warn("chk",e);}
     const D=$("homeDash");if(!D)return;
@@ -7996,7 +7996,7 @@ const top=el("div","top");
       if(!L.length&&!sched)c.append(el("div","dok","יום שקט"));
       {const w=el("div","dlist");[...c.children].filter(x=>!x.classList.contains("dhead")).forEach(x=>w.append(x));c.append(w);c.classList.add("dneed");dFit(w);}
       D.append(c);}
-    requestAnimationFrame(()=>requestAnimationFrame(dPair));
+    dPair();requestAnimationFrame(dPair);
   }
   /* ---------- home: every rubric card shows its own numbers (big number, a split bar, a short legend) ---------- */
   const TD_C={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--danger)",info:"var(--info)",plum:"var(--plum)",teal:"var(--teal)",sand:"var(--sand)",steel:"var(--steel)",mute:"var(--line-2)"};
