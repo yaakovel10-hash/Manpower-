@@ -272,3 +272,39 @@ exports.gcalLogout = gcFn(async (req, res) => {
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: "server" }); }
 });
+
+/* ---------- לוח שנה: התראה עם התאריך העברי, נשלחת כל יום בשקיעה ---------- */
+// the phone draws the notification itself; the server only wakes it at sunset
+function ldSunsetMin(d) { // sunset in Jerusalem, minutes after UTC midnight (NOAA short formula)
+  const lat = 31.778, lon = 35.235, rad = Math.PI / 180;
+  const N = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
+  const g = 2 * Math.PI / 365 * (N - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
+  return 720 - 4 * (lon - ha) - eq;
+}
+const ldId = t => crypto.createHash("sha256").update("ld:" + t).digest("hex");
+exports.luachDaySub = functions.https.onRequest(async (req, res) => {
+  if (gcCors(req, res)) return;
+  if (req.method !== "POST") return res.status(405).send("");
+  const b = req.body || {}, t = String(b.token || ""), old = String(b.old || "");
+  const db = admin.firestore();
+  if (old && old !== t && old.length < 600) await db.doc("luachDay/" + ldId(old)).delete().catch(() => null);
+  if (t) { if (t.length > 600) return res.status(400).send(""); await db.doc("luachDay/" + ldId(t)).set({ t, at: Date.now() }); }
+  res.json({ ok: true });
+});
+exports.luachDayTick = functions.pubsub.schedule("*/5 15-20 * * *").timeZone("Asia/Jerusalem").onRun(async () => {
+  const now = new Date(), min = now.getUTCHours() * 60 + now.getUTCMinutes();
+  if (min < ldSunsetMin(now)) return null;
+  const db = admin.firestore(), day = now.toISOString().slice(0, 10), meta = db.doc("luachMeta/day");
+  if (((await meta.get()).data() || {}).d === day) return null;
+  await meta.set({ d: day, at: Date.now() });
+  const subs = (await db.collection("luachDay").get()).docs;
+  for (let i = 0; i < subs.length; i += 400) {
+    const part = subs.slice(i, i + 400);
+    const r = await admin.messaging().sendEach(part.map(s => ({ token: s.get("t"), data: { t: "hd" }, webpush: { headers: { Urgency: "high", TTL: "21600" } } })));
+    await Promise.all(r.responses.map((x, j) => !x.success && /registration-token-not-registered|invalid-argument|invalid-registration/.test((x.error && x.error.code) || "") ? part[j].ref.delete() : null));
+  }
+  return null;
+});
