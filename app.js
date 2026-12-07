@@ -3092,20 +3092,32 @@ const top=el("div","top");
     const span=()=>Math.round(track.clientWidth*0.2);
     let x0=null,y0=null,drag=false,moved=0,lastMx=0,justDragged=false;
     const pos=()=>marks.has(id)?span():0;
-    li.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;drag=false;moved=0;lastMx=0;});
+    // long press on a soldier's row: offer to call him
+    let lpT=0,lpFired=false;const lpStop=()=>clearTimeout(lpT);
+    li.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY;drag=false;moved=0;lastMx=0;lpFired=false;lpStop();
+      if(soldierById(id)&&!e.target.closest(".knob"))lpT=setTimeout(()=>{lpFired=true;if(x0!==null){x0=null;drag=false;li.classList.remove("dragging","near");knob.style.transform="";}callSheet(id);},550);});
+    li.addEventListener("contextmenu",e=>{if(soldierById(id))e.preventDefault();});
     li.addEventListener("pointermove",e=>{
-      if(x0===null)return;const mx=e.clientX-x0,my=e.clientY-y0;
+      if(x0===null)return;const mx=e.clientX-x0,my=e.clientY-y0;if(Math.hypot(mx,my)>8)lpStop();
       if(!drag&&Math.abs(mx)>5&&Math.abs(mx)>Math.abs(my)){drag=true;li.classList.add("dragging");try{li.setPointerCapture(e.pointerId);}catch(_){}}
       if(drag){lastMx=mx;const w=span();moved=Math.max(0,Math.min(w,pos()+mx));knob.style.transform="translateX("+moved+"px)";li.classList.toggle("near",mx>18||(marks.has(id)&&mx>-18));}
     });
-    const end=()=>{if(x0===null)return;const wasDrag=drag;x0=null;drag=false;li.classList.remove("dragging","near");knob.style.transform="";
+    const end=()=>{lpStop();if(x0===null)return;const wasDrag=drag;x0=null;drag=false;li.classList.remove("dragging","near");knob.style.transform="";
       if(wasDrag){justDragged=true;setTimeout(()=>{justDragged=false;},50);
         const v=lastMx>18?true:lastMx<-18?false:marks.has(id);if(v!==marks.has(id))set(v);}};
     li.addEventListener("pointerup",end);li.addEventListener("pointercancel",end);
     knob.onclick=e=>{e.stopPropagation();if(justDragged)return;set(!marks.has(id));};
-    track.addEventListener("click",e=>{if(justDragged||e.target===knob||e.target.closest("a,button:not(.knob),input,select,textarea"))return;if(onTap){onTap();return;}set(!marks.has(id));});
+    track.addEventListener("click",e=>{if(lpFired){lpFired=false;return;}if(justDragged||e.target===knob||e.target.closest("a,button:not(.knob),input,select,textarea"))return;if(onTap){onTap();return;}set(!marks.has(id));});
     return li;
   }
+  function callSheet(id){const s=soldierById(id);if(!s)return;try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}
+    const b=sheet(cleanName(s.name));const ph=String(s.phone||"").trim();
+    if(!ph){b.append(el("div","mini","אין מספר טלפון שמור לחייל הזה."));
+      const o=el("button","primary","הוספת טלפון בכרטיס החייל");o.type="button";o.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(s.id);};b.append(o);return;}
+    b.append(el("div","callnum",ph));
+    const c=el("a","primary callbtn");c.href=telHref(ph);c.append(icon("phone"),el("span",null,"התקשרות"));c.onclick=()=>setTimeout(closeSheet,300);
+    const w=el("a","ghost callbtn");w.href="https://wa.me/"+String(ph).replace(/\D/g,"").replace(/^0/,"972");w.target="_blank";w.rel="noopener";w.append(el("span",null,"הודעה בוואטסאפ"));
+    const x=el("button","ghost","ביטול");x.type="button";x.onclick=closeSheet;b.append(c,w,x);}
   function progress(bar,count,n,tot){bar.style.width=(tot?Math.round(n/tot*100):0)+"%";count.textContent=n+"/"+tot;}
 
   // commanders (a role other than חייל, or a linked app user) are not part of the roll call
