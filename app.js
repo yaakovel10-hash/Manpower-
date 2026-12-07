@@ -6644,7 +6644,7 @@ const top=el("div","top");
       const G=vis(soldiers).filter(s=>sNotes(s).length);big(G.length||"✓",G.length?"חיילים עם פערים":"אין פערים פתוחים");return;}
   }
   function renderWidgets(){
-    const box=$("widgets");if(!box)return;const L=wgList();box.textContent="";box.hidden=!L.length||!me;
+    const box=$("widgets");if(!box)return;box.textContent="";box.hidden=true;return;const L=wgList();
     L.forEach(k=>{const W=WG[k];const a=el("a","wg w"+W.w+" wg-"+k);a.href="#"+W.go;a.append(el("div","wt",W.n));
       try{wgBody(k,a);}catch(e){console.warn("widget",k,e);}
       box.append(a);});
@@ -6876,7 +6876,6 @@ const top=el("div","top");
     ["איך נראה","תצוגה עיצוב פריסה מראה layout קלאסי ישן חדש ריבועים כרטיסים נתונים גרפים"],
     ["כרטיסיות שמופיעות","כרטיסייה אריחים כפתורים להסתיר הסתרה להציג מסך בית ראשי להוריד"],
     ["סרגל ניווט","תפריט למטה טאבים ניווט סרגל לשונית קיצורים bottom"],
-    ["ווידג'טים","וידג'ט וידגט widget כרטיסים קטנים"],
     ["התראות","פעמון נוטיפיקציות הודעות להשתיק השתקה notifications באדג' מספר אדום"],
     ["קבלת התראות בטלפון","פוש push טלפון נוטיפיקציה צלצול"],
     ["רטט","ויברציה vibration רעידה רוטט"],
@@ -7098,7 +7097,6 @@ const top=el("div","top");
       if(!LOCK_OFF)lockSettings(b);
       secSettings(b);
       navSettings(b);
-      wgSettings(b);
       {const ks=Object.keys(RUB).filter(rubOn),sum=()=>{const m=ks.filter(muted).length,c=pnCfg(),ph=c.on&&pnSupported()&&Notification.permission==="granted";return (m?m+" מושתקות":"הכול פעיל")+" · בטלפון: "+(ph?"פועל":"כבוי");};
         const g=shGroup(b,"🔔 התראות",sum()),B=g.body;
         B.append(el("div","rssub","מה נספר על הפעמון"));
