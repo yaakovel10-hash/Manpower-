@@ -1078,6 +1078,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       ad.disabled=true;const ok=await rep1XSave(rep1X().concat([{name:n,g}]));ad.disabled=false;
       if(ok){nm.value="";setTimeout(()=>{redraw();ta.value=rep1Text().txt;},150);toast("נוסף לדוח");}};
     f.append(nm,gp,ad);b.append(f);}
+  // the keyboard: sheets sit above it (Android/iPhone shrink only the visual viewport), so a focused search box stays visible
+  if(window.visualViewport){const kb=()=>{const v=visualViewport,h=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop));
+      document.documentElement.style.setProperty("--kb",h+"px");document.documentElement.classList.toggle("kbopen",h>80);};
+    visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);kb();}
   /* ---------- soldiers ---------- */
   /* ---------- bulk select & delete ---------- */
   const bulk={k:null,sel:new Set(),vis:[]};
