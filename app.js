@@ -1163,7 +1163,13 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the keyboard: sheets sit above it (Android/iPhone shrink only the visual viewport), so a focused search box stays visible
   if(window.visualViewport){const kb=()=>{const v=visualViewport,h=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop));
       document.documentElement.style.setProperty("--kb",h+"px");document.documentElement.classList.toggle("kbopen",h>80);};
-    visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);kb();}
+    visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);kb();
+    // whatever field is being typed in stays above the keyboard: once the keyboard is up, bring it to the middle of what's visible
+    const isTyping=x=>x&&(/^(TEXTAREA|SELECT)$/.test(x.tagName)||x.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|range|color|file)$/.test(x.type)||x.isContentEditable);
+    const keepUp=()=>{const t=document.activeElement;if(!isTyping(t))return;const v=visualViewport,r=t.getBoundingClientRect(),top=v.offsetTop+8,bot=v.offsetTop+v.height-12;
+      if(r.bottom>bot||r.top<top)try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){t.scrollIntoView();}};
+    document.addEventListener("focusin",e=>{if(!isTyping(e.target))return;setTimeout(keepUp,320);setTimeout(keepUp,650);});
+    visualViewport.addEventListener("resize",()=>setTimeout(keepUp,60));}
   /* ---------- soldiers ---------- */
   /* ---------- bulk select & delete ---------- */
   const bulk={k:null,sel:new Set(),vis:[]};

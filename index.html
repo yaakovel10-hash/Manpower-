@@ -2147,6 +2147,9 @@ body:not(.hc) #homeTiles>.tile.tdtall{height:auto!important;max-height:none!impo
 .callbtn .ico{width:20px;height:20px}
 .rollrow{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 html.kbopen .rsheet{bottom:var(--kb,0px)}
+/* room to scroll the last field above the keyboard */
+html.kbopen body{padding-bottom:var(--kb,0px)}
+html.kbopen .rsbody{padding-bottom:24px}
 html.kbopen .rscard{max-height:calc(100dvh - var(--kb,0px) - 24px)!important}
 .instpane{display:grid;gap:10px;text-align:center}
 .insth{font-size:20px;justify-self:center}
@@ -3536,6 +3539,6 @@ p.err.shk,.err.shk{box-shadow:none!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=7247549b49"></script>
+<script src="app.js?v=a5af6e822f"></script>
 </body>
 </html>
