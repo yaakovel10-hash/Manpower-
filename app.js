@@ -420,7 +420,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function instArrow(k){let x=$("instArrow");if(k==="other"){if(x)x.remove();return;}
     if(!x){x=el("div","instarrow");x.id="instArrow";x.setAttribute("aria-hidden","true");
       x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg>';document.body.append(x);}
-    x.className="instarrow at-"+k;}
+    // a Hebrew (or Arabic) iPhone mirrors Safari's bars: the ⋯ / share button moves to the left side
+    const rtl=/^(he|iw|ar|fa|ur)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"");
+    x.className="instarrow at-"+k+(rtl?" rtl":"");}
   const instArrowOff=()=>{const x=$("instArrow");if(x)x.remove();};
   $("instHave").onclick=()=>{try{sessionStorage.setItem("mp-handoff","1");}catch(_){}instArrowOff();instRoute();route();};
   $("instBtn").onclick=async()=>{if(!instEv){instRoute();return;}try{instEv.prompt();const r=await instEv.userChoice;if(r&&r.outcome==="accepted")instDone=true;}catch(_){}instEv=null;instRoute();};
