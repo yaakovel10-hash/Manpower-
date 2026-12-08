@@ -2164,7 +2164,7 @@ html.kbopen .rscard{max-height:calc(100dvh - var(--kb,0px) - 24px)!important}
 @media (prefers-reduced-motion:reduce){.instarrow{animation:none}}
 body.instmode #loginSub,body.instmode #v-login .guidelink{display:none}
 
-.instskip{font-size:13px;opacity:.7}
+.instreq{font-size:13px;opacity:.75;text-align:center;margin:10px 0 0}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2351,7 +2351,7 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
       <button class="primary instbtn" type="button" id="instBtn">התקנת האפליקציה</button>
       <ol class="inststeps" id="instSteps" hidden></ol>
       <p class="instok" id="instOk" hidden>הותקנה. פותחים אותה מהמסך הראשי.</p>
-      <button class="linkbtn instskip" type="button" id="instSkip">המשך בדפדפן</button>
+      <p class="mini instreq">אפשר להיכנס רק מהאפליקציה שבמסך הבית.</p>
     </div>
     <div class="panel" id="loginPane">
       <p class="mini iosnote" id="iosNote" hidden>באייפון, מאפליקציה שהוספתם למסך הבית, הכניסה עם Google לא תמיד עובדת. אם היא נתקעת, היכנסו עם מייל וסיסמה כאן למטה.</p>
@@ -3458,6 +3458,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=bbe565af19"></script>
+<script src="app.js?v=73b75f1732"></script>
 </body>
 </html>
