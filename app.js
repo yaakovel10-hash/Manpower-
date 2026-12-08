@@ -398,15 +398,15 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("instOk").hidden=!instDone;b.hidden=instDone;
     if(instDone){st.hidden=true;return;}
     if(ios){b.hidden=true;st.hidden=false;const k=instIosKind();instArrow(k);
-      const tail="<li><b>הוסף</b></li>";
-      st.innerHTML=k==="chrome"?"<li>"+SHARE_SVG+" למעלה</li><li><b>הוספה למסך הבית</b></li>"+tail
-        :k==="safari26"?"<li><b>⋯</b> למטה</li><li><b>שיתוף</b> "+SHARE_SVG+"</li><li><b>הוספה למסך הבית</b></li>"+tail
-        :k==="safari"?"<li>"+SHARE_SVG+" למטה</li><li><b>הוספה למסך הבית</b></li>"+tail
-        :"<li>מעתיקים את הקישור</li><li>פותחים אותו ב<b>ספארי</b></li>";
+      const tail="<li>לוחצים <b>\"הוסף\"</b>, ופותחים את האפליקציה מהמסך הראשי</li>";
+      st.innerHTML=k==="chrome"?"<li>לוחצים על שיתוף "+SHARE_SVG+" למעלה, ליד הכתובת (החץ מראה איפה)</li><li>בוחרים <b>\"הוספה למסך הבית\"</b></li>"+tail
+        :k==="safari26"?"<li>לוחצים על <b>⋯</b> בפינה למטה (החץ מראה איפה)</li><li>בוחרים <b>\"שיתוף\"</b> "+SHARE_SVG+"</li><li>גוללים ובוחרים <b>\"הוספה למסך הבית\"</b></li>"+tail
+        :k==="safari"?"<li>לוחצים על שיתוף "+SHARE_SVG+" בתחתית המסך (החץ מראה איפה)</li><li>גוללים ובוחרים <b>\"הוספה למסך הבית\"</b></li>"+tail
+        :"<li>הקישור נפתח בתוך אפליקציה אחרת, ומשם אי אפשר להתקין</li><li>מעתיקים את הקישור בכפתור כאן למטה</li><li>פותחים את <b>ספארי</b>, מדביקים בשורת הכתובת, וממשיכים משם</li>";
       if(k==="other"){b.hidden=false;b.textContent="העתקת הקישור";b.onclick=async()=>{const u=location.href;try{await navigator.clipboard.writeText(u);toast("הקישור הועתק. עכשיו פותחים ספארי ומדביקים");}catch(_){prompt("העתיקו את הקישור:",u);}};}}
     else if(instEv){b.hidden=false;st.hidden=true;}
     else{b.hidden=true;st.hidden=false;
-      st.innerHTML="<li>"+DOTS_SVG+" למעלה</li><li><b>התקנת האפליקציה</b></li>";}}
+      st.innerHTML="<li>לוחצים על "+DOTS_SVG+" למעלה בדפדפן</li><li>בוחרים <b>\"התקנת האפליקציה\"</b> או <b>\"הוספה למסך הבית\"</b></li><li>פותחים את האפליקציה מהמסך הראשי</li>";}}
   // which iPhone browser: its share button sits in a different place in each
   function instIosKind(){const u=navigator.userAgent;
     if(/CriOS/.test(u))return "chrome";
