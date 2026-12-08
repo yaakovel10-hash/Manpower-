@@ -381,12 +381,36 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("bootStatus").hidden=true;
     // the app has something to show: the opening can lift away (not while still on "טוען…")
     if(!ids.includes("v-config")&&window.introDone)try{window.introDone();}catch(_){}}
+  /* first visit from a phone browser: install the app first, sign in with Google only inside the installed app */
+  let instEv=null,instDone=false;
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;try{instRoute();}catch(_){}});
+  addEventListener("appinstalled",()=>{instDone=true;instEv=null;try{instRoute();}catch(_){}});
+  const instStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const instPhone=()=>/Android|iP(hone|ad|od)/.test(navigator.userAgent);
+  const instSkipped=()=>{try{return sessionStorage.getItem("mp-inst-skip")==="1";}catch(_){return false;}};
+  const SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const DOTS_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  function instRoute(){const p=$("instPane");if(!p)return;
+    const want=!instStandalone()&&instPhone()&&!instSkipped();
+    p.hidden=!want;$("loginPane").hidden=want;$("mailForm").hidden=want||$("mailForm").hidden;if(!want)return;
+    $("loginSub").textContent=pendingJoin?"הוזמנת להצטרף. ההתחברות עם Google תהיה מתוך האפליקציה.":"ההתחברות עם Google תהיה מתוך האפליקציה.";
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=$("instSteps"),b=$("instBtn");
+    $("instOk").hidden=!instDone;b.hidden=instDone;
+    if(instDone){st.hidden=true;return;}
+    if(ios){b.hidden=true;st.hidden=false;
+      st.innerHTML="<li>לוחצים על כפתור השיתוף "+SHARE_SVG+" בתחתית המסך (בספארי)</li><li>גוללים ובוחרים <b>\"הוספה למסך הבית\"</b></li><li>לוחצים <b>\"הוסף\"</b>, ופותחים את האפליקציה מהמסך הראשי</li>";}
+    else if(instEv){b.hidden=false;st.hidden=true;}
+    else{b.hidden=true;st.hidden=false;
+      st.innerHTML="<li>לוחצים על "+DOTS_SVG+" למעלה בדפדפן</li><li>בוחרים <b>\"התקנת האפליקציה\"</b> או <b>\"הוספה למסך הבית\"</b></li><li>פותחים את האפליקציה מהמסך הראשי</li>";}}
+  $("instBtn").onclick=async()=>{if(!instEv){instRoute();return;}try{instEv.prompt();const r=await instEv.userChoice;if(r&&r.outcome==="accepted")instDone=true;}catch(_){}instEv=null;instRoute();};
+  $("instSkip").onclick=()=>{try{sessionStorage.setItem("mp-inst-skip","1");}catch(_){}instRoute();route();};
   function route(){
     if(!ready)return;
     if(!authUser){
       $("loginSub").textContent=pendingJoin?"הוזמנת להצטרף. התחברו כדי להמשיך.":"התחברו כדי להמשיך";
       // opened from an invite link: Google sign-in only
       $("mailForm").hidden=!!pendingJoin;$("iosNote").hidden=!!pendingJoin||!isIOSApp;if(pendingJoin)$("loginSub").textContent="הוזמנת להצטרף. התחברו עם חשבון Google כדי להמשיך.";
+      instRoute();
       return show(["v-login"]);
     }
     if(pendingJoin&&me&&(me.realUnitId||me.unitId)===pendingJoin.id)clearJoin(); // already in that unit
