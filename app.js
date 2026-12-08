@@ -7218,7 +7218,7 @@ const top=el("div","top");
       if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
           shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));}
-        shAct(B,"📅 הפעלת שירות היומן של Google (פעם אחת)",()=>{open("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project="+encodeURIComponent(FIREBASE_CONFIG.projectId),"_blank");});}
+}
       stSearchIndex(b,srch);
       return;}
     if(r==="absent"){loadCfg();renderCfg();showErr("abCfgErr","");shSec(b,"סוגי היעדרות ותורנות");moveIn(b,$("abCfg"));}
