@@ -990,7 +990,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         const ul=el("ul","list");
         mem.forEach(m=>{const li=el("li","tap");const info=el("div","info");
           info.append(el("div","n1",(m.name||"ללא שם")+(m.title?" · "+m.title:"")),el("div","n2",m.pid||""),el("div","n3",m.email||""));
-          if(mgr())info.append(el("div","n3 seen","🕒 "+seenText(m.lastSeen)+(m.lastSeen&&m.lastMode?(m.lastMode==="app"?" · 📱 מהאפליקציה":" · 🌐 מהאתר"):"")));
+          if(mgr())info.append(el("div","n3 seen","🕒 "+seenText(m.lastSeen)+(isInst(m)?" · 📱 במסך הבית":m.lastSeen?" · 🌐 לא במסך הבית":"")));
           li.onclick=()=>openMemberPage(m,u);
           li.append(info,delBtn(()=>remove("members/"+m.id),"הסרה"),el("span","mini","‹"));ul.append(li);});
         if(!mem.length)ul.append(el("li","mini","אין משתמשים במסגרת."));
@@ -1009,7 +1009,26 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     // notification state of this phone, so the developer can see why someone gets no push
     const ios=/iP(hone|ad|od)/.test(navigator.userAgent),pn=!("Notification" in window)||!("PushManager" in window)?(ios&&mode!=="app"?"iosweb":"none"):Notification.permission;
     fs.doc("members/"+uid).update({lastSeen:firebase.firestore.FieldValue.serverTimestamp(),lastMode:mode,pnPerm:pn,pnOn:!!pnCfg().on,pnDev:ios?"ios":/Android/.test(navigator.userAgent)?"android":"desktop"}).catch(e=>{seenAt=0;console.warn("seen",e);});
+    if(mode==="app")markInst();
   }
+  // home-screen install: kept once seen (opened from the home screen, or the browser reported the install), so a later visit from the browser does not hide it
+  let instSent=false;
+  function markInst(){if(!fs||!uid||!me||me.inst||instSent)return;instSent=true;
+    fs.doc("members/"+uid).update({inst:true,instAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>{instSent=false;console.warn("inst",e);});}
+  addEventListener("appinstalled",()=>{try{markInst();}catch(_){}});
+  const isInst=m=>!!m&&(m.inst===true||m.lastMode==="app");
+  /* who has the app on the home screen and who does not, grouped by unit (developer only) */
+  function openInstalled(){const b=sheet("מי הוסיף למסך הבית");
+    const L=allMembers.slice().sort((a,c)=>{const x=unitById(a.unitId),y=unitById(c.unitId);return (x?unitLabel(x):"~").localeCompare(y?unitLabel(y):"~","he")||(a.name||"").localeCompare(c.name||"","he");});
+    const yes=L.filter(isInst),no=L.filter(m=>!isInst(m));
+    b.append(el("div","mini",yes.length+" מתוך "+L.length+" הוסיפו את האפליקציה למסך הבית. מסומן אחרי שהמפקד פתח אותה פעם אחת מהאייקון במסך הבית. אם מישהו מחק את האייקון, זה לא נראה כאן."));
+    const grp=(t,A,ok)=>{b.append(el("div","n1 instg",(ok?"✓ ":"✕ ")+t+" · "+A.length));const ul=el("ul","list");
+      A.forEach(m=>{const u=unitById(m.unitId);const li=el("li","acc");const info=el("div","info");
+        info.append(el("div","n1",(m.name||"ללא שם")+(m.title?" · "+m.title:"")+(m.id===uid?" (אני)":"")),el("div","n3",u?unitLabel(u):"בלי מסגרת"),
+          el("div","n3 seen",ok?(m.pnDev?{ios:"אייפון",android:"אנדרואיד",desktop:"מחשב"}[m.pnDev]+" · ":"")+seenText(m.lastSeen):(m.lastMode==="site"?"נכנס רק מהדפדפן · ":"")+seenText(m.lastSeen)));
+        li.append(info);ul.append(li);});
+      if(!A.length)ul.append(el("li","mini","אין."));b.append(ul);};
+    grp("עוד לא במסך הבית",no,false);grp("במסך הבית",yes,true);}
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)markSeen();});
   /* ---------- refresh whenever the app is opened again ---------- */
   // 1) redraw everything (times, who is out now, today's date); 2) if a newer version was uploaded, load it
@@ -1052,7 +1071,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const ul=el("ul","list");
     L.forEach(m=>{const t=ms(m.lastSeen),stale=m.id!==uid&&(!t||now-t>30*D),u=unitById(m.unitId);
       const li=el("li",stale?"acc stale":"acc");const info=el("div","info");
-      info.append(el("div","n1",(m.name||"ללא שם")+(m.title?" · "+m.title:"")+(m.id===uid?" (אני)":"")),el("div","n3",u?unitLabel(u):"בלי מסגרת"),el("div","n3 seen",(stale?"⚠ ":"")+seenText(m.lastSeen)));
+      info.append(el("div","n1",(m.name||"ללא שם")+(m.title?" · "+m.title:"")+(m.id===uid?" (אני)":"")),el("div","n3",u?unitLabel(u):"בלי מסגרת"),el("div","n3 seen",(stale?"⚠ ":"")+seenText(m.lastSeen)+(isInst(m)?" · במסך הבית":" · לא במסך הבית")));
       li.append(info);if(m.id!==uid)li.append(delBtn(async()=>{if(await remove("members/"+m.id)){li.remove();toast("הגישה של "+(m.name||"המשתמש")+" הוסרה");}},"הסרה"));ul.append(li);});
     b.append(ul);}
   function seenText(ts){
@@ -2238,7 +2257,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const mid=s.memberId||(/^m-/.test(s.id)?s.id.slice(2):"");
       if(mid){const m=mid===uid?me:allMembers.find(x=>x.id===mid);const P=[];
         if(m){const ls=m.lastSeen&&(m.lastSeen.toMillis?m.lastSeen.toMillis():+m.lastSeen);
-          if(m.lastMode==="app")P.push("מותקן בטלפון");else if(m.lastMode)P.push("דרך הדפדפן");
+          if(isInst(m))P.push("במסך הבית");else if(m.lastMode)P.push("לא במסך הבית");
           if(m.pnDev)P.push({ios:"אייפון",android:"אנדרואיד",desktop:"מחשב"}[m.pnDev]||"");
           if(ls){const d=Date.now()-ls,mn=Math.round(d/60000);P.push(mn<5?"פעיל עכשיו":mn<60?"נכנס לפני "+mn+" דק'":mn<1440?"נכנס לפני "+Math.round(mn/60)+" שע'":"נכנס לפני "+Math.round(mn/1440)+" ימים");}
           if(m.pnOn&&m.pnPerm==="granted")P.push("מקבל התראות");}
@@ -7180,7 +7199,7 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
           shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));}
         shAct(B,"📅 הפעלת שירות היומן של Google (פעם אחת)",()=>{open("https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project="+encodeURIComponent(FIREBASE_CONFIG.projectId),"_blank");});}
@@ -7419,7 +7438,7 @@ const top=el("div","top");
     const actSub=(m,k0)=>{const n=ALL.filter(e=>e.uid===m.id&&(!k0||key(new Date(e.at))>=k0)).length,o=U.filter(u=>u.uid===m.id&&(!k0||u.day>=k0)).reduce((s,u)=>s+(u.opens||0),0);return n+" פעולות"+(o?" · "+o+" כניסות":"");};
     const byLast=L=>L.slice().sort((a,b)=>lastOf(b)-lastOf(a));
     const kOpen={
-      reg:()=>{const L=byLast(users);userList("משתמשים רשומים · "+L.length,L,m=>{const j=m.at?"הצטרף "+fmtG(key(new Date(m.at))):"";return [j,m.lastMode==="app"?"📱":m.lastMode==="site"?"🌐":"עוד לא נכנס"].filter(Boolean).join(" · ");},"כל מי שמחובר לאפליקציה. לחיצה על משתמש: כל הפעולות שלו.");},
+      reg:()=>{const L=byLast(users);userList("משתמשים רשומים · "+L.length,L,m=>{const j=m.at?"הצטרף "+fmtG(key(new Date(m.at))):"";return [j,isInst(m)?"📱 במסך הבית":m.lastMode==="site"?"🌐 דפדפן":"עוד לא נכנס"].filter(Boolean).join(" · ");},"כל מי שמחובר לאפליקציה. לחיצה על משתמש: כל הפעולות שלו.");},
       today:()=>userList("פעילים היום · "+aT.size,byLast(users.filter(m=>aT.has(m.id))),m=>actSub(m,t),"מי שנכנס לאפליקציה או עשה פעולה היום."),
       week:()=>userList("פעילים ב־7 ימים · "+a7.size,byLast(users.filter(m=>a7.has(m.id))),m=>actSub(m,d7),"מי שנכנס או עשה פעולה בשבוע האחרון. מי שלא מופיע כאן לא היה פעיל."),
       acts:()=>{const b=sheet("פעולות ב־"+D+" ימים · "+ALL.length);
@@ -7440,8 +7459,9 @@ const top=el("div","top");
     {const H=Array.from({length:7},()=>Array(24).fill(0));acts.forEach(a=>{const d=new Date(a.at);H[d.getDay()][d.getHours()]++;});
       U.forEach(u=>{const dw=parseKey(u.day).getDay();Object.entries(u.hours||{}).forEach(([h,n])=>{H[dw][+h]+=n;});});
       stHeat(stCard("מתי משתמשים","לפי יום בשבוע ושעה"),H,"פעולות וכניסות");}
-    {const c=stCard("איך נכנסים");const app=users.filter(m=>m.lastMode==="app").length,site=users.filter(m=>m.lastMode==="site").length,none=users.length-app-site;
-      c.append(el("div","stsub","אפליקציה במסך הבית או דפדפן"));stShare(c,[["אפליקציה",app,"var(--c1)"],["דפדפן",site,"var(--c2)"],["עוד לא נכנסו",none,"var(--c3)"]]);
+    {const c=stCard("איך נכנסים");const app=users.filter(isInst).length,site=users.filter(m=>!isInst(m)&&m.lastMode==="site").length,none=users.length-app-site;
+      c.append(el("div","stsub","אפליקציה במסך הבית או דפדפן"));stShare(c,[["במסך הבית",app,"var(--c1)"],["רק דפדפן",site,"var(--c2)"],["עוד לא נכנסו",none,"var(--c3)"]]);
+      {const lb=el("button","linkbtn","📱 מי במסך הבית ומי לא");lb.type="button";lb.onclick=openInstalled;c.append(lb);}
       if(U.length){const last={};U.forEach(u=>{if(!last[u.uid]||u.last>last[u.uid].last)last[u.uid]=u;});const L=Object.values(last);
         c.append(el("div","stsub","סוג טלפון"));stShare(c,[["אייפון",L.filter(u=>u.dev==="ios").length,"var(--c1)"],["אנדרואיד",L.filter(u=>u.dev==="android").length,"var(--c2)"],["מחשב",L.filter(u=>u.dev==="desktop").length,"var(--c3)"]]);c.append(el("div","mini","לפי "+L.length+(L.length===1?" משתמש שנכנס":" משתמשים שנכנסו")+" מאז שהתחילה המדידה (לא כולל אותך, המפתח)"));}}
     {const j=users.map(m=>m.at||0).filter(Boolean).sort((a,b)=>a-b);if(j.length){const c=stCard("הצטרפות משתמשים","סך הכול לאורך התקופה");
@@ -7464,7 +7484,7 @@ const top=el("div","top");
       const cnt={},op={};ALL.forEach(a=>cnt[a.uid]=(cnt[a.uid]||0)+1);U.forEach(u=>op[u.uid]=(op[u.uid]||0)+(u.opens||0));
       const L=users.map(m=>({m,last:Math.max(tsOf(m),...U.filter(u=>u.uid===m.id).map(u=>u.last||0)),n:cnt[m.id]||0,o:op[m.id]||0})).sort((a,b)=>b.last-a.last);
       const draw=()=>{tb.textContent="";const f=q.value.trim();L.filter(x=>!f||(x.m.name||"").includes(f)).forEach(x=>{const r=el("div","stu");const u=unitById(x.m.unitId);
-        const i=el("div","info");i.append(el("div","n1",x.m.name||"(ללא שם)"),el("div","n3",[u?unitLabel(u):"",x.m.title||"",x.m.lastMode==="app"?"📱 אפליקציה":x.m.lastMode==="site"?"🌐 דפדפן":""].filter(Boolean).join(" · ")));
+        const i=el("div","info");i.append(el("div","n1",x.m.name||"(ללא שם)"),el("div","n3",[u?unitLabel(u):"",x.m.title||"",isInst(x.m)?"📱 במסך הבית":x.m.lastMode==="site"?"🌐 דפדפן":""].filter(Boolean).join(" · ")));
         const s=el("div","stus");s.append(el("b",null,ago(x.last)),el("span",null,x.n+" פעולות"+(x.o?" · "+x.o+" כניסות":"")));
         r.classList.toggle("fresh",x.last&&Date.now()-x.last<864e5);r.append(i,s,el("span","stchev","‹"));r.onclick=()=>openUserLog(x.m,ALL.filter(e=>e.uid===x.m.id));tb.append(r);});};
       q.oninput=draw;draw();}
