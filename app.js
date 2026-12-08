@@ -7774,6 +7774,7 @@ const top=el("div","top");
       const later=el("button","ghost","אחר כך");later.type="button";later.onclick=()=>{welcomeOpen=false;closeSheet();toast("הסיור תמיד זמין ב-☰ עוד ← מדריך");};
       w.append(go,later);},1800);}
   /* developer: walk through what a new commander sees, without signing out. Nothing is saved */
+  // KEEP IN SYNC: any change to the entry flow (install page, login, setup, welcome) updates these steps too (see CLAUDE.md)
   function demoFirstRun(){closeSheet();const steps=[
       ["inst","1/4 · דף ההתקנה: מי שפותח את קישור ההצטרפות בטלפון, בדפדפן, רואה קודם את זה."],
       ["v-login","2/4 · מסך ההתחברות: אחרי ההתקנה, מתוך האפליקציה, המפקד נכנס עם Google."],
