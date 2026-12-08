@@ -2352,12 +2352,13 @@ button:not(.knob):not([disabled]):not(.seat):not(.bdcard):not(.lifting):active,.
 @keyframes rsfade{from{background:rgba(0,0,0,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
 @keyframes rsFade{from{opacity:0}to{opacity:1}}
 /* 2 + 4 + 5 + 11: the sheet winds up below, rises past its place, settles; a touch taller mid-flight (stretch) */
-@keyframes rsup{0%{transform:translateY(105%) scaleY(1)}62%{transform:translateY(-1.5%) scaleY(1.012)}82%{transform:translateY(.6%) scaleY(.997)}100%{transform:none}}
-@keyframes rsUp{0%{transform:translateY(105%) scaleY(1)}62%{transform:translateY(-1.5%) scaleY(1.012)}82%{transform:translateY(.6%) scaleY(.997)}100%{transform:none}}
+/* one smooth rise with a single soft overshoot (no double bounce, no stretch: those read as a shake) */
+@keyframes rsup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes rsUp{from{transform:translateY(100%)}to{transform:none}}
 .rsheet{animation:rsfade var(--m-s) var(--m-out)!important}
-.rscard,#rsheet .rscard{transform-origin:50% 100%;animation:rsUp var(--m-l) var(--m-out)!important}
+.rscard,#rsheet .rscard{transform-origin:50% 100%;animation:rsUp 420ms cubic-bezier(.3,1.12,.45,1)!important}
 /* 5: the content lands a beat after its card (overlapping action) */
-@keyframes mLand{0%{opacity:0;transform:translateY(14px)}70%{opacity:1;transform:translateY(-2px)}100%{opacity:1;transform:none}}
+@keyframes mLand{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .rscard .rsbody>*{animation:mLand var(--m-m) var(--m-out) both}
 .rscard .rsbody>*:nth-child(1){animation-delay:120ms}.rscard .rsbody>*:nth-child(2){animation-delay:150ms}.rscard .rsbody>*:nth-child(3){animation-delay:180ms}
 .rscard .rsbody>*:nth-child(4){animation-delay:210ms}.rscard .rsbody>*:nth-child(5){animation-delay:240ms}.rscard .rsbody>*:nth-child(n+6){animation-delay:260ms}
