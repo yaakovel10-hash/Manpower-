@@ -151,7 +151,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     // pointers / illuminators that sit on a gun (not sights)
     if(/(^|[\s-])פק($|[\s\d-])|^פק\d|אי?ו.?פק|io.?peq|eopeq|ogl|או.?ג.?ל|ציינ?|שפ"?ק|ירור|לייזר|laser|פנס|peq|dbal|atpial|ldi|אינפרא|ir ?pointer/.test(t))return "pointer";
     // night & thermal
-    if(/מכבית|מכב"?ית|שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל/.test(t))return "mono";
+    if(/מכבית|מכב"?ית|שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל|עידו|ido/.test(t))return "mono";
     if(/משקפ|binoc|מטל"?ר|לטל|rangefind|מד.?טווח/.test(t))return "bino";
     // day sights: red dots, reflex, magnified, fire control
     if(/כוונת|מפרו|mepro|mor|טריג(?!ר)|trij|trijicon|acog|אקוג|eotech|איו?טק|aimpoint|אי?ימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m\d?|קומפ|רפלקס|reflex|red ?dot|רד ?דוט|דוט|זאבון|פגיון|מאיר|mars|מרס|רפאלי|scope|סמאש|smash|nimrod|נמרוד|holo|הולו/.test(t))return "scope";
@@ -2252,6 +2252,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const s=soldierById(curSoldier);
     if(!s){$("dStatus").textContent="";$("dName").textContent="החייל לא נמצא";$("dNum").textContent="";$("dDel").textContent="";["t-tzalam","t-cal","t-req"].forEach(i=>$(i).hidden=true);return;}
     setTab(curTab);
+    monoWarn(s);
     $("dName").textContent="";$("dName").append(s.name);withPk($("dName"),s);if(s.role&&s.role!=="חייל"){const rb=el("span","role",s.role);$("dName").append(" ",rb);}
     {// is he on the app? a commander linked to this page: a phone badge, and (for those who see accounts) when he was last in and on what
       let ab=$("dApp");if(!ab){ab=el("div","appb");ab.id="dApp";$("dNum").after(ab);}ab.textContent="";ab.hidden=true;
@@ -4305,8 +4306,19 @@ const top=el("div","top");
   // the same item (same type + same number) entered twice is one item: merge into one record
   const wDedupDone=new Set();
   // two guns of one type on a soldier: keep one (the newest entered is suggested), credit the rest
-  function keepOneGun(so,L){const b=sheet("איזה נשק נשאר אצל "+cleanName(so.name)+"?");
-    b.append(el("div","mini","מה שלא נבחר מזוכה (נשאר באפליקציה בלי חותם). הנשק שהוזן אחרון מסומן."));
+  // two night-vision devices (אמר"ל) on one soldier: ask, on his page, whether it's real; "yes" silences it until the items change
+  const monoOf=sid=>weapons.filter(w=>w.owner===sid&&weaponKind(w.type)==="mono");
+  const monoSig=L=>L.map(w=>w.id).sort().join(",");
+  const monoAsk=so=>{const L=monoOf(so.id);return L.length>1&&so.monoOk!==monoSig(L)?L:null;};
+  function monoWarn(s){const t=$("t-tzalam");if(!t)return;let w=$("dMonoWarn");
+    if(!w){w=el("div","monowarn");w.id="dMonoWarn";t.querySelector("h2").after(w);}
+    const L=monoAsk(s);w.hidden=!L;w.textContent="";if(!L)return;
+    w.append(el("b",null,"חתום על "+L.length+' אמר"לים: '+L.map(g=>wType(g.type)+(g.num?" "+g.num:"")).join(", ")),el("div","mini","באמת שניהם, או שאחד מהם בטעות?"));
+    const r=el("div","row2"),y=el("button","ghost sm","באמת שניהם"),n=el("button","primary sm","בטעות, לזכות אחד");y.type=n.type="button";
+    y.onclick=async()=>{y.disabled=true;if(await patch("soldiers/"+s.id,{monoOk:monoSig(L)})){s.monoOk=monoSig(L);monoWarn(s);toast("סומן: חתום על שניהם");}else y.disabled=false;};
+    n.onclick=()=>keepOneGun(s,L);r.append(n,y);w.append(r);}
+  function keepOneGun(so,L){const b=sheet("מה נשאר אצל "+cleanName(so.name)+"?");
+    b.append(el("div","mini","מה שלא נבחר מזוכה (נשאר באפליקציה בלי חותם). מה שהוזן אחרון מסומן."));
     let keep=L.slice().sort((a,c)=>(c.at||0)-(a.at||0))[0];const ul=el("div","mopts");
     const draw=()=>{ul.textContent="";L.forEach(g=>{const o=el("button","mopt"+(g===keep?" on":""),wType(g.type)+" · "+g.num+(g.at?" · הוזן "+fmtD(g.at):""));o.type="button";o.onclick=()=>{keep=g;draw();};ul.append(o);});};draw();b.append(ul);
     const go=el("button","primary","להשאיר את הנבחר ולזכות את השאר");go.type="button";go.onclick=async()=>{go.disabled=true;
@@ -6796,6 +6808,9 @@ const top=el("div","top");
           M.forEach(L=>{if(L.length>1)P.push({so,L});});});
         P.forEach(({so,L})=>add("verify","warn",so.name+": "+L.length+" "+(weaponKind(L[0].type)==="rifle"?"נשקים":wType(L[0].type))+" על שמו",
           L.map(g=>wType(g.type)+" "+g.num).join(" · ")+". כנראה צריך לזכות אחד מהם",()=>keepOneGun(so,L)));}
+      // two night/thermal devices (אמר"ל: שח"ם, עידו, מכבית…) on one soldier: check whether it's real or a leftover
+      {vis(soldiers).forEach(so=>{const L=monoAsk(so);
+          if(L)add("verify","warn",so.name+': '+L.length+' אמר"לים על שמו',L.map(g=>wType(g.type)+(g.num?" "+g.num:"")).join(" · ")+". לבדוק אם הוא באמת חתום על שניהם או שצריך לזכות אחד",toS(so.id));});}
       // a machine gun (נגב / מאג / מכ"ח) comes with its spare barrel, and a spare barrel without a machine gun makes no sense
       {const P=[];
         vis(soldiers).forEach(so=>{const L=weapons.filter(w=>w.owner===so.id),G=L.filter(w=>isGun(w)&&weaponKind(w.type)==="mg"),B=L.filter(w=>weaponKind(w.type)==="part"),miss=[];
