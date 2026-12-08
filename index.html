@@ -2149,7 +2149,7 @@ body:not(.hc) #homeTiles>.tile.tdtall{height:auto!important;max-height:none!impo
 html.kbopen .rsheet{bottom:var(--kb,0px)}
 html.kbopen .rscard{max-height:calc(100dvh - var(--kb,0px) - 24px)!important}
 .instpane{display:grid;gap:10px;text-align:center}
-.insth{font-size:19px}
+.insth{font-size:20px;justify-self:center}
 .instbtn{min-height:54px;font-size:17px}
 .inststeps{text-align:start;margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px;line-height:1.45}
 .inststeps svg{width:20px;height:20px;vertical-align:-4px;margin:0 2px}
@@ -2162,6 +2162,9 @@ html.kbopen .rscard{max-height:calc(100dvh - var(--kb,0px) - 24px)!important}
 @keyframes instb{0%,100%{translate:0 0}50%{translate:0 10px}}
 @keyframes instu{0%,100%{translate:0 0}50%{translate:0 -10px}}
 @media (prefers-reduced-motion:reduce){.instarrow{animation:none}}
+body.instmode #loginSub,body.instmode #v-login .guidelink{display:none}
+.inststeps{font-size:18px;font-weight:600;gap:12px;justify-items:start;width:max-content;max-width:100%;margin:4px auto}
+.instskip{font-size:13px;opacity:.7}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2344,12 +2347,11 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
       <a class="mini guidelink" href="guide.html" target="_blank">📖 פעם ראשונה? המדריך המלא</a>
     </div>
     <div class="panel instpane" id="instPane" hidden>
-      <b class="insth">קודם מתקינים את האפליקציה</b>
-      <p class="mini" id="instTxt">ככה היא נפתחת מהמסך הראשי כמו כל אפליקציה, ושולחת התראות.</p>
+      <b class="insth">התקנת האפליקציה</b>
       <button class="primary instbtn" type="button" id="instBtn">התקנת האפליקציה</button>
       <ol class="inststeps" id="instSteps" hidden></ol>
-      <p class="instok" id="instOk" hidden>האפליקציה הותקנה. פתחו אותה מהמסך הראשי של הטלפון, ושם מתחברים עם Google.</p>
-      <button class="linkbtn" type="button" id="instSkip">המשך בדפדפן בלי להתקין</button>
+      <p class="instok" id="instOk" hidden>הותקנה. פותחים אותה מהמסך הראשי.</p>
+      <button class="linkbtn instskip" type="button" id="instSkip">המשך בדפדפן</button>
     </div>
     <div class="panel" id="loginPane">
       <p class="mini iosnote" id="iosNote" hidden>באייפון, מאפליקציה שהוספתם למסך הבית, הכניסה עם Google לא תמיד עובדת. אם היא נתקעת, היכנסו עם מייל וסיסמה כאן למטה.</p>
@@ -3456,6 +3458,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=93151744bb"></script>
+<script src="app.js?v=a4e493e5d2"></script>
 </body>
 </html>
