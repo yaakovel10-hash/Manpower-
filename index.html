@@ -2154,6 +2154,14 @@ html.kbopen .rscard{max-height:calc(100dvh - var(--kb,0px) - 24px)!important}
 .inststeps{text-align:start;margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px;line-height:1.45}
 .inststeps svg{width:20px;height:20px;vertical-align:-4px;margin:0 2px}
 .instok{color:var(--ok);font-weight:700;margin:0}
+.instarrow{position:fixed;z-index:120;width:46px;height:46px;color:var(--accent);pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));animation:instb 1s ease-in-out infinite}
+.instarrow svg{width:100%;height:100%}
+.instarrow.at-safari{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:calc(50% - 23px)}
+.instarrow.at-safari26{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:14px}
+.instarrow.at-chrome{top:calc(env(safe-area-inset-top,0px) + 6px);right:14px;transform:rotate(180deg);animation-name:instu}
+@keyframes instb{0%,100%{translate:0 0}50%{translate:0 10px}}
+@keyframes instu{0%,100%{translate:0 0}50%{translate:0 -10px}}
+@media (prefers-reduced-motion:reduce){.instarrow{animation:none}}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -3448,6 +3456,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=35b68ea717"></script>
+<script src="app.js?v=93151744bb"></script>
 </body>
 </html>

@@ -392,16 +392,32 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const DOTS_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   function instRoute(){const p=$("instPane");if(!p)return;
     const want=!instStandalone()&&instPhone()&&!instSkipped();
-    p.hidden=!want;$("loginPane").hidden=want;$("mailForm").hidden=want||$("mailForm").hidden;if(!want)return;
+    p.hidden=!want;$("loginPane").hidden=want;$("mailForm").hidden=want||$("mailForm").hidden;if(!want){instArrowOff();return;}
     $("loginSub").textContent=pendingJoin?"הוזמנת להצטרף. ההתחברות עם Google תהיה מתוך האפליקציה.":"ההתחברות עם Google תהיה מתוך האפליקציה.";
     const ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=$("instSteps"),b=$("instBtn");
     $("instOk").hidden=!instDone;b.hidden=instDone;
     if(instDone){st.hidden=true;return;}
-    if(ios){b.hidden=true;st.hidden=false;
-      st.innerHTML="<li>לוחצים על כפתור השיתוף "+SHARE_SVG+" בתחתית המסך (בספארי)</li><li>גוללים ובוחרים <b>\"הוספה למסך הבית\"</b></li><li>לוחצים <b>\"הוסף\"</b>, ופותחים את האפליקציה מהמסך הראשי</li>";}
+    if(ios){b.hidden=true;st.hidden=false;const k=instIosKind();instArrow(k);
+      const tail="<li>לוחצים <b>\"הוסף\"</b>, ופותחים את האפליקציה מהמסך הראשי</li>";
+      st.innerHTML=k==="chrome"?"<li>לוחצים על שיתוף "+SHARE_SVG+" למעלה, ליד הכתובת (החץ מראה איפה)</li><li>בוחרים <b>\"הוספה למסך הבית\"</b></li>"+tail
+        :k==="safari26"?"<li>לוחצים על <b>⋯</b> בפינה למטה (החץ מראה איפה)</li><li>בוחרים <b>\"שיתוף\"</b> "+SHARE_SVG+"</li><li>גוללים ובוחרים <b>\"הוספה למסך הבית\"</b></li>"+tail
+        :k==="safari"?"<li>לוחצים על שיתוף "+SHARE_SVG+" בתחתית המסך (החץ מראה איפה)</li><li>גוללים ובוחרים <b>\"הוספה למסך הבית\"</b></li>"+tail
+        :"<li>הקישור נפתח בתוך אפליקציה אחרת, ומשם אי אפשר להתקין</li><li>מעתיקים את הקישור בכפתור כאן למטה</li><li>פותחים את <b>ספארי</b>, מדביקים בשורת הכתובת, וממשיכים משם</li>";
+      if(k==="other"){b.hidden=false;b.textContent="העתקת הקישור";b.onclick=async()=>{const u=location.href;try{await navigator.clipboard.writeText(u);toast("הקישור הועתק. עכשיו פותחים ספארי ומדביקים");}catch(_){prompt("העתיקו את הקישור:",u);}};}}
     else if(instEv){b.hidden=false;st.hidden=true;}
     else{b.hidden=true;st.hidden=false;
       st.innerHTML="<li>לוחצים על "+DOTS_SVG+" למעלה בדפדפן</li><li>בוחרים <b>\"התקנת האפליקציה\"</b> או <b>\"הוספה למסך הבית\"</b></li><li>פותחים את האפליקציה מהמסך הראשי</li>";}}
+  // which iPhone browser: its share button sits in a different place in each
+  function instIosKind(){const u=navigator.userAgent;
+    if(/CriOS/.test(u))return "chrome";
+    if(/FxiOS|EdgiOS|FBAN|FBAV|Instagram|GSA\/|Line\/|Twitter/.test(u)||!/Safari\//.test(u))return "other";
+    const v=+((u.match(/Version\/(\d+)/)||u.match(/OS (\d+)_/)||[])[1]||0);return v>=26?"safari26":"safari";}
+  // a bouncing arrow at the exact spot of the button to press
+  function instArrow(k){let x=$("instArrow");if(k==="other"){if(x)x.remove();return;}
+    if(!x){x=el("div","instarrow");x.id="instArrow";x.setAttribute("aria-hidden","true");
+      x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg>';document.body.append(x);}
+    x.className="instarrow at-"+k;}
+  const instArrowOff=()=>{const x=$("instArrow");if(x)x.remove();};
   $("instBtn").onclick=async()=>{if(!instEv){instRoute();return;}try{instEv.prompt();const r=await instEv.userChoice;if(r&&r.outcome==="accepted")instDone=true;}catch(_){}instEv=null;instRoute();};
   $("instSkip").onclick=()=>{try{sessionStorage.setItem("mp-inst-skip","1");}catch(_){}instRoute();route();};
   function route(){
