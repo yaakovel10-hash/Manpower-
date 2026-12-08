@@ -382,7 +382,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     // the app has something to show: the opening can lift away (not while still on "טוען…")
     if(!ids.includes("v-config")&&window.introDone)try{window.introDone();}catch(_){}}
   /* first visit from a phone browser: install the app first, sign in with Google only inside the installed app */
-  let instEv=null,instDone=false;
+  let instEv=null,instDone=false,instForce=false;
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;try{instRoute();}catch(_){}});
   addEventListener("appinstalled",()=>{instDone=true;instEv=null;try{instRoute();}catch(_){}});
   const instStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
@@ -391,7 +391,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   const DOTS_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   function instRoute(){const p=$("instPane");if(!p)return;
-    const want=!instStandalone()&&instPhone()&&!instSkipped();
+    const want=instForce||(!instStandalone()&&instPhone()&&!instSkipped());
     p.hidden=!want;$("loginPane").hidden=want;document.body.classList.toggle("instmode",want);$("mailForm").hidden=want||$("mailForm").hidden;if(!want){instArrowOff();return;}
     $("loginSub").textContent="";
     const ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=$("instSteps"),b=$("instBtn");
@@ -7775,18 +7775,19 @@ const top=el("div","top");
       w.append(go,later);},1800);}
   /* developer: walk through what a new commander sees, without signing out. Nothing is saved */
   function demoFirstRun(){closeSheet();const steps=[
-      ["v-login","1/3 · מסך ההתחברות: כאן המפקד נכנס עם Google אחרי שלחץ על קישור ההצטרפות."],
-      ["v-setup","2/3 · הצטרפות: שם, מספר אישי ותפקיד. בהדמיה אי אפשר לשמור כלום."],
-      [null,"3/3 · עכשיו האפליקציה תיפתח כמו בפעם הראשונה: מסך פתיחה, הצעת סיור ובקשת התראות."]];
+      ["inst","1/4 · דף ההתקנה: מי שפותח את קישור ההצטרפות בטלפון, בדפדפן, רואה קודם את זה."],
+      ["v-login","2/4 · מסך ההתחברות: אחרי ההתקנה, מתוך האפליקציה, המפקד נכנס עם Google."],
+      ["v-setup","3/4 · הצטרפות: שם, מספר אישי ותפקיד. בהדמיה אי אפשר לשמור כלום."],
+      [null,"4/4 · עכשיו האפליקציה תיפתח כמו בפעם הראשונה: מסך פתיחה, הצעת סיור ובקשת התראות."]];
     let i=0;document.body.classList.add("demo");const bar=el("div","demobar");document.body.append(bar);
-    const end=()=>{document.body.classList.remove("demo");bar.remove();try{route();}catch(_){}};
+    const end=()=>{document.body.classList.remove("demo");bar.remove();instForce=false;try{instRoute();route();}catch(_){}};
     const draw=()=>{const [v,tx]=steps[i];bar.textContent="";bar.append(el("b",null,"🧪 הדמיית כניסה ראשונה"),el("span",null,tx));
       const nx=el("button","primary sm",i<steps.length-1?"הבא ›":"להפעלה");nx.type="button";
       nx.onclick=()=>{if(i<steps.length-1){i++;draw();return;}
         try{sessionStorage.removeItem("mp-intro");sessionStorage.setItem("mp-demo","1");localStorage.removeItem("mp-welcome");localStorage.removeItem("mp-pnask2");}catch(_){}
         location.hash="";location.reload();};
       const x=el("button","ghost sm","יציאה");x.type="button";x.onclick=end;const r=el("div","demobtns");r.append(x,nx);bar.append(r);
-      if(v){try{if(v==="v-setup"){$("uName").value="";$("uPid").value="";}show([v]);}catch(e){console.warn(e);}scrollTo({top:0});}};
+      if(v){try{instForce=v==="inst";instRoute();if(v==="v-setup"){$("uName").value="";$("uPid").value="";}show([v==="inst"?"v-login":v]);}catch(e){console.warn(e);}scrollTo({top:0});}};
     draw();}
   // after the reload of the simulation: one round of the first-run things, then back to normal
   {let d=null;try{d=sessionStorage.getItem("mp-demo");}catch(_){}if(d)setTimeout(()=>{try{sessionStorage.removeItem("mp-demo");}catch(_){}},60000);}
