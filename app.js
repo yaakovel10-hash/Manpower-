@@ -392,7 +392,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const DOTS_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   function instRoute(){const p=$("instPane");if(!p)return;
     const want=instForce||(!instStandalone()&&instPhone()&&!instSkipped());
-    p.hidden=!want;$("loginPane").hidden=want;document.body.classList.toggle("instmode",want);$("mailForm").hidden=want||$("mailForm").hidden;if(!want){instArrowOff();return;}
+    p.hidden=!want;$("loginPane").hidden=want;document.body.classList.toggle("instmode",want);$("mailForm").hidden=want||$("mailForm").hidden;if(!want){instArrowOff();if(!$("loginSub").textContent)$("loginSub").textContent=pendingJoin?"הוזמנת להצטרף. התחברו עם חשבון Google כדי להמשיך.":"התחברו כדי להמשיך";return;}
     $("loginSub").textContent="";
     const ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=$("instSteps"),b=$("instBtn");
     $("instOk").hidden=!instDone;b.hidden=instDone;
