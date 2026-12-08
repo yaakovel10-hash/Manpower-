@@ -438,7 +438,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(pendingJoin&&me&&(me.realUnitId||me.unitId)===pendingJoin.id){clearJoin();
       // joined from Safari on behalf of the home-screen app: done here, go back to the app
       if(instHand()&&!instStandalone()&&!realAdmin){try{sessionStorage.removeItem("mp-handoff");}catch(_){}handDone=true;}}
-    if(handDone&&!instStandalone()&&!realAdmin){instRoute();show(["v-login"]);$("instPane").hidden=true;$("loginPane").hidden=true;$("loginSub").textContent="";
+    if(handDone&&!instStandalone()&&!realAdmin){instRoute();instArrowOff();show(["v-login"]);$("instPane").hidden=true;$("loginPane").hidden=true;$("loginSub").textContent="";
       let d=$("handDone");if(!d){d=el("div","panel instpane");d.id="handDone";d.append(el("b","insth","ההצטרפות הושלמה"),el("p","mini","חוזרים לאפליקציה שבמסך הבית. היא כבר מחוברת למחלקה."));$("loginPane").after(d);}d.hidden=false;return;}
     if(pendingJoin&&!(me&&(me.realUnitId||me.unitId)===pendingJoin.id)&&!asUser)return openSetup("join");
     if(editingMe)return show(["v-setup"]);
