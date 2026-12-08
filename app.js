@@ -388,11 +388,14 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const instStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
   const instPhone=()=>/Android|iP(hone|ad|od)/.test(navigator.userAgent);
   // a commander on a phone gets in only from the home-screen app (the developer is exempt, so he can still check things in the browser)
-  const instGate=()=>!instStandalone()&&instPhone()&&!realAdmin;
+  const instHand=()=>{try{return sessionStorage.getItem("mp-handoff")==="1";}catch(_){return false;}};
+  const instGate=()=>!instStandalone()&&instPhone()&&!realAdmin&&!(instHand()&&pendingJoin);
   const SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   const DOTS_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   function instRoute(){const p=$("instPane");if(!p)return;
-    const want=instForce||(!instStandalone()&&instPhone()&&!(authUser&&realAdmin));
+    const want=instForce||(!instStandalone()&&instPhone()&&!(authUser&&realAdmin)&&!(instHand()&&pendingJoin));
+    {const hv=$("instHave");if(hv)hv.hidden=!pendingJoin&&!instForce;}
+    if(!want&&instHand()&&pendingJoin&&!instStandalone()){$("loginSub").textContent="מתחברים כאן עם אותו חשבון Google שבאפליקציה. אחרי ההצטרפות היא תיפתח אצלכם לבד.";}
     p.hidden=!want;$("loginPane").hidden=want;document.body.classList.toggle("instmode",want);$("mailForm").hidden=want||$("mailForm").hidden;if(!want){instArrowOff();if(!$("loginSub").textContent)$("loginSub").textContent=pendingJoin?"הוזמנת להצטרף. התחברו עם חשבון Google כדי להמשיך.":"התחברו כדי להמשיך";return;}
     $("loginSub").textContent="";
     const ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=$("instSteps"),b=$("instBtn");
@@ -419,7 +422,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg>';document.body.append(x);}
     x.className="instarrow at-"+k;}
   const instArrowOff=()=>{const x=$("instArrow");if(x)x.remove();};
+  $("instHave").onclick=()=>{try{sessionStorage.setItem("mp-handoff","1");}catch(_){}instArrowOff();instRoute();route();};
   $("instBtn").onclick=async()=>{if(!instEv){instRoute();return;}try{instEv.prompt();const r=await instEv.userChoice;if(r&&r.outcome==="accepted")instDone=true;}catch(_){}instEv=null;instRoute();};
+  let handDone=false;
   function route(){
     if(!ready)return;
     if(!authUser){
@@ -430,7 +435,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       return show(["v-login"]);
     }
     if(instGate()){instRoute();return show(["v-login"]);}
-    if(pendingJoin&&me&&(me.realUnitId||me.unitId)===pendingJoin.id)clearJoin(); // already in that unit
+    if(pendingJoin&&me&&(me.realUnitId||me.unitId)===pendingJoin.id){clearJoin();
+      // joined from Safari on behalf of the home-screen app: done here, go back to the app
+      if(instHand()&&!instStandalone()&&!realAdmin){try{sessionStorage.removeItem("mp-handoff");}catch(_){}handDone=true;}}
+    if(handDone&&!instStandalone()&&!realAdmin){instRoute();show(["v-login"]);$("instPane").hidden=true;$("loginPane").hidden=true;$("loginSub").textContent="";
+      let d=$("handDone");if(!d){d=el("div","panel instpane");d.id="handDone";d.append(el("b","insth","ההצטרפות הושלמה"),el("p","mini","חוזרים לאפליקציה שבמסך הבית. היא כבר מחוברת למחלקה."));$("loginPane").after(d);}d.hidden=false;return;}
     if(pendingJoin&&!(me&&(me.realUnitId||me.unitId)===pendingJoin.id)&&!asUser)return openSetup("join");
     if(editingMe)return show(["v-setup"]);
     if(mgr()&&!me)return openSetup("profile");
@@ -7812,7 +7821,7 @@ const top=el("div","top");
   /* developer: walk through what a new commander sees, without signing out. Nothing is saved */
   // KEEP IN SYNC: any change to the entry flow (install page, login, setup, welcome) updates these steps too (see CLAUDE.md)
   function demoFirstRun(){closeSheet();const steps=[
-      ["inst","1/4 · דף ההתקנה: מי שפותח את קישור ההצטרפות בטלפון, בדפדפן, רואה קודם את זה. אין המשך בדפדפן: נכנסים רק מהאפליקציה במסך הבית."],
+      ["inst","1/4 · דף ההתקנה: מי שפותח את קישור ההצטרפות בטלפון, בדפדפן, רואה קודם את זה. אין המשך בדפדפן: נכנסים רק מהאפליקציה במסך הבית. מי שכבר התקין לוחץ \"כבר הוספתי למסך הבית\", מתחבר כאן, והאפליקציה שלו מתעדכנת לבד."],
       ["v-login","2/4 · מסך ההתחברות: אחרי ההתקנה, מתוך האפליקציה, המפקד נכנס עם Google."],
       ["v-setup","3/4 · הצטרפות: שם, מספר אישי ותפקיד. בהדמיה אי אפשר לשמור כלום."],
       [null,"4/4 · עכשיו האפליקציה תיפתח כמו בפעם הראשונה: מסך פתיחה, הצעת סיור ובקשת התראות."]];
