@@ -2320,6 +2320,73 @@ html:not(.glass) .wg,html:not(.glass) .sh,html:not(.glass) .fphero{background:va
 html:not(.glass) .tile,html:not(.glass) .wg,html:not(.glass) .sh,html:not(.glass) .fphero,html:not(.glass) .panel,html:not(.glass) .card{border-radius:14px!important}
 html:not(.glass) .tile{background:var(--surface)!important;box-shadow:none!important}
 html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!important}
+
+/* ===================== MOTION SYSTEM: every animation follows the 12 principles of animation =====================
+   1 squash & stretch   – presses squash, pops stretch, volume kept (x grows when y shrinks)
+   2 anticipation       – a small wind-up before big moves (sheet, arrow, stamp)
+   3 staging            – one thing moves at a time: the backdrop dims first, then the card, then its content
+   4 pose to pose       – every keyframe is a clear pose (wind-up, overshoot, settle)
+   5 follow through     – things overshoot and settle; children land a beat after their parent (overlap)
+   6 slow in / slow out – no linear motion anywhere; one family of curves
+   7 arcs               – travel bends slightly (small rotation with translation)
+   8 secondary action   – shadow and blur change together with the main move
+   9 timing             – four durations only: micro / small / medium / large
+  10 exaggeration       – successes pop a little bigger than life
+  11 solid drawing      – nothing collapses to zero; things grow from a believable size
+  12 appeal             – the same springy, calm character everywhere */
+:root{
+  --m-ease:cubic-bezier(.45,0,.2,1);        /* slow in, slow out */
+  --m-out:cubic-bezier(.22,.9,.3,1);        /* decelerate into place */
+  --m-in:cubic-bezier(.55,0,.75,.3);        /* accelerate away */
+  --m-spring:cubic-bezier(.34,1.5,.55,1);   /* overshoot and settle (follow through) */
+  --m-xs:110ms;--m-s:190ms;--m-m:300ms;--m-l:460ms;
+}
+/* 6 + 9: every transition in the app uses the same slow-in/slow-out curve */
+*,*::before,*::after{transition-timing-function:var(--m-ease)!important}
+/* 1 + 5: presses squash (anticipation of the action), release springs back with a small overshoot */
+button:not(.knob):not([disabled]):not(.seat):not(.bdcard),.mopt,.rsact,.morei,.morex,.vfcat,.dcard,#homeTiles>.tile,.tabbar a,.seg>button,.chip{
+  transition:transform var(--m-s) var(--m-spring),background-color var(--m-s) var(--m-ease),color var(--m-s) var(--m-ease),border-color var(--m-s) var(--m-ease),box-shadow var(--m-m) var(--m-ease),opacity var(--m-s) var(--m-ease)!important}
+button:not(.knob):not([disabled]):not(.seat):not(.bdcard):not(.lifting):active,.mopt:active,.rsact:active,.morei:active,.morex:active,.vfcat:active,.seg>button:active,.chip:active,.tabbar a:active{transform:scale(1.03,.93);transition-duration:var(--m-xs)!important;transition-timing-function:var(--m-out)!important}
+.dcard:active,#homeTiles>.tile:not(.lifting):active{transform:scale(.985,.97);transition-duration:var(--m-xs)!important}
+/* 3 + 8: the backdrop dims (and blurs) first */
+@keyframes rsfade{from{background:rgba(0,0,0,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+@keyframes rsFade{from{opacity:0}to{opacity:1}}
+/* 2 + 4 + 5 + 11: the sheet winds up below, rises past its place, settles; a touch taller mid-flight (stretch) */
+@keyframes rsup{0%{transform:translateY(105%) scaleY(1)}62%{transform:translateY(-1.5%) scaleY(1.012)}82%{transform:translateY(.6%) scaleY(.997)}100%{transform:none}}
+@keyframes rsUp{0%{transform:translateY(105%) scaleY(1)}62%{transform:translateY(-1.5%) scaleY(1.012)}82%{transform:translateY(.6%) scaleY(.997)}100%{transform:none}}
+.rsheet{animation:rsfade var(--m-s) var(--m-out)!important}
+.rscard,#rsheet .rscard{transform-origin:50% 100%;animation:rsUp var(--m-l) var(--m-out)!important}
+/* 5: the content lands a beat after its card (overlapping action) */
+@keyframes mLand{0%{opacity:0;transform:translateY(14px)}70%{opacity:1;transform:translateY(-2px)}100%{opacity:1;transform:none}}
+.rscard .rsbody>*{animation:mLand var(--m-m) var(--m-out) both}
+.rscard .rsbody>*:nth-child(1){animation-delay:120ms}.rscard .rsbody>*:nth-child(2){animation-delay:150ms}.rscard .rsbody>*:nth-child(3){animation-delay:180ms}
+.rscard .rsbody>*:nth-child(4){animation-delay:210ms}.rscard .rsbody>*:nth-child(5){animation-delay:240ms}.rscard .rsbody>*:nth-child(n+6){animation-delay:260ms}
+/* 7: a new screen arrives on a slight arc */
+@keyframes scrIn{0%{opacity:0;transform:translate(0,12px) rotate(.4deg)}70%{opacity:1;transform:translate(0,-1px) rotate(0)}100%{opacity:1;transform:none}}
+/* 1 + 10: a success pops: squash, stretch, settle */
+@keyframes chkpop{0%{transform:scale(.86);opacity:.3}45%{transform:scale(1.07,.94);opacity:1}70%{transform:scale(.97,1.03)}100%{transform:none;opacity:1}}
+/* 2 + 10: the stamp lifts (anticipation), slams down past size, bounces into place */
+@keyframes stampIn{0%{transform:rotate(-22deg) scale(1.7);opacity:0}18%{transform:rotate(-24deg) scale(1.8);opacity:.4}60%{transform:rotate(-15deg) scale(.9);opacity:.95}80%{transform:rotate(-16.5deg) scale(1.04)}100%{transform:rotate(-16deg) scale(1);opacity:.9}}
+/* 7 + 5: tooltips and the quick-mark options grow on an arc from the finger and overshoot */
+@keyframes tipin{0%{opacity:0;transform:translateY(6px) rotate(-1.5deg) scale(.9)}65%{opacity:1;transform:translateY(-1px) rotate(.3deg) scale(1.03)}100%{opacity:1;transform:none}}
+@keyframes qfin{0%{opacity:0;transform:translateY(10px) rotate(-1deg) scale(.88)}60%{opacity:1;transform:translateY(-2px) rotate(.2deg) scale(1.04,.97)}100%{opacity:1;transform:none}}
+@keyframes qfbd{from{opacity:0}}
+/* 2 + 1 + 5: the install arrow crouches, leaps toward the button, squashes on landing, settles */
+@keyframes instb{0%,100%{transform:translateY(0) scale(1,1)}18%{transform:translateY(-6px) scale(1.06,.9)}50%{transform:translateY(12px) scale(.92,1.12)}62%{transform:translateY(14px) scale(1.14,.86)}78%{transform:translateY(5px) scale(.97,1.04)}}
+@keyframes instu{0%,100%{transform:rotate(180deg) translateY(0) scale(1,1)}18%{transform:rotate(180deg) translateY(-6px) scale(1.06,.9)}50%{transform:rotate(180deg) translateY(12px) scale(.92,1.12)}62%{transform:rotate(180deg) translateY(14px) scale(1.14,.86)}78%{transform:rotate(180deg) translateY(5px) scale(.97,1.04)}}
+.instarrow{animation:instb 1.25s var(--m-ease) infinite!important;transform-origin:50% 100%}
+.instarrow.at-chrome{animation-name:instu!important;transform-origin:50% 0}
+/* 7: the edit-mode wiggle swings on an arc around a point above, not a flat rotation */
+@keyframes wiggle{0%{transform:rotate(-1.6deg) translateY(.5px)}50%{transform:rotate(0) translateY(-.5px)}100%{transform:rotate(1.6deg) translateY(.5px)}}
+/* 6: glows and pulses breathe in and out */
+@keyframes fidglow{0%,100%{box-shadow:0 0 0 0 transparent}25%,65%{box-shadow:0 0 0 3px var(--accent),0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}}
+@keyframes stfl{0%{box-shadow:0 0 0 0 transparent}20%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+/* 11 + 5: the opening logo grows from a believable size, overshoots, settles */
+@keyframes inMark{0%{opacity:0;transform:scale(.82);filter:blur(8px)}60%{opacity:1;transform:scale(1.05,.97);filter:none}80%{transform:scale(.99,1.01)}100%{opacity:1;transform:none;filter:none}}
+@keyframes inUp{0%{opacity:0;transform:translateY(10px)}70%{opacity:1;transform:translateY(-1px)}100%{opacity:1;transform:none}}
+/* 8: toasts rise with a soft shadow, on an arc, and overshoot a hair */
+.toast{transition:opacity var(--m-s) var(--m-ease),transform var(--m-m) var(--m-spring)!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
 </style>
 </head>
 <body>
@@ -3461,6 +3528,6 @@ html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!im
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=35c0805e0c"></script>
+<script src="app.js?v=f33a09a874"></script>
 </body>
 </html>

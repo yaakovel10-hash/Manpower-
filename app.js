@@ -372,7 +372,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     ALL.forEach(i=>{const hide=!ids.includes(i),el_=$(i);
       if(hide&&!el_.hidden&&HEAVY[i]){HEAVY[i].forEach(x=>{const n=$(x);if(n)n.textContent="";});}
       const opening=!hide&&el_.hidden;el_.hidden=hide;
-      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:170,easing:"cubic-bezier(.2,.7,.2,1)"});}catch(_){}});
+      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"translateY(-1px)",offset:.7},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.9,.3,1)"});}catch(_){}});
     try{mkNames();}catch(_){}
     try{applySens();}catch(_){}
     {const st=$("tileStats");if(st){const on=!!realAdmin&&!asUser;if(st.hidden===on)st.hidden=!on;if(on){const n=allMembers.filter(m=>{const l=m.lastSeen&&(m.lastSeen.toMillis?m.lastSeen.toMillis():+m.lastSeen);return l&&Date.now()-l<864e5;}).length;$("cntSt").textContent=n+" נכנסו היום";}}}
@@ -8196,7 +8196,12 @@ const top=el("div","top");
   function countUp(node,txt){const m=/^(\d+)(.*)$/.exec(txt);if(!m)return;const to=+m[1],suf=m[2];if(to<2)return;
     const t0=performance.now(),D=750,f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue=Math.round(to*e)+suf;if(p<1)requestAnimationFrame(f);};
     if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue="0"+suf;requestAnimationFrame(f);}
-  const wa=(n,k,o)=>{try{if(n.animate)n.animate(k,o);}catch(_){}};
+  const M_EASE="cubic-bezier(.45,0,.2,1)",M_OUT="cubic-bezier(.22,.9,.3,1)",M_SPRING="cubic-bezier(.34,1.5,.55,1)";
+  // every scripted animation goes through here: growing / arriving things overshoot and settle (follow through),
+  // lines that draw and fades use slow-in/slow-out; nothing is linear
+  const wa=(n,k,o)=>{try{if(!n.animate)return;o=Object.assign({},o||{});const s=JSON.stringify(k);
+      if(/scale|translate/.test(s))o.easing=M_SPRING;else if(/strokeDash/.test(s))o.easing=M_EASE;else o.easing=M_OUT;
+      n.animate(k,o);}catch(_){}};
   function tdViz(k,d){
     const t=todayKey(),T0=new Date();
     if(k==="absent"||k==="reqs"){const rows=[];
@@ -8483,7 +8488,7 @@ const top=el("div","top");
   // the new screen comes in from the side the finger went to
   addEventListener("hashchange",()=>{if(!swipeIn)return;const d=swipeIn;swipeIn=0;
     requestAnimationFrame(()=>{const v=[...document.querySelectorAll(".wrap > section[id^=v-]")].find(x=>!x.hidden);
-      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*innerWidth*.35)+"px)",opacity:.2},{transform:"none",opacity:1}],{duration:200,easing:"cubic-bezier(.2,.9,.3,1)"});});});
+      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*innerWidth*.35)+"px) rotate("+(d*.6)+"deg)",opacity:.2},{transform:"translateX("+(d*4)+"px)",opacity:1,offset:.72},{transform:"none",opacity:1}],{duration:320,easing:"cubic-bezier(.22,.9,.3,1)"});});});
   document.addEventListener("click",e=>{if(!document.body.classList.contains("moreopen"))return;const a=e.target.closest&&e.target.closest(".tabbar a[href]");if(a)closeSheet();},true);
   // tap: start gliding right away, before the screen changes
   document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".tabbar .tin a[href]");if(!a||!tabsEl)return;
