@@ -151,7 +151,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     // pointers / illuminators that sit on a gun (not sights)
     if(/(^|[\s-])פק($|[\s\d-])|^פק\d|אי?ו.?פק|io.?peq|eopeq|ogl|או.?ג.?ל|ציינ?|שפ"?ק|ירור|לייזר|laser|פנס|peq|dbal|atpial|ldi|אינפרא|ir ?pointer/.test(t))return "pointer";
     // night & thermal
-    if(/מכבית|מכב"?ית|שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל|עידו|ido/.test(t))return "mono";
+    if(/מכבית|מכב"?ית|שח"?[םמ]|חד.?עינ|לילה|pvs|אור כוכבים|תרמ|thermal|flir|מאור|nvg|אמר"?ל|שח"?ע|(^|[\s-])(עי?דו|עדי|ido)($|[\s\d-])/.test(t))return "mono";
     if(/משקפ|binoc|מטל"?ר|לטל|rangefind|מד.?טווח/.test(t))return "bino";
     // day sights: red dots, reflex, magnified, fire control
     if(/כוונת|מפרו|mepro|mor|טריג(?!ר)|trij|trijicon|acog|אקוג|eotech|איו?טק|aimpoint|אי?ימפוינט|m-?point|אמ-? ?פוינט|\bm5\b|^m5|comp ?m\d?|קומפ|רפלקס|reflex|red ?dot|רד ?דוט|דוט|זאבון|פגיון|מאיר|mars|מרס|רפאלי|scope|סמאש|smash|nimrod|נמרוד|holo|הולו/.test(t))return "scope";
