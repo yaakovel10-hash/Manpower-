@@ -282,7 +282,18 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const byUser=t0=>t0-lastAct<5000;
   function toast(msg){lastToast=Date.now();let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.append(t);}
     t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200);}
-  function showErr(id,msg){$(id).textContent=msg||"";$(id).hidden=!msg;}
+  // a field that stops the form: flashes red and shakes "no" (left-right, dying out), then calms down
+  function fieldShake(t){if(!t)return;t.classList.remove("shk");void t.offsetWidth;t.classList.add("shk");
+    try{navigator.vibrate&&navigator.vibrate([18,40,18]);}catch(_){}
+    clearTimeout(t.__shk);t.__shk=setTimeout(()=>t.classList.remove("shk"),1100);}
+  function showErr(id,msg){$(id).textContent=msg||"";$(id).hidden=!msg;
+    if(msg)setTimeout(()=>{const e=$(id),f=e.closest("form,.rsbody,.panel")||e.parentElement,a=document.activeElement;
+      const isF=x=>x&&/^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName);
+      let t=isF(a)&&f&&f.contains(a)?a:f&&[...f.querySelectorAll("input,select,textarea")].find(x=>!x.hidden&&x.offsetParent&&(!x.checkValidity()||(x.required&&!String(x.value).trim())));
+      fieldShake(t||e);},0);}
+  // the browser's own "required" check: no grey bubble, the field itself says no
+  document.addEventListener("invalid",e=>{e.preventDefault();const t=e.target;fieldShake(t);
+    const f=t.form;if(f&&[...f.elements].find(x=>x.willValidate&&!x.validity.valid)===t){try{t.focus({preventScroll:true});t.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}}},true);
   const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");};
   const newId=()=>Date.now().toString(36)+rnd(3);
   async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");}

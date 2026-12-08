@@ -2389,6 +2389,11 @@ button:not(.knob):not([disabled]):not(.seat):not(.bdcard):not(.lifting):active,.
 /* 8: toasts rise with a soft shadow, on an arc, and overshoot a hair */
 .toast{transition:opacity var(--m-s) var(--m-ease),transform var(--m-m) var(--m-spring)!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+
+/* a field that stops the form shakes "no": wind-up, swings that die out (slow in/out), and flashes red */
+@keyframes fshake{0%,100%{transform:none}12%{transform:translateX(-9px)}28%{transform:translateX(8px)}44%{transform:translateX(-6px)}60%{transform:translateX(4px)}76%{transform:translateX(-2px)}}
+.shk{animation:fshake 440ms var(--m-ease) both;border-color:var(--danger)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 28%,transparent)!important;transition:border-color var(--m-m) var(--m-ease),box-shadow var(--m-m) var(--m-ease)!important}
+p.err.shk,.err.shk{box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -3531,6 +3536,6 @@ button:not(.knob):not([disabled]):not(.seat):not(.bdcard):not(.lifting):active,.
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=9d3fe09260"></script>
+<script src="app.js?v=7247549b49"></script>
 </body>
 </html>
