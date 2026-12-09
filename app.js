@@ -8067,19 +8067,34 @@ const top=el("div","top");
     const S=soldiers.filter(s=>inU(s)&&!isCmdSoldier(s));return {tot:S.length,miss:S.filter(s=>!String(s.phone||"").trim()).length};};
   function renderNudges(D){
     let box=$("nudgeBox");if(!box){box=el("div","nudges");box.id="nudgeBox";D.parentNode.insertBefore(box,D);}
-    box.textContent="";const X=ndHidden();
+    box.textContent="";const X=ndHidden(),shown=[];
     const L=visRO(events).filter(x=>x.kind==="nudge"&&!x.off&&!X.includes(x.id)&&(!x.until||x.until>Date.now())).sort((a,b)=>(b.at||0)-(a.at||0));
     L.forEach(x=>{
       // a details nudge clears itself once every soldier has filled in
       // a notice about a gap disappears by itself once the gap is closed
       {const u=unitById(x.unitId);if(u){if(x.gap&&!/^(join|idle)$/.test(x.gap)&&!unitGaps(u).some(g=>g.id===x.gap))return;
         if(!x.gap&&x.act==="info"){const m=infoMissing(u);if(m.tot&&!m.miss)return;}}}
+      shown.push(x);
       const c=el("div","nudge");c.append(icon("bell","ndic"));const t=el("div","ndt");t.append(el("b",null,x.title||""),el("p",null,x.body||""));c.append(t);
       const r=el("div","ndr");const A=NUDGE_ACTS[x.act||""];
       if(A&&A.go){const go=el("button","primary sm",A.l);go.type="button";go.onclick=A.go;r.append(go);}
       const no=el("button","ghost sm","הבנתי");no.type="button";no.onclick=()=>{const H=ndHidden();H.push(x.id);try{localStorage.setItem("mp-nudge-x",JSON.stringify(H.slice(-200)));}catch(_){}renderNudges(D);};
       r.append(no);t.append(r);box.append(c);});
-    box.hidden=!box.children.length;}
+    box.hidden=!box.children.length;
+    nudgeFloat(shown,()=>renderNudges(D));}
+  // a notice the commander hasn't seen yet floats over the app when he opens it, one at a time
+  let ndFloatOn=false;
+  const ndSeen=()=>{try{return JSON.parse(localStorage.getItem("mp-nudge-seen")||"[]");}catch(_){return [];}};
+  function nudgeFloat(L,redraw){if(ndFloatOn||previewing()&&false)return;const S=ndSeen(),x=L.find(z=>!S.includes(z.id));if(!x||!$("v-home")||$("v-home").hidden)return;
+    ndFloatOn=true;const seen=()=>{const s=ndSeen();s.push(x.id);try{localStorage.setItem("mp-nudge-seen",JSON.stringify(s.slice(-300)));}catch(_){}};
+    const ov=el("div","ndfloat");ov.setAttribute("role","dialog");const c=el("div","ndfcard");ov.append(c);
+    c.append(icon("bell","ndic"),el("b",null,x.title||""),el("p",null,x.body||""));
+    const close=()=>{seen();ov.classList.add("out");setTimeout(()=>{ov.remove();ndFloatOn=false;redraw();},220);};
+    const A=NUDGE_ACTS[x.act||""];
+    if(A&&A.go){const go=el("button","primary",A.l);go.type="button";go.onclick=()=>{close();setTimeout(A.go,240);};c.append(go);}
+    const later=el("button","ghost","אחר כך");later.type="button";later.onclick=close;
+    const ok=el("button","linkbtn","הבנתי, לא להציג שוב");ok.type="button";ok.onclick=()=>{const H=ndHidden();H.push(x.id);try{localStorage.setItem("mp-nudge-x",JSON.stringify(H.slice(-200)));}catch(_){}close();};
+    c.append(later,ok);ov.onclick=e=>{if(e.target===ov)close();};document.body.append(ov);}
   // every gap a unit has, worked out from its own data: each becomes a ready notice (title, explanation, the button that fixes it)
   function unitGaps(u){if(!u)return [];const p=u.path||{},n=unitLabel(u),G=[];
     const inP=q=>{q=q||{};return ["b","g","p","m","k"].every(k=>!p[k]||q[k]===p[k]);};
