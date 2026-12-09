@@ -8088,10 +8088,11 @@ const top=el("div","top");
     if(!S.length){add("imp",0,'אין עדיין רשימת חיילים','ב'+n+' עוד אין חיילים באפליקציה. הכי מהיר: מייבאים את קובץ הצל"ם או רשימת שמות (PDF, אקסל או טקסט מהוואטסאפ), והאפליקציה מסדרת לבד.',"imp");return G;}
     const ph=SS.filter(s=>!String(s.phone||"").trim()).length;
     if(ph)add("info",ph,"חסרים פרטים אישיים של חיילים",ph+" מתוך "+SS.length+" חיילים ב"+n+" עוד לא מילאו טלפון, כתובת ופרטי הורים. שולחים את הקישור בקבוצת הוואטסאפ של המחלקה, וכל חייל ממלא בעצמו מהטלפון, בלי להתקין. הפרטים מגיעים אליכם לאישור.","info");
-    const pid=S.filter(s=>!String(s.pid||"").trim()).length;
+    const pid=S.filter(s=>!String(s.num||"").trim()).length;
     if(pid)add("pid",pid,"חסרים מספרים אישיים",pid+" אנשים ב"+n+" בלי מספר אישי. בלי מספר אישי קשה לזהות אותם בייבוא ובדוחות. נכנסים לחייל ומוסיפים, או מייבאים שוב את הצל\"ם.","sol");
-    const hasSq=units.some(x=>x.path&&p.m&&x.path.m===p.m&&x.path.p===p.p&&x.path.k);
-    const nosq=hasSq&&!p.k?SS.filter(s=>!(s.unit&&s.unit.k)).length:0;
+    // squads are a field on the soldier; only a gap where the platoon already uses squads
+    const hasSq=!p.k&&SS.some(s=>String(s.squad||"").trim());
+    const nosq=hasSq?SS.filter(s=>!String(s.squad||"").trim()).length:0;
     if(nosq)add("squad",nosq,"חיילים בלי כיתה",nosq+" חיילים ב"+n+" לא משויכים לכיתה. כשכל חייל בכיתה שלו, כל מ\"כ רואה את שלו, ודוח 1 ונוכחות מסתדרים לפי כיתות.","sol");
     if(!W.length)add("now",0,'אין אמל"ח באפליקציה','ב'+n+' עוד לא הוזן אמל"ח. מייבאים את קובץ הצל"ם, והנשקים מתחברים לחיילים לבד.',"imp");
     else{
@@ -8109,9 +8110,9 @@ const top=el("div","top");
     const wk=key(new Date(Date.now()+7*864e5)),wb=key(new Date(Date.now()-7*864e5));
     if(!E.some(x=>x.start&&/^\d/.test(x.start)&&(x.date||"")>=wb&&(x.date||"")<=wk))add("sched",0,'הלו"ז ריק','ב'+n+' אין פעילויות בלו"ז השבוע. כשהלו"ז מוזן, מסך הבית מראה מה עכשיו ומה הבא, וכולם מסונכרנים.',"sched");
     if(!E.some(x=>x.kind==="wear")&&SS.length)add("wear",0,"דיווח בלאי מהחיילים","ב"+n+" עוד לא התקבל אף דיווח בלאי. שולחים לחיילים את קישור הבלאי, והם מדווחים לבד בלי להתקין.","wear");
-    const M=allMembers.filter(m=>m.unitId===u.id);
-    if(C.length>M.length)add("join",C.length-M.length,"מפקדים שעוד לא הצטרפו","ב"+n+" רשומים "+C.length+" מפקדים, ורק "+M.length+" מחוברים לאפליקציה. שולחים להם את קישור ההצטרפות של המחלקה בוואטסאפ.","");
-    const stale=M.filter(m=>!m.lastSeen||m.lastSeen<Date.now()-14*864e5).length;
+    const ms=v=>v?(v.toMillis?v.toMillis():+v):0;
+    const M=allMembers.filter(m=>m.unitId===u.id||(m.unit&&inP(m.unit)));
+    const stale=M.filter(m=>!ms(m.lastSeen)||ms(m.lastSeen)<Date.now()-14*864e5).length;
     if(M.length&&stale===M.length)add("idle",M.length,"אף מפקד לא נכנס שבועיים","אף אחד מהמפקדים ב"+n+" לא נכנס לאפליקציה בשבועיים האחרונים. כדאי לחזור לעדכן נוכחות, בקש\"צים ואמל\"ח.","att");
     return G;}
   function nudgeCompose(){
