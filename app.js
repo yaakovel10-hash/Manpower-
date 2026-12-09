@@ -3841,8 +3841,8 @@ const top=el("div","top");
       if(d===14)add("ערב סוכות");if(d===15)add("סוכות",1);if(d>=16&&d<=20)add("חול המועד סוכות");if(d===21)add("הושענא רבה");if(d===22)add("שמחת תורה",1);}
     if(m==="Elul"&&d===29)add("ערב ראש השנה");
     if(m==="Kislev"&&d===24)add("ערב חנוכה");
-    if(m==="Kislev"&&d>=25)add("חנוכה – נר "+gem(d-24).replace(/[״׳]/g,""));
-    if(m==="Tevet"&&d<=3){const kl=hmd(addD(dt,-d)).d,n=kl-24+d;if(n<=8)add("חנוכה – נר "+gem(n).replace(/[״׳]/g,""));}
+    if(m==="Kislev"&&d>=25)add("חנוכה – נר "+(d-24));
+    if(m==="Tevet"&&d<=3){const kl=hmd(addD(dt,-d)).d,n=kl-24+d;if(n<=8)add("חנוכה – נר "+n);}
     if(m==="Tevet"&&d===10)add("צום עשרה בטבת");
     if(m==="Shevat"&&d===15)add("ט״ו בשבט");
     if(m==="Adar I"&&d===14)add("פורים קטן");
