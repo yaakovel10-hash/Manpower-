@@ -59,8 +59,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   let me=null,unsubs=[],mgmtUnsubs=[],scopeKey=null,pendingJoin=null;
   let curSoldier=null,curTab="tzalam",editingW=null;
   const today=new Date();let calY=today.getFullYear(),calM=today.getMonth(),selDay=key(today);
-  const personSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>';
-  const gunSvg='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M4 24h40l6-4h10v8H48l-4 4H30l-4 14h-9l3-14H4z"/></svg>';
+  const personSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>';
+  const gunSvg='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M4 24h40l6-4h10v8H48l-4 4H30l-4 14h-9l3-14H4z"/></svg>';
   const IMP={1:"נמוכה",2:"בינונית",3:"גבוהה",4:"דחופה"};
   /* weapon type name without a lone "צ" (= serial number marker) */
   // a plain "נשק" is written as the platoon's default gun, e.g. "נשק (M4)" (set by the platoon's commander)
@@ -167,7 +167,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(/m-?4|m-?16|car-?15|ar-?15|תבור|tavor|\btar\b|tar-?21|מיקרו|x-?95|רובה|קרבין|carbine|ארד|arad|גליל|galil|צלף|m24|m110|sr-?25|ברט|barrett|רמינגטון|remington|נשק/.test(t))return "rifle";
     return "box";
   }
-  const weaponIcon=t=>'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(WICON[weaponKind(t)]||WICON[{pointer:"scope",gl:"launcher"}[weaponKind(t)]||"box"])+'</svg>';
+  const weaponIcon=t=>'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(WICON[weaponKind(t)]||WICON[{pointer:"scope",gl:"launcher"}[weaponKind(t)]||"box"])+'</svg>';
 
   const ST={pending:"ממתין לאישור",approved:"אושר",rejected:"נדחה"};
 
@@ -430,7 +430,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // a bouncing arrow at the exact spot of the button to press
   function instArrow(k){let x=$("instArrow");if(k==="other"){if(x)x.remove();return;}
     if(!x){x=el("div","instarrow");x.id="instArrow";x.setAttribute("aria-hidden","true");
-      x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg>';document.body.append(x);}
+      x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg>';document.body.append(x);}
     // a Hebrew (or Arabic) iPhone mirrors Safari's bars: the ⋯ / share button moves to the left side
     const rtl=/^(he|iw|ar|fa|ur)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"");
     x.className="instarrow at-"+k+(rtl?" rtl":"");}
@@ -2302,7 +2302,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     {const N=sNotes(s),ul=$("dNotes");ul.textContent="";$("dNoteBox").classList.toggle("has",N.length>0);$("dNoteN").textContent=N.length?String(N.length):"";
       {const d=document.querySelector("#dNoteBox .nbhead .ndot");if(d)d.replaceWith(icon("note","secico"));}
      N.forEach(g=>{const li=el("li");const t=el("div","nltext",g.text);const meta=[g.by||"",g.at?new Date(g.at).toLocaleDateString("he-IL"):""].filter(Boolean).join(" · ");
-       if(meta){const m=el("span","nlmeta"," · ");if(g.by){const pen=el("span","nlpen");pen.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>';m.append(pen);}
+       if(meta){const m=el("span","nlmeta"," · ");if(g.by){const pen=el("span","nlpen");pen.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>';m.append(pen);}
          m.append(meta);t.append(m);}
        const x=el("button","nlx","✕");x.type="button";x.setAttribute("aria-label","מחיקת ההערה");
        x.onclick=()=>{if(!x.classList.contains("armed")){x.classList.add("armed");x.textContent="למחוק?";setTimeout(()=>{x.classList.remove("armed");x.textContent="✕";},3000);return;}delNote(s,g.id);};
@@ -4409,7 +4409,7 @@ const top=el("div","top");
     const inp=el("input");inp.type="search";inp.id=id+"In";inp.placeholder=ph||"חיפוש שם…";inp.autocomplete="off";inp.setAttribute("role","combobox");
     const list=el("ul","pklist");list.hidden=true;
     const chip=el("div","pkchip");chip.hidden=true;
-    const wrap=el("label","searchbox pksearch");wrap.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';wrap.append(inp);
+    const wrap=el("label","searchbox pksearch");wrap.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';wrap.append(inp);
     box.append(chip,wrap,list);
     const draw=()=>{
       const q=nameToks(inp.value).join(" ");const raw=inp.value.trim();
@@ -7147,7 +7147,7 @@ const top=el("div","top");
     clip:'<rect x="5.5" y="5" width="13" height="16" rx="2.5"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/>'
   };
   const EMO={"📅":"cal","🏠":"home","📝":"doc","✅":"check","⚠️":"alert","⚠":"alert","🙏":"clock","🧭":"nav","🧩":"grid","🔔":"bell","🎨":"type","🧰":"tool","💬":"chat","🛠":"code","📖":"book","↺":"undo","📥":"inbox","📊":"chart","👁":"eye","🎒":"pack","⚙︎":"gear","⚙":"gear","➕":"plus","✏️":"edit","✏":"edit","🗑":"trash","📦":"stack","📱":"phone","🌐":"globe","🏃":"run","👥":"users","🗂":"folder","📋":"clip","📄":"doc"};
-  function icon(n,cls){const x=el("span","ico"+(cls?" "+cls:""));x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[n]||"")+"</svg>";return x;}
+  function icon(n,cls){const x=el("span","ico"+(cls?" "+cls:""));x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[n]||"")+"</svg>";return x;}
   // "📊 נתוני שימוש" → [icon, "נתוני שימוש"]; text without a known emoji stays as is
   function emoSplit(t){const m=/^(\S+?)\s+([\s\S]+)$/.exec(String(t||""));if(m){const k=EMO[m[1]]||EMO[m[1].replace(/️/g,"")];if(k)return [icon(k),m[2]];}return [null,String(t||"")];}
   const shAct=(b,t,f,cls)=>{const [ic,tt]=emoSplit(t),x=el("button","rsact"+(cls?" "+cls:""));if(ic)x.append(ic);x.append(tt);x.type="button";x.onclick=()=>{closeSheet();f();};b.append(x);return x;};
@@ -7967,7 +7967,7 @@ const top=el("div","top");
     {const t=document.querySelector('#homeTiles > .tile[href="#attend"]');if(t){let b=t.querySelector(".chkadd");
       if(!canWrite()||L.length){if(b)b.remove();}
       else if(!b){b=el("button","chkadd");b.type="button";b.setAttribute("aria-label","סימון נוכחות מהיר, למשל עלייה לאוטובוס");
-        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l1.6 1.6L8.5 5.7M4 15l1.6 1.6 2.9-2.9"/><path d="M12 7.5h8M12 15.5h8"/></svg>';b.append(el("span",null,"סימון נוכחות מהיר"));
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l1.6 1.6L8.5 5.7M4 15l1.6 1.6 2.9-2.9"/><path d="M12 7.5h8M12 15.5h8"/></svg>';b.append(el("span",null,"סימון נוכחות מהיר"));
         const stop=e=>{e.stopPropagation();};b.addEventListener("pointerdown",stop);b.addEventListener("touchstart",stop,{passive:true});
         b.onclick=e=>{e.preventDefault();e.stopPropagation();openChkNew();};t.append(b);}
       // the topic's alert count sits in the same corner: the pill moves over to make room
@@ -8323,7 +8323,7 @@ const top=el("div","top");
     const g=shGroup(b,"🧭 סרגל ניווט תחתון",sum());
     navPicker(g.body,"set",()=>g.sub(sum()));
   }
-  const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const MORE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   // the order of the cards inside "עוד" (your own, or the shown unit's default for the developer)
   function moreOrder(){const P=prefSrc();return P&&Array.isArray(P.moreOrder)?P.moreOrder:[];}
   function moreSorted(T){const O=moreOrder();if(!O.length)return T;const ix=t=>{const i=O.indexOf(t.getAttribute("href").slice(1));return i<0?999:i;};

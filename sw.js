@@ -1,6 +1,6 @@
 // מעקב כוח אדם – שמירת האפליקציה בטלפון כדי שתיפתח מיד, גם בלי אינטרנט.
 // הנתונים עצמם (חיילים, אמל"ח וכו') נשמרים על ידי Firebase, לא כאן.
-const CACHE = "manpower-v12";
+const CACHE = "manpower-v13";
 const SHELL = [
   "./",
   "./index.html",
