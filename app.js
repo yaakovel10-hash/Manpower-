@@ -7246,7 +7246,7 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
           shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));}
 }
@@ -7598,7 +7598,7 @@ const top=el("div","top");
   /* how a log line reads */
   const AL_COL={pushTokens:"רישום הטלפון להתראות",selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
-  const AL_EVK={inc:"אירוע משמעת / בטיחות",mkev:"הערכת מ\"כ מתרגל",mkcfg:"מ\"כים מתרגלים",chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_EVK={nudge:"התראה למסגרת",inc:"אירוע משמעת / בטיחות",mkev:"הערכת מ\"כ מתרגל",mkcfg:"מ\"כים מתרגלים",chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"כרטיסיות",start:"שעה",end:"שעה",absType:"סוג"};
   // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
   const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
@@ -8046,9 +8046,62 @@ const top=el("div","top");
     L.forEach((l,i)=>{l.style.maxHeight=Math.max(60,T-(h[i]-lh[i]))+"px";});D.classList.remove("meas");
     L.forEach(l=>dFitOne(l));}
   function dFit(box){box.classList.add("dwrap");box.addEventListener("scroll",()=>dFade(box),{passive:true});if(dFitRO)dFitRO.observe(box);if(box.isConnected)dFitOne(box);else requestAnimationFrame(()=>dFitOne(box));}
+
+  /* ---------- developer → a unit: a targeted notice about something its commanders still need to do, with the button that does it ---------- */
+  const NUDGE_ACTS={
+    info:{l:'שליחת קישור לחיילים למילוי פרטים',go:()=>openSoldierLink("info")},
+    att:{l:"פתיחת סימון נוכחות",go:()=>{location.hash="attend";}},
+    imp:{l:'ייבוא חיילים ואמל"ח מקובץ',go:()=>{location.hash="soldiers";setTimeout(()=>$("openImp").click(),80);}},
+    tz:{l:'פתיחת מסך האמל"ח',go:()=>{location.hash="verify";}},
+    "":{l:"",go:null}};
+  const ndHidden=()=>{try{return JSON.parse(localStorage.getItem("mp-nudge-x")||"[]");}catch(_){return [];}};
+  // personal details count as filled when the soldier has a phone number
+  const infoMissing=u=>{const p=u&&u.path||{},inU=s=>{const q=s.unit||{};return ["b","g","p","m","k"].every(k=>!p[k]||q[k]===p[k]);};
+    const S=soldiers.filter(s=>inU(s)&&!isCmdSoldier(s));return {tot:S.length,miss:S.filter(s=>!String(s.phone||"").trim()).length};};
+  function renderNudges(D){
+    let box=$("nudgeBox");if(!box){box=el("div","nudges");box.id="nudgeBox";D.parentNode.insertBefore(box,D);}
+    box.textContent="";const X=ndHidden();
+    const L=visRO(events).filter(x=>x.kind==="nudge"&&!x.off&&!X.includes(x.id)&&(!x.until||x.until>Date.now())).sort((a,b)=>(b.at||0)-(a.at||0));
+    L.forEach(x=>{
+      // a details nudge clears itself once every soldier has filled in
+      if(x.act==="info"){const u=unitById(x.unitId);if(u){const m=infoMissing(u);if(m.tot&&!m.miss)return;}}
+      const c=el("div","nudge");c.append(icon("bell","ndic"));const t=el("div","ndt");t.append(el("b",null,x.title||""),el("p",null,x.body||""));c.append(t);
+      const r=el("div","ndr");const A=NUDGE_ACTS[x.act||""];
+      if(A&&A.go){const go=el("button","primary sm",A.l);go.type="button";go.onclick=A.go;r.append(go);}
+      const no=el("button","ghost sm","הבנתי");no.type="button";no.onclick=()=>{const H=ndHidden();H.push(x.id);try{localStorage.setItem("mp-nudge-x",JSON.stringify(H.slice(-200)));}catch(_){}renderNudges(D);};
+      r.append(no);t.append(r);box.append(c);});
+    box.hidden=!box.children.length;}
+  function nudgeCompose(){
+    const b=sheet("התראה למסגרת");
+    b.append(el("div","mini","בוחרים מסגרת ונושא. המפקדים שלה יקבלו התראה לטלפון וכרטיס במסך הבית, עם כפתור שעושה בדיוק את מה שצריך."));
+    const sel=el("select");const lu=el("label","f","מסגרת");lu.append(sel);unitOptions(sel,curView()!=="*"&&unitById(curView())?curView():undefined);b.append(lu);
+    const T={info:"פרטים אישיים חסרים",att:"נוכחות לא נבדקת",imp:"אין חיילים או אמל\"ח",tz:"אמל\"ח לא מעודכן","":"טקסט חופשי"};
+    const ts=el("select");Object.entries(T).forEach(([k,v])=>{const o=el("option",null,v);o.value=k;ts.append(o);});const lt=el("label","f","נושא");lt.append(ts);b.append(lt);
+    const ti=el("input");ti.type="text";ti.maxLength=70;const l1=el("label","f","כותרת");l1.append(ti);
+    const bo=el("textarea");bo.rows=4;bo.maxLength=400;const l2=el("label","f","הסבר");l2.append(bo);b.append(l1,l2);
+    const stat=el("div","mini");b.append(stat);
+    const fill=()=>{const u=unitById(sel.value),k=ts.value,n=u?unitLabel(u):"";stat.textContent="";
+      if(k==="info"){const m=infoMissing(u);ti.value="חסרים פרטים אישיים של חיילים";
+        bo.value=(m.miss?m.miss+" מתוך "+m.tot+" חיילים ב"+n+" עוד לא מילאו טלפון, כתובת ופרטי הורים.":"כדאי שכל החיילים ב"+n+" ימלאו טלפון, כתובת ופרטי הורים.")+" לוחצים על הכפתור כאן, שולחים את הקישור בקבוצת הוואטסאפ של המחלקה, וכל חייל ממלא בעצמו מהטלפון, בלי להתקין. הפרטים מגיעים אליכם לאישור.";
+        stat.textContent=m.tot?"כרגע: "+(m.tot-m.miss)+" מתוך "+m.tot+" מילאו. כשכולם ימלאו, הכרטיס ייעלם לבד.":"";}
+      else if(k==="att"){ti.value="סימון נוכחות יומי";bo.value="הנוכחות ב"+n+" לא נבדקת. פעם ביום פותחים את מסך החיילים ומסמנים מי נמצא. לוקח דקה, ומזין את דוח 1 ואת מסך הבית.";}
+      else if(k==="imp"){ti.value='להכניס את החיילים והאמל"ח';bo.value='ב'+n+' עוד אין רשימת חיילים או אמל"ח. הכי מהיר: מייבאים את קובץ הצל"ם או רשימת השמות (PDF, אקסל או טקסט מהוואטסאפ), והאפליקציה מסדרת לבד.';}
+      else if(k==="tz"){ti.value='לעדכן את האמל"ח';bo.value='יש ב'+n+' פריטי אמל"ח בלי חותם או עם התראות פתוחות. נכנסים למסך האמל"ח ומטפלים בהתראות לפי הסדר.';}
+      else{ti.value="";bo.value="";}};
+    sel.onchange=ts.onchange=fill;fill();
+    const er=el("p","err");er.hidden=true;er.id="ndErr";const sv=el("button","primary","שליחה");sv.type="button";
+    sv.onclick=async()=>{const u=unitById(sel.value);if(!ti.value.trim()){showErr("ndErr","כתבו כותרת.");ti.focus();return;}if(!u){showErr("ndErr","בחרו מסגרת.");return;}
+      sv.disabled=true;const ok=await write("events/"+newId(),{kind:"nudge",unit:Object.assign({},u.path),unitId:u.id,title:ti.value.trim(),body:bo.value.trim(),act:ts.value,addedBy:uid,at:Date.now(),until:Date.now()+14*864e5},"ndErr");
+      sv.disabled=false;if(ok){closeSheet();toast("נשלח ל"+unitLabel(u));}};
+    b.append(er,sv);
+    // what was already sent: switch off
+    const S=visRO(events).filter(x=>x.kind==="nudge"&&!x.off).sort((a,c)=>(c.at||0)-(a.at||0));
+    if(S.length){b.append(el("h3","d1h","פעילות עכשיו"));S.forEach(x=>{const r=el("div","rep1xr");r.append(el("b",null,x.title),el("span","rep1xg",unitLabel(unitById(x.unitId))||""));
+      const off=el("button","linkbtn danger","הפסקה");off.type="button";off.onclick=async()=>{if(await patch("events/"+x.id,{off:true})){r.remove();toast("הופסק");}};r.append(off);b.append(r);});}}
   function renderDash(){
     try{renderChk();}catch(e){console.warn("chk",e);}
     const D=$("homeDash");if(!D)return;
+    try{renderNudges(D);}catch(e){console.warn("nudge",e);}
     // data view: the soldiers card first, then the summary, then the other cards (all in one column)
     {const G=$("homeTiles"),hs=G.previousElementSibling;
       if(homeClassic){if(D.parentNode===G)$("todo").after(D);}else if(D.parentNode!==G)G.prepend(D);

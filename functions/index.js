@@ -66,6 +66,7 @@ exports.pushEventNew = functions.firestore.document("events/{id}").onCreate(asyn
   const d = snap.data();
   if (d.kind === "med" && d.status === "pending") return send("md", "פנייה רפואית חדשה", join(await nameOf(d), d.reason || d.title), "med", d.unit, d.addedBy, { maxDepth: 4 });
   if (d.kind === "task" && d.pri === 1) return send("tk", "משימה דחופה חדשה", join(d.title, d.who ? "באחריות " + d.who : ""), "tasks", d.unit, d.addedBy);
+  if (d.kind === "nudge") return send("ng", String(d.title || "התראה"), d.body || "", "", d.unit, d.addedBy);
   if (d.kind === "wear") return send("wr", "דיווח בלאי חדש", join(await nameOf(d), d.item) + (d.via === "link" ? " (מהקישור)" : ""), "wear", d.unit, d.addedBy);
 });
 
