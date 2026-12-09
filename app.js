@@ -258,7 +258,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       else if(f.t==="chk"){inp=el("input");inp.type="checkbox";inp.checked=!!v;const L=el("label","rstog");const tx=el("span","rstx");tx.append(el("b",null,f.l));L.append(tx,inp);I[f.k]=inp;Wr[f.k]=L;b.append(L);return;}
       else{inp=el("input");inp.type=f.t==="num"?"number":f.t||"text";if(f.t==="num")inp.inputMode="numeric";inp.value=v==null?"":v;}
       if(f.max)inp.maxLength=f.max;if(f.ph)inp.placeholder=f.ph;if(f.t==="time"||f.t==="date"||f.t==="num")inp.classList.add("ltrin");
-      const L=el("label","f",f.l);L.append(inp);if(f.h)L.append(el("span","hint",f.h));I[f.k]=inp;Wr[f.k]=L;
+      const L=el("label","f",f.l);
+      // a hint next to a half-width field sits on the label line, so the two boxes of the row stay the same height
+      if(f.h&&f.half){L.append(el("span","hint hin"," · "+f.h));L.append(inp);}else{L.append(inp);if(f.h)L.append(el("span","hint",f.h));}I[f.k]=inp;Wr[f.k]=L;
       if(f.half){if(!row){row=el("div","row2");b.append(row);}row.append(L);if(row.children.length>=2)row=null;}else{row=null;b.append(L);}});
     // fields that only matter for some answers (hours vs all day, amount vs "other")
     const cur=k=>{const i=I[k];return i.type==="checkbox"?i.checked:i.value;};
