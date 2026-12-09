@@ -8053,6 +8053,13 @@ const top=el("div","top");
     att:{l:"פתיחת סימון נוכחות",go:()=>{location.hash="attend";}},
     imp:{l:'ייבוא חיילים ואמל"ח מקובץ',go:()=>{location.hash="soldiers";setTimeout(()=>$("openImp").click(),80);}},
     tz:{l:'פתיחת מסך האמל"ח',go:()=>{location.hash="verify";}},
+    sol:{l:"פתיחת ניהול חיילים",go:()=>{location.hash="soldiers";}},
+    reqs:{l:'פתיחת הבקש"צים',go:()=>{location.hash="reqs";}},
+    tasks:{l:"פתיחת המשימות",go:()=>{location.hash="tasks";}},
+    fit:{l:"פתיחת כושר",go:()=>{location.hash="fit";}},
+    sched:{l:'פתיחת הלו"ז',go:()=>{location.hash="sched";}},
+    wear:{l:"שליחת קישור בלאי לחיילים",go:()=>openSoldierLink("wear")},
+    rqlink:{l:'שליחת קישור בקש"צ לחיילים',go:()=>openSoldierLink("req")},
     "":{l:"",go:null}};
   const ndHidden=()=>{try{return JSON.parse(localStorage.getItem("mp-nudge-x")||"[]");}catch(_){return [];}};
   // personal details count as filled when the soldier has a phone number
@@ -8064,18 +8071,69 @@ const top=el("div","top");
     const L=visRO(events).filter(x=>x.kind==="nudge"&&!x.off&&!X.includes(x.id)&&(!x.until||x.until>Date.now())).sort((a,b)=>(b.at||0)-(a.at||0));
     L.forEach(x=>{
       // a details nudge clears itself once every soldier has filled in
-      if(x.act==="info"){const u=unitById(x.unitId);if(u){const m=infoMissing(u);if(m.tot&&!m.miss)return;}}
+      // a notice about a gap disappears by itself once the gap is closed
+      {const u=unitById(x.unitId);if(u){if(x.gap&&!/^(join|idle)$/.test(x.gap)&&!unitGaps(u).some(g=>g.id===x.gap))return;
+        if(!x.gap&&x.act==="info"){const m=infoMissing(u);if(m.tot&&!m.miss)return;}}}
       const c=el("div","nudge");c.append(icon("bell","ndic"));const t=el("div","ndt");t.append(el("b",null,x.title||""),el("p",null,x.body||""));c.append(t);
       const r=el("div","ndr");const A=NUDGE_ACTS[x.act||""];
       if(A&&A.go){const go=el("button","primary sm",A.l);go.type="button";go.onclick=A.go;r.append(go);}
       const no=el("button","ghost sm","הבנתי");no.type="button";no.onclick=()=>{const H=ndHidden();H.push(x.id);try{localStorage.setItem("mp-nudge-x",JSON.stringify(H.slice(-200)));}catch(_){}renderNudges(D);};
       r.append(no);t.append(r);box.append(c);});
     box.hidden=!box.children.length;}
+  // every gap a unit has, worked out from its own data: each becomes a ready notice (title, explanation, the button that fixes it)
+  function unitGaps(u){if(!u)return [];const p=u.path||{},n=unitLabel(u),G=[];
+    const inP=q=>{q=q||{};return ["b","g","p","m","k"].every(k=>!p[k]||q[k]===p[k]);};
+    const S=soldiers.filter(s=>inP(s.unit)),SS=S.filter(s=>!isCmdSoldier(s)),C=S.filter(isCmdSoldier),W=weapons.filter(w=>inP(w.unit)),E=events.filter(x=>inP(x.unit)),t=todayKey();
+    const add=(id,cnt,title,body,act)=>G.push({id,cnt,title,body,act});
+    if(!S.length){add("imp",0,'אין עדיין רשימת חיילים','ב'+n+' עוד אין חיילים באפליקציה. הכי מהיר: מייבאים את קובץ הצל"ם או רשימת שמות (PDF, אקסל או טקסט מהוואטסאפ), והאפליקציה מסדרת לבד.',"imp");return G;}
+    const ph=SS.filter(s=>!String(s.phone||"").trim()).length;
+    if(ph)add("info",ph,"חסרים פרטים אישיים של חיילים",ph+" מתוך "+SS.length+" חיילים ב"+n+" עוד לא מילאו טלפון, כתובת ופרטי הורים. שולחים את הקישור בקבוצת הוואטסאפ של המחלקה, וכל חייל ממלא בעצמו מהטלפון, בלי להתקין. הפרטים מגיעים אליכם לאישור.","info");
+    const pid=S.filter(s=>!String(s.pid||"").trim()).length;
+    if(pid)add("pid",pid,"חסרים מספרים אישיים",pid+" אנשים ב"+n+" בלי מספר אישי. בלי מספר אישי קשה לזהות אותם בייבוא ובדוחות. נכנסים לחייל ומוסיפים, או מייבאים שוב את הצל\"ם.","sol");
+    const hasSq=units.some(x=>x.path&&p.m&&x.path.m===p.m&&x.path.p===p.p&&x.path.k);
+    const nosq=hasSq&&!p.k?SS.filter(s=>!(s.unit&&s.unit.k)).length:0;
+    if(nosq)add("squad",nosq,"חיילים בלי כיתה",nosq+" חיילים ב"+n+" לא משויכים לכיתה. כשכל חייל בכיתה שלו, כל מ\"כ רואה את שלו, ודוח 1 ונוכחות מסתדרים לפי כיתות.","sol");
+    if(!W.length)add("now",0,'אין אמל"ח באפליקציה','ב'+n+' עוד לא הוזן אמל"ח. מייבאים את קובץ הצל"ם, והנשקים מתחברים לחיילים לבד.',"imp");
+    else{
+      const nogun=SS.filter(s=>!W.some(w=>w.owner===s.id&&isGun(w))).length;
+      if(nogun)add("nogun",nogun,'חיילים בלי נשק חתום',nogun+" חיילים ב"+n+" בלי נשק אישי חתום. בודקים אם הם באמת בלי נשק, או שהחתימה לא הוזנה.","tz");
+      const free=W.filter(w=>!w.owner).length;
+      if(free)add("free",free,'אמל"ח שלא חתום על אף אחד',free+' פריטי אמל"ח ב'+n+' לא חתומים על אף חייל. מחתימים אותם או מסמנים מה באחסון.',"tz");
+      const ns=SS.reduce((k,s)=>k+(sightGaps(s.id).length?1:0),0);
+      if(ns)add("sight",ns,"נשקים בלי כוונת",ns+" חיילים ב"+n+" עם נשק שאין עליו כוונת מורכבת. מוסיפים את הכוונת או מסמנים שהנשק בלי כוונת.","tz");}
+    const pr=requests.filter(r=>inP(r.unit)&&r.status==="pending"&&(r.at||0)<Date.now()-864e5).length;
+    if(pr)add("reqs",pr,'בקש"צים שמחכים יותר מיום',pr+' בקש"צים ב'+n+' מחכים לתשובה יותר מיממה. החיילים מחכים: מאשרים או דוחים.',"reqs");
+    const late=E.filter(x=>x.kind==="task"&&!x.done&&x.due&&x.due<t).length;
+    if(late)add("tasks",late,"משימות באיחור",late+" משימות ב"+n+" עברו את תאריך היעד. מסיימים, דוחים את התאריך או מוחקים מה שכבר לא רלוונטי.","tasks");
+    if(!E.some(x=>x.kind==="fit"))add("fit",0,"עוד לא הוזנו תוצאות כושר","ב"+n+" אין עדיין תוצאות כושר. מזינים את המבדק האחרון, ואפשר לעקוב אחרי השיפור של כל חייל.","fit");
+    const wk=key(new Date(Date.now()+7*864e5)),wb=key(new Date(Date.now()-7*864e5));
+    if(!E.some(x=>x.start&&/^\d/.test(x.start)&&(x.date||"")>=wb&&(x.date||"")<=wk))add("sched",0,'הלו"ז ריק','ב'+n+' אין פעילויות בלו"ז השבוע. כשהלו"ז מוזן, מסך הבית מראה מה עכשיו ומה הבא, וכולם מסונכרנים.',"sched");
+    if(!E.some(x=>x.kind==="wear")&&SS.length)add("wear",0,"דיווח בלאי מהחיילים","ב"+n+" עוד לא התקבל אף דיווח בלאי. שולחים לחיילים את קישור הבלאי, והם מדווחים לבד בלי להתקין.","wear");
+    const M=allMembers.filter(m=>m.unitId===u.id);
+    if(C.length>M.length)add("join",C.length-M.length,"מפקדים שעוד לא הצטרפו","ב"+n+" רשומים "+C.length+" מפקדים, ורק "+M.length+" מחוברים לאפליקציה. שולחים להם את קישור ההצטרפות של המחלקה בוואטסאפ.","");
+    const stale=M.filter(m=>!m.lastSeen||m.lastSeen<Date.now()-14*864e5).length;
+    if(M.length&&stale===M.length)add("idle",M.length,"אף מפקד לא נכנס שבועיים","אף אחד מהמפקדים ב"+n+" לא נכנס לאפליקציה בשבועיים האחרונים. כדאי לחזור לעדכן נוכחות, בקש\"צים ואמל\"ח.","att");
+    return G;}
   function nudgeCompose(){
     const b=sheet("התראה למסגרת");
     b.append(el("div","mini","בוחרים מסגרת ונושא. המפקדים שלה יקבלו התראה לטלפון וכרטיס במסך הבית, עם כפתור שעושה בדיוק את מה שצריך."));
     const sel=el("select");const lu=el("label","f","מסגרת");lu.append(sel);unitOptions(sel,curView()!=="*"&&unitById(curView())?curView():undefined);b.append(lu);
-    const T={info:"פרטים אישיים חסרים",att:"נוכחות לא נבדקת",imp:"אין חיילים או אמל\"ח",tz:"אמל\"ח לא מעודכן","":"טקסט חופשי"};
+    const gbox=el("div","ngaps");b.append(el("h3","d1h","פערים שנמצאו"),gbox);
+    let gsel=new Set();
+    const drawGaps=()=>{gbox.textContent="";const G=unitGaps(unitById(sel.value));gsel=new Set(G.map(g=>g.id));
+      if(!G.length){gbox.append(el("div","mini","לא נמצאו פערים במסגרת הזאת."));}
+      G.forEach(g=>{const r=el("button","vfmr on");r.type="button";const ck=el("span","vfmck","✓");
+        const tx=el("span","ngtx");tx.append(el("b",null,g.title),el("span","mini",g.body));r.append(ck,tx);
+        r.onclick=()=>{const on=!gsel.has(g.id);on?gsel.add(g.id):gsel.delete(g.id);r.classList.toggle("on",on);ck.textContent=on?"✓":"";gs.textContent=gsel.size?"שליחת "+gsel.size+(gsel.size===1?" התראה":" התראות"):"בחרו פער";gs.disabled=!gsel.size;};
+        gbox.append(r);});
+      gs.textContent=G.length?"שליחת "+G.length+(G.length===1?" התראה":" התראות"):"אין מה לשלוח";gs.disabled=!G.length;};
+    const gs=el("button","primary","");gs.type="button";
+    gs.onclick=async()=>{const u=unitById(sel.value);const G=unitGaps(u).filter(g=>gsel.has(g.id));if(!G.length)return;gs.disabled=true;
+      let n=0;for(const g of G){if(await write("events/"+newId(),{kind:"nudge",unit:Object.assign({},u.path),unitId:u.id,gap:g.id,title:g.title,body:g.body,act:g.act,addedBy:uid,at:Date.now(),until:Date.now()+14*864e5}))n++;}
+      closeSheet();toast("נשלחו "+n+" התראות ל"+unitLabel(u));};
+    b.append(gs);
+    b.append(el("h3","d1h","או התראה בנוסח חופשי"));
+    const T={"":"טקסט חופשי",info:"פרטים אישיים חסרים",att:"נוכחות לא נבדקת",imp:"אין חיילים או אמל\"ח",tz:"אמל\"ח לא מעודכן"};
     const ts=el("select");Object.entries(T).forEach(([k,v])=>{const o=el("option",null,v);o.value=k;ts.append(o);});const lt=el("label","f","נושא");lt.append(ts);b.append(lt);
     const ti=el("input");ti.type="text";ti.maxLength=70;const l1=el("label","f","כותרת");l1.append(ti);
     const bo=el("textarea");bo.rows=4;bo.maxLength=400;const l2=el("label","f","הסבר");l2.append(bo);b.append(l1,l2);
@@ -8088,7 +8146,7 @@ const top=el("div","top");
       else if(k==="imp"){ti.value='להכניס את החיילים והאמל"ח';bo.value='ב'+n+' עוד אין רשימת חיילים או אמל"ח. הכי מהיר: מייבאים את קובץ הצל"ם או רשימת השמות (PDF, אקסל או טקסט מהוואטסאפ), והאפליקציה מסדרת לבד.';}
       else if(k==="tz"){ti.value='לעדכן את האמל"ח';bo.value='יש ב'+n+' פריטי אמל"ח בלי חותם או עם התראות פתוחות. נכנסים למסך האמל"ח ומטפלים בהתראות לפי הסדר.';}
       else{ti.value="";bo.value="";}};
-    sel.onchange=ts.onchange=fill;fill();
+    sel.onchange=()=>{fill();drawGaps();};ts.onchange=fill;fill();drawGaps();
     const er=el("p","err");er.hidden=true;er.id="ndErr";const sv=el("button","primary","שליחה");sv.type="button";
     sv.onclick=async()=>{const u=unitById(sel.value);if(!ti.value.trim()){showErr("ndErr","כתבו כותרת.");ti.focus();return;}if(!u){showErr("ndErr","בחרו מסגרת.");return;}
       sv.disabled=true;const ok=await write("events/"+newId(),{kind:"nudge",unit:Object.assign({},u.path),unitId:u.id,title:ti.value.trim(),body:bo.value.trim(),act:ts.value,addedBy:uid,at:Date.now(),until:Date.now()+14*864e5},"ndErr");
