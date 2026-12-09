@@ -7003,6 +7003,7 @@ const top=el("div","top");
     ["ניהול מסגרות וקישורים","מסגרות קישור הצטרפות הזמנה מפקדים פלוגה מחלקה",()=>{location.hash="units";},()=>!$("openUnits").hidden],
     ['קישור לחיילים לבקש"צ','קישור חיילים בקשצ לינק בלי אפליקציה',()=>openSoldierLink("req")],
     ['קישור לחיילים לדיווח בלאי','קישור חיילים בלאי לינק בלי אפליקציה',()=>openSoldierLink("wear")],
+    ['קישור לחיילים: מילוי פרטים אישיים','קישור חיילים פרטים אישיים טלפון כתובת הורים לינק',()=>openSoldierLink("info")],
     ["עריכת הפרטים שלי","שם מספר אישי תפקיד פרטים שלי פרופיל",()=>$("editMe").click()],
     ["התנתקות","יציאה לצאת חשבון גוגל logout",()=>$("logout").click()]
   ];
@@ -7256,7 +7257,8 @@ const top=el("div","top");
     if(r==="attend"){shSec(b,"פעולות");
       shAct(b,"+ הוספת חייל",()=>{location.hash="soldiers";setTimeout(()=>$("openS").click(),80);});
       shAct(b,"📄 ייבוא חיילים מ-PDF, אקסל או פתק",()=>{location.hash="soldiers";setTimeout(()=>$("openImp").click(),80);});
-      shAct(b,"👥 ניהול חיילים, בחירה ומחיקה",goHash("soldiers"));}
+      shAct(b,"👥 ניהול חיילים, בחירה ומחיקה",goHash("soldiers"));
+      shAct(b,"🔗 קישור לחיילים: מילוי פרטים אישיים",()=>{closeSheet();setTimeout(()=>openSoldierLink("info"),250);});}
     if(r==="verify"){shSec(b,"פעולות");
       shAct(b,'+ הוספת אמל"ח',()=>{location.hash="weapons";setTimeout(()=>{closeCard();openW(null);$("wType").focus();},60);});
       shAct(b,"📄 ייבוא מ-PDF או אקסל",()=>{location.hash="soldiers";setTimeout(()=>$("openImp").click(),80);});
