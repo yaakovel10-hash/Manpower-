@@ -388,7 +388,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     ALL.forEach(i=>{const hide=!ids.includes(i),el_=$(i);
       if(hide&&!el_.hidden&&HEAVY[i]){HEAVY[i].forEach(x=>{const n=$(x);if(n)n.textContent="";});}
       const opening=!hide&&el_.hidden;el_.hidden=hide;
-      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"translateY(-1px)",offset:.7},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.9,.3,1)"});}catch(_){}});
+      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"translateY(-1px)",offset:.7},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.9,.3,1)"});}catch(_){}
+      if(opening&&!RM&&dialOn())try{[...el_.children].filter(c=>!c.hidden&&c.offsetParent!==null).slice(0,10).forEach((c,k)=>wa(c,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:300,delay:60+k*45,fill:"backwards"}));}catch(_){}});
     try{mkNames();}catch(_){}
     try{applySens();}catch(_){}
     {const st=$("tileStats");if(st){const on=!!realAdmin&&!asUser;if(st.hidden===on)st.hidden=!on;if(on){const n=allMembers.filter(m=>{const l=m.lastSeen&&(m.lastSeen.toMillis?m.lastSeen.toMillis():+m.lastSeen);return l&&Date.now()-l<864e5;}).length;$("cntSt").textContent=n+" נכנסו היום";}}}
@@ -7254,7 +7255,12 @@ const top=el("div","top");
       if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
           shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));
-          shTog(B,"📈 חוגות מונפשות","העיגולים הופכים לחוגות עם שנתות שנדלקות אחת אחרי השנייה, והמספרים עולים לאט. רק לך, רק בטלפון הזה",dialOn(),v=>{try{localStorage.setItem("mp-dial",v?"1":"0");}catch(_){}fastClear();location.reload();});}
+          shTog(B,"📈 מצב חוגה","כל האפליקציה בסגנון לוח הבקרה מהסרטון: רקע שחור, צבע הדגשה אחד, חוגות ופסים של שנתות, ותנועה שמאטה לקראת הסוף. רק לך, רק בטלפון הזה",dialOn(),v=>{try{localStorage.setItem("mp-dial",v?"1":"0");}catch(_){}fastClear();location.reload();});
+          if(dialOn()){const row=el("div","dacc-row"),cur=document.documentElement.getAttribute("data-dacc")||"red";
+            [["red","#e5484d","אדום"],["amber","#f5a524","ענבר"],["green","#46a758","ירוק"],["blue","#4c9aff","כחול"],["violet","#9d6bff","סגול"],["white","#e8e8e8","לבן"]].forEach(([k,c,n])=>{
+              const bt=el("button");bt.type="button";bt.style.background=c;bt.setAttribute("aria-label","צבע הדגשה: "+n);bt.setAttribute("aria-pressed",k===cur?"true":"false");
+              bt.onclick=()=>{document.documentElement.setAttribute("data-dacc",k);try{localStorage.setItem("mp-dial-acc",k);}catch(_){}row.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===bt?"true":"false"));};row.append(bt);});
+            B.append(el("div","mini","צבע ההדגשה במצב חוגה"),row);}}
 }
       stSearchIndex(b,srch);
       return;}
@@ -8413,8 +8419,10 @@ const top=el("div","top");
     const max=Math.max(1,...rows.map(r=>r.a+(r.b||0))),H=46,base=56;let p='<svg viewBox="0 0 116 74" aria-hidden="true">';
     p+='<line x1="0" x2="116" y1="'+(base+.5)+'" y2="'+(base+.5)+'" style="stroke:var(--line)" stroke-width="1"/>';
     rows.forEach((r,i)=>{const x=116-(i+1)*16.4+3,ha=r.a/max*H,hb=(r.b||0)/max*H,tot=r.a+(r.b||0);
+      if(dialOn()){const tk=(y0,h,c,j)=>{let q="";for(let y=y0+h-3;y>=y0-.01;y-=4.5)q+='<rect class="vb" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="11" height="3" rx="1" style="fill:'+c+';--i:'+j+'"/>';return q;};
+        if(ha>0)p+=tk(base-ha,ha,"var(--fg)",i);if(hb>0)p+=tk(base-ha-hb-(ha>0?1.5:0),hb,"var(--dacc)",i+1);}else{
       if(ha>0)p+='<rect class="vb" x="'+x.toFixed(1)+'" y="'+(base-ha).toFixed(1)+'" width="11" height="'+ha.toFixed(1)+'" rx="2.5" style="fill:var(--info);--i:'+i+'"/>';
-      if(hb>0)p+='<rect class="vb" x="'+x.toFixed(1)+'" y="'+(base-ha-hb-(ha>0?1.5:0)).toFixed(1)+'" width="11" height="'+hb.toFixed(1)+'" rx="2.5" style="fill:var(--warn);--i:'+(i+1)+'"/>';
+      if(hb>0)p+='<rect class="vb" x="'+x.toFixed(1)+'" y="'+(base-ha-hb-(ha>0?1.5:0)).toFixed(1)+'" width="11" height="'+hb.toFixed(1)+'" rx="2.5" style="fill:var(--warn);--i:'+(i+1)+'"/>';}
       if(!tot)p+='<rect x="'+x.toFixed(1)+'" y="'+(base-2)+'" width="11" height="2" rx="1" style="fill:var(--line-2)"/>';
       if(tot)p+='<text class="vt" style="--i:'+i+'" x="'+(x+5.5).toFixed(1)+'" y="'+(base-ha-hb-(ha&&hb?1.5:0)-3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--fg)">'+tot+'</text>';
       p+='<text x="'+(x+5.5).toFixed(1)+'" y="70" text-anchor="middle" font-size="9.5" style="fill:'+(i?"var(--muted)":"var(--fg)")+'" font-weight="'+(i?400:700)+'">'+(i?HEB_D[r.d.getDay()]:"היום")+'</text>';});
