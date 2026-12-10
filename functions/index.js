@@ -309,3 +309,6 @@ exports.luachDayTick = functions.pubsub.schedule("*/5 15-20 * * *").timeZone("As
   }
   return null;
 });
+
+// רשימת קניות (kniyot): מחירים מהרשתות ותזכורות – ראו shop.js
+Object.assign(exports, require("./shop"));

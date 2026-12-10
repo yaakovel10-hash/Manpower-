@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# רשימת קניות (kniyot): הגדרה חד־פעמית. מריצים ב-Cloud Shell:
+#   cd ~/mp && git pull && bash tools/kniyot.sh
+# 1. מוסיף לחוקי מסד הנתונים את ההרשאות של רשימות הקניות (בלי לגעת בשאר החוקים)
+# 2. מעלה את פונקציות השרת: מחירים מהרשתות כל שעה, ותזכורות
+# 3. מריץ עדכון מחירים ראשון ובודק שהגיעו מחירים
+set -u
+P=soldier-management-76628
+cd "$(dirname "$0")/.."
+ok(){ echo "  ✓ $*"; }; warn(){ echo "  ! $*"; }
+
+echo "1/3 חוקי מסד הנתונים"
+TOK=$(gcloud auth print-access-token 2>/dev/null)
+python3 - "$P" "$TOK" <<'PY'
+import sys, json, urllib.request, re, os
+P, TOK = sys.argv[1], sys.argv[2]
+src = None
+try:  # the rules that are live right now
+    H = {"Authorization": "Bearer " + TOK, "x-goog-user-project": P}
+    rel = json.load(urllib.request.urlopen(urllib.request.Request(f"https://firebaserules.googleapis.com/v1/projects/{P}/releases/cloud.firestore", headers=H)))
+    rs = json.load(urllib.request.urlopen(urllib.request.Request("https://firebaserules.googleapis.com/v1/" + rel["rulesetName"], headers=H)))
+    src = rs["source"]["files"][0]["content"]
+    print("  ✓ נקראו החוקים הפעילים")
+except Exception as e:
+    if os.path.exists("firestore.rules"):
+        src = open("firestore.rules", encoding="utf-8").read(); print("  ! לא הצלחתי לקרוא את החוקים הפעילים, משתמש בקובץ המקומי")
+    else:
+        print("  ! אין חוקים לעדכן"); sys.exit(1)
+if os.path.exists("firestore.rules"):
+    open("firestore.rules.bak", "w", encoding="utf-8").write(open("firestore.rules", encoding="utf-8").read())
+BLOCK = r'''
+    // ---- kniyot begin: רשימת קניות ----
+    function kMember(l) { return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/shopLists/$(l)).data.members; }
+    match /shopLists/{l} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid && request.resource.data.members == [request.auth.uid];
+      allow update: if request.auth != null && (request.auth.uid in resource.data.members
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberInfo', 'via'])
+            && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+            && get(/databases/$(database)/documents/shopJoin/$(request.resource.data.via)).data.list == l));
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /items/{i} { allow read, write: if kMember(l); }
+      match /reminders/{r} { allow read, write: if kMember(l); }
+    }
+    match /shopJoin/{t} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid in getAfter(/databases/$(database)/documents/shopLists/$(request.resource.data.list)).data.members;
+      allow delete: if request.auth != null && kMember(resource.data.list);
+    }
+    match /shopPush/{t} {
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /shopPrices/{d} { allow read: if request.auth != null; }
+    // ---- kniyot end ----
+'''
+s = re.sub(r"\n\s*// ---- kniyot begin.*?// ---- kniyot end ----\n", "\n", src, flags=re.S)
+k = s.find("match /databases/{database}/documents")
+if k < 0: print("  ! מבנה החוקים לא מוכר, לא שיניתי"); sys.exit(1)
+k = s.find("{", k) + 1
+s = s[:k] + BLOCK + s[k:]
+open("firestore.rules", "w", encoding="utf-8").write(s)
+print("  ✓ נוספו ההרשאות של רשימות הקניות")
+PY
+[ $? -eq 0 ] || { warn "עצרתי. שלח צילום של המסך הזה."; exit 1; }
+grep -q '"firestore"' firebase.json || warn "firebase.json בלי firestore"
+npx -y firebase-tools@13 deploy --only firestore:rules --project $P --force >/tmp/k1.log 2>&1 && ok "החוקים עלו" || { tail -20 /tmp/k1.log; warn "החוקים לא עלו. שלח צילום של המסך הזה."; exit 1; }
+
+echo "2/3 פונקציות השרת (מחירים ותזכורות)"
+npm --prefix functions install --silent >/dev/null 2>&1
+npx -y firebase-tools@13 deploy --only functions:shopPrices,functions:shopRemindTick --project $P --force >/tmp/k2.log 2>&1 && ok "הפונקציות עלו" || { tail -25 /tmp/k2.log; warn "הפונקציות לא עלו. שלח צילום של המסך הזה."; exit 1; }
+
+echo "3/3 עדכון מחירים ראשון (עד 8 דקות)"
+J=$(gcloud scheduler jobs list --project $P --location us-central1 --format="value(name)" 2>/dev/null | grep -i shopPrices | head -1)
+[ -n "$J" ] && gcloud scheduler jobs run "$J" --project $P --location us-central1 -q >/dev/null 2>&1 && ok "התחיל" || warn "לא הצלחתי להפעיל עכשיו, יתעדכן בעצמו תוך שעה"
+for i in $(seq 1 32); do
+  sleep 15
+  R=$(curl -s -H "Authorization: Bearer $TOK" -H "x-goog-user-project: $P" "https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/shopPrices/current?mask.fieldPaths=at&mask.fieldPaths=chains")
+  python3 - "$R" <<'PY' && exit 0
+import sys, json, time
+try: d = json.loads(sys.argv[1])
+except Exception: sys.exit(1)
+f = d.get("fields") or {}
+at = int((f.get("at") or {}).get("integerValue") or 0)
+if time.time() * 1000 - at > 15 * 60 * 1000: sys.exit(1)
+ch = ((f.get("chains") or {}).get("mapValue") or {}).get("fields") or {}
+good = [k for k, v in ch.items() if (((v.get("mapValue") or {}).get("fields") or {}).get("ok") or {}).get("booleanValue")]
+print("  ✓ הגיעו מחירים מ-%d מתוך %d רשתות" % (len(good), len(ch)))
+for k, v in ch.items():
+    e = (((v.get("mapValue") or {}).get("fields") or {}).get("err") or {}).get("stringValue")
+    if k not in good: print("    ! %s: %s" % (k, e or "לא ידוע"))
+print("  הכול מוכן. אפשר לפתוח את רשימת הקניות.")
+PY
+done
+warn "המחירים עוד לא הגיעו. זה בסדר, הם יתעדכנו בעצמם בשעה הקרובה."
