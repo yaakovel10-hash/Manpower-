@@ -2631,11 +2631,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         '<feComposite in="holes" in2="scratch" operator="in" result="mask"/>'+
         '<feComposite in="rough" in2="mask" operator="in"/></filter></defs>';
       document.body.append(d);}
-    const t=ok?"אושר":"נדחה",sv=document.createElementNS(NS,"svg");
-    sv.setAttribute("viewBox","0 0 230 104");sv.setAttribute("class","stamp "+(ok?"ok":"no"));sv.setAttribute("role","img");sv.setAttribute("aria-label",t);
+    // ok: true = אושר, false = נדחה, "lapsed" = עבר התאריך (grey, smaller letters to fit)
+    const lp=ok==="lapsed",t=lp?"עבר התאריך":ok?"אושר":"נדחה",sv=document.createElementNS(NS,"svg");
+    sv.setAttribute("viewBox","0 0 230 104");sv.setAttribute("class","stamp "+(lp?"lp":ok?"ok":"no"));sv.setAttribute("role","img");sv.setAttribute("aria-label",t);
     sv.innerHTML='<g filter="url(#stampWorn)"><rect x="5" y="5" width="220" height="94" fill="none" stroke="currentColor" stroke-width="8"/>'+
       '<rect x="17" y="17" width="196" height="70" fill="none" stroke="currentColor" stroke-width="3"/>'+
-      '<text x="115" y="70" text-anchor="middle" fill="currentColor" font-size="56" font-weight="900" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" font-family="Secular One, Assistant, sans-serif" letter-spacing="3">'+t+'</text></g>';
+      '<text x="115" y="70" text-anchor="middle" fill="currentColor" font-size="'+(lp?38:56)+'" font-weight="900" stroke="currentColor" stroke-width="'+(lp?1.8:2.4)+'" stroke-linejoin="round" font-family="Secular One, Assistant, sans-serif" letter-spacing="'+(lp?1:3)+'"'+(lp?' textLength="180" lengthAdjust="spacingAndGlyphs" y="66"':'')+'>'+t+'</text></g>';
     return sv;
   }
   function reqCard(r,withName,base){base=base||"requests";
@@ -2645,9 +2646,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const c=el("div","req"+(r.status==="approved"&&reqOutNow(r)?" out":""));c.dataset.fid=r.id;
       if(withName){const a=el("a","who",sol?sol.name:r.via==="link"?(r.sname||"חייל")+(r.pid?" · מ.א "+r.pid:""):"חייל שנמחק");if(sol)a.href="#soldier-"+sol.id;const sub=sol?[sol.squad?"כיתה "+sol.squad:"",reqOutNow(r)&&r.status==="approved"?"🏠 בחוץ עכשיו":""].filter(Boolean).join(" · "):"";const hd=el("div");hd.append(a);if(sub)hd.append(el("span","mini"," · "+sub));c.append(hd);}
 const top=el("div","top");
-      top.append(el("span","when",reqWhen(r)));if(reqLapsed(r))top.append(el("span","pill st-lapsed","עבר התאריך"));else if(r.status==="pending")top.append(el("span","pill st-pending",ST.pending||""));c.append(top);if(reqLapsed(r))c.classList.add("lapsed");
+      top.append(el("span","when",reqWhen(r)));if(reqLapsed(r)){}else if(r.status==="pending")top.append(el("span","pill st-pending",ST.pending||""));c.append(top);if(reqLapsed(r))c.classList.add("lapsed");
       // decided: a rubber stamp across the card's corner
       if(r.status==="approved"||r.status==="rejected"){c.append(stampSvg(r.status==="approved"));c.classList.add("stamped");}
+      else if(reqLapsed(r)){c.append(stampSvg("lapsed"));c.classList.add("stamped");}
       if(hParts)c.append(el("div","mini",hebFull(parseKey(r.from))));
       c.append(el("div","n1",r.reason));
       const im=el("div");im.append(el("span","imp imp-"+r.imp,(base==="events"?"דחיפות: ":"חשיבות: ")+(IMP[r.imp]||"")));c.append(im);
