@@ -2487,6 +2487,9 @@ html.dial .tds{height:8px;border-radius:0;-webkit-mask:repeating-linear-gradient
 html.dial .tdup{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:600;color:#34d399;white-space:nowrap}
 html.dial .tdup.dn{color:#f87171}
 .tdup{display:none}
+
+/* while a home card is dragged the page itself must not scroll */
+html.tdrag,html.tdrag body{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
 </style>
 </head>
 <body>
@@ -3629,6 +3632,6 @@ html.dial .tdup.dn{color:#f87171}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=e5b60ef6b9"></script>
+<script src="app.js?v=d17e2e0fca"></script>
 </body>
 </html>

@@ -768,6 +768,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         [...nav.children].filter(z=>!z.classList.contains("tile")).forEach(z=>nav.append(z));}
       drag=t;const r=t.getBoundingClientRect();gx=x-r.left;gy=y-r.top;lx=x;ly=y;
       nav.classList.add("dragon");
+      // freeze the page under the finger: the browser has already decided this touch may scroll, so we take scrolling away (the edge auto-scroll still works)
+      document.documentElement.classList.add("tdrag");
       ghost=t.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
       ghost.classList.add("tghost");ghost.style.width=r.width+"px";ghost.style.height=r.height+"px";
       document.body.append(ghost);t.classList.add("dragging");place();
@@ -775,7 +777,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       cancelAnimationFrame(asRaf);asRaf=requestAnimationFrame(autoScroll);};
     // dragging toward the top or bottom edge scrolls the page by itself (faster the closer to the edge)
     let asRaf=0;
-    const autoScroll=()=>{if(!drag){asRaf=0;return;}const top=130,bot=innerHeight-160;let v=0;
+    // only once the finger has actually travelled, so picking up a low card doesn't start the page drifting by itself
+    const autoScroll=()=>{if(!drag){asRaf=0;return;}const top=100,bot=innerHeight-120;let v=0;
+      if(Math.hypot(lx-sx,ly-sy)<24){asRaf=requestAnimationFrame(autoScroll);return;}
       if(ly<top)v=-Math.min(22,Math.ceil((top-ly)/5)+2);else if(ly>bot)v=Math.min(22,Math.ceil((ly-bot)/5)+2);
       if(v){const B=document.body,y0=scrollY+B.scrollTop;scrollBy(0,v);if(scrollY+B.scrollTop===y0)B.scrollBy(0,v);if(scrollY+B.scrollTop!==y0)nav.dispatchEvent(new PointerEvent("pointermove",{clientX:lx,clientY:ly,pointerId:pid,bubbles:true,cancelable:true}));}
       asRaf=requestAnimationFrame(autoScroll);};
@@ -816,6 +820,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const up=()=>{clearTimeout(lp);lp=null;
       if(drag){const d=drag,g=ghost;drag=null;ghost=null;
         if(g){const r=d.getBoundingClientRect();g.style.transition="transform 180ms cubic-bezier(.22,.9,.3,1)";g.style.transform="translate("+r.left+"px,"+r.top+"px)";}
+        document.documentElement.classList.remove("tdrag");
         setTimeout(()=>{if(g)g.remove();d.classList.remove("dragging");nav.classList.remove("dragon");exit();},190);}};
     nav.addEventListener("pointerup",up);
     nav.addEventListener("pointercancel",e=>{if(drag&&e.pointerType==="touch")return;up();});
