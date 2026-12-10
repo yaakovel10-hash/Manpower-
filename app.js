@@ -8272,7 +8272,7 @@ const top=el("div","top");
       const rank=k=>{const L=ALR[k];return L.some(a=>a.lvl==="bad")?0:L.some(a=>a.lvl==="warn")?1:2;};
       // red (urgent) first; otherwise by how much the topic matters day to day, not by how many items it has
       ks.sort((a,b)=>(rank(a)===0?0:1)-(rank(b)===0?0:1)||topicPri(a)-topicPri(b));
-      const tot=ks.reduce((n,k)=>n+ALR[k].length,0),c=card("דורש טיפול",tot);
+      const tot=ks.reduce((n,k)=>n+ALR[k].length,0),c=card("דורש טיפול",tot);c.classList.add("dalert");
       if(!ks.length)c.append(el("div","dok","✓ אין דברים פתוחים"));
       else{
         // every topic with its own items under it; as much as fits in the card, the rest fades out
