@@ -2423,6 +2423,22 @@ p.err.shk,.err.shk{box-shadow:none!important}
 .ndfcard .linkbtn{justify-self:center;font-size:13px;opacity:.8}
 .ndfloat.out{opacity:0;transition:opacity var(--m-s) var(--m-in)}
 .pill.st-lapsed{background:color-mix(in srgb,var(--muted) 22%,transparent);color:var(--muted);font-weight:700}
+
+/* home map (נתוני שימוש) */
+.hmapsheet .hmap{height:min(62vh,520px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--soft,#eef0ea);display:grid;place-items:center;color:var(--muted);font-size:13px;direction:ltr;position:relative;z-index:0}
+.hmapsheet .hmap.empty{height:auto;padding:22px 14px;direction:rtl;text-align:center;line-height:1.5}
+.hmpin{background:none;border:0}
+.hmp{display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font:800 12px/1 Assistant,sans-serif;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.28);transition:transform var(--m-s) var(--m-spring)}
+.hmp.c{background:#2f6fd6}
+.hmp.on{transform:scale(1.22)}
+.hmsel{margin-top:10px;display:grid;gap:6px}
+.hmh{display:flex;align-items:baseline;gap:8px}.hmh b{font-size:16px}
+.hmlist{display:grid;gap:2px}
+.hmrow{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;font:inherit;color:inherit}
+.hmrow .mini{text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hmdot{width:9px;height:9px;border-radius:50%;background:var(--accent)}.hmdot.c{background:#2f6fd6}
+.hmn{font-weight:700}
+.hmmiss{margin-top:12px}.hmmiss summary{cursor:pointer;color:var(--muted);font-size:13px;padding:6px 0}
 </style>
 </head>
 <body>
@@ -3565,6 +3581,6 @@ p.err.shk,.err.shk{box-shadow:none!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=c052f56791"></script>
+<script src="app.js?v=fab607a3de"></script>
 </body>
 </html>

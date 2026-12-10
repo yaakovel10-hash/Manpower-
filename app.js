@@ -7453,6 +7453,65 @@ const top=el("div","top");
     c.append(w);rd.textContent="לחצו על משבצת כדי לראות את המספר";
   }
   const ago=t=>{if(!t)return "אף פעם";const m=Math.round((Date.now()-t)/60000);if(m<2)return "עכשיו";if(m<60)return "לפני "+m+" דק'";const h=Math.round(m/60);if(h<24)return "לפני "+h+" שע'";const d=Math.round(h/24);return d===1?"אתמול":"לפני "+d+" ימים";};
+  /* ---------- home map: where soldiers and commanders live ----------
+     Addresses never leave the phone: each address is matched against this built-in list of Israeli localities
+     (approximate town-centre coordinates), so the map shows one dot per town, not the exact house.
+     Only the map pictures (tiles) come from OpenStreetMap, and they carry no soldier data. */
+  const GEO_RAW="קריית שמונה|קרית שמונה:33.207,35.570;מטולה:33.277,35.578;צפת:32.965,35.496;ראש פינה:32.969,35.543;חצור הגלילית|חצור:32.983,35.545;טבריה:32.795,35.531;נהריה:33.006,35.098;עכו:32.927,35.082;כרמיאל:32.914,35.296;מעלות תרשיחא|מעלות:33.016,35.272;שלומי:33.075,35.145;קצרין:32.990,35.690;חספין:32.849,35.790;בית שאן:32.497,35.497;עפולה:32.607,35.289;נצרת:32.699,35.303;נוף הגליל|נצרת עילית:32.708,35.323;מגדל העמק:32.676,35.240;יקנעם עילית|יקנעם:32.659,35.110;טירת כרמל:32.760,34.971;חיפה:32.794,34.990;קריית אתא|קרית אתא:32.809,35.106;קריית ביאליק|קרית ביאליק:32.833,35.085;קריית מוצקין|קרית מוצקין:32.837,35.077;קריית ים|קרית ים:32.850,35.067;נשר:32.766,35.044;זכרון יעקב:32.571,34.952;בנימינה|בנימינה גבעת עדה|גבעת עדה:32.522,34.945;פרדס חנה|פרדס חנה כרכור|כרכור:32.475,34.970;חדרה:32.434,34.919;אור עקיבא:32.508,34.920;קיסריה:32.500,34.900;עתלית:32.689,34.940;חריש:32.461,35.044;שפרעם:32.806,35.170;סחנין:32.864,35.297;טמרה:32.853,35.199;אום אל פחם:32.519,35.153;באקה אל גרביה|באקה:32.418,35.042;כפר קרע:32.505,35.054;ערערה:32.496,35.093;עראבה:32.851,35.336;מגאר:32.889,35.407;בית גן:32.965,35.381;פקיעין:32.976,35.330;מגד אל כרום:32.920,35.250;דלית אל כרמל:32.693,35.049;עוספיא:32.720,35.066;רמת ישי:32.704,35.169;קריית טבעון|קרית טבעון:32.722,35.128;יבנאל:32.706,35.506;כפר תבור:32.688,35.420;כפר ורדים:32.996,35.262;מגדל:32.838,35.505;"+
+    "נתניה:32.321,34.853;אבן יהודה:32.270,34.888;קדימה צורן|קדימה:32.280,34.918;תל מונד:32.255,34.917;כפר יונה:32.316,34.935;פרדסיה:32.305,34.909;אליכין:32.408,34.925;כפר ויתקין:32.381,34.875;טייבה:32.266,35.009;טירה:32.234,34.950;קלנסווה:32.285,34.982;כפר סבא:32.178,34.907;רעננה:32.184,34.871;הוד השרון:32.150,34.890;הרצליה:32.166,34.844;כפר שמריהו:32.185,34.820;רמת השרון:32.146,34.839;כוכב יאיר|צור יגאל:32.223,34.993;פתח תקווה|פתח תקוה:32.087,34.887;ראש העין:32.096,34.957;אלעד:32.052,34.951;כפר קאסם:32.114,34.976;בני ברק:32.084,34.834;רמת גן:32.068,34.824;גבעתיים:32.072,34.812;תל אביב|תל אביב יפו|תא:32.080,34.780;יפו:32.050,34.755;חולון:32.011,34.774;בת ים:32.017,34.750;אזור:32.025,34.802;אור יהודה:32.029,34.856;יהוד|יהוד מונוסון:32.033,34.887;סביון:32.048,34.878;גבעת שמואל:32.077,34.849;קריית אונו|קרית אונו:32.063,34.855;גני תקווה|גני תקוה:32.063,34.873;שוהם:31.998,34.946;לוד:31.952,34.895;רמלה:31.929,34.866;כפר חבד:31.990,34.852;בית דגן:32.002,34.830;מודיעין|מודיעין מכבים רעות|מכבים|רעות:31.898,35.010;מודיעין עילית|קריית ספר|קרית ספר:31.932,35.043;חשמונאים:31.931,35.022;כפר האורנים:31.912,35.042;ראשון לציון|ראשלצ:31.964,34.804;נס ציונה:31.930,34.798;רחובות:31.894,34.811;יבנה:31.877,34.739;באר יעקב:31.940,34.836;גבעת ברנר:31.865,34.803;קריית עקרון|קרית עקרון:31.860,34.822;מזכרת בתיה:31.853,34.840;גדרה:31.813,34.777;גן יבנה:31.787,34.706;"+
+    "אשדוד:31.804,34.655;קריית מלאכי|קרית מלאכי:31.730,34.745;אשקלון:31.668,34.574;קריית גת|קרית גת:31.610,34.764;שדרות:31.525,34.596;נתיבות:31.421,34.588;אופקים:31.314,34.620;רהט:31.393,34.754;באר שבע|בש:31.252,34.791;עומר:31.264,34.849;להבים:31.371,34.815;מיתר:31.326,34.937;ערד:31.258,35.213;דימונה:31.069,35.032;ירוחם:30.988,34.931;שדה בוקר:30.874,34.794;מצפה רמון:30.610,34.801;אילת:29.558,34.948;"+
+    "ירושלים|י-ם:31.778,35.215;בית שמש:31.746,34.988;צור הדסה:31.719,35.097;מבשרת ציון|מבשרת:31.802,35.150;גבעת זאב:31.861,35.169;מעלה אדומים:31.776,35.299;כפר אדומים:31.823,35.337;ביתר עילית|ביתר:31.697,35.115;אפרת:31.655,35.149;אלון שבות:31.654,35.125;תקוע:31.645,35.247;קריית ארבע|קרית ארבע:31.531,35.121;אריאל:32.105,35.170;ברקן:32.105,35.108;קדומים:32.213,35.159;אלקנה:32.110,35.035;אורנית:32.130,35.010;קרני שומרון:32.173,35.096;עמנואל:32.161,35.136;בית אל:31.943,35.223;עפרה:31.954,35.261;כוכב יעקב:31.882,35.247;שילה:32.054,35.296;יצהר:32.172,35.243;אלון מורה:32.230,35.330";
+  let GEO=null;
+  const geoNorm=t=>(" "+String(t||"").replace(/["״׳'`]/g,"").replace(/[-–,./()]/g," ").replace(/\s+/g," ").trim()+" ");
+  function geoList(){if(GEO)return GEO;GEO=[];GEO_RAW.split(";").forEach(r=>{const i=r.lastIndexOf(":");const names=r.slice(0,i).split("|"),[la,ln]=r.slice(i+1).split(",").map(Number);
+      names.forEach(n=>GEO.push({k:geoNorm(n),name:names[0],at:[la,ln]}));});return GEO;}
+  // a town name right after "רחוב/רח/שדרות/דרך" or right before a house number is a street ("רחוב יפו 10"), not the town.
+  // Among the real ones, the one written last wins (addresses end with the town), then the longest name.
+  const GEO_STREET=/ (רחוב|רח|שדרות|שד|דרך|סמטת|כיכר|ככר) $/;
+  function geoFind(addr){const a=geoNorm(addr);if(a.length<3)return null;let best=null,alt=null;
+    geoList().forEach(g=>{let i=a.indexOf(g.k);while(i>=0){const end=i+g.k.length,c={end,len:g.k.length,g};
+        const street=GEO_STREET.test(a.slice(Math.max(0,i-8),i+1))||/^\d/.test(a.slice(end));
+        const pick=(b)=>!b||end>b.end||(end===b.end&&g.k.length>b.len);
+        if(street){if(pick(alt))alt=c;}else if(pick(best))best=c;
+        i=a.indexOf(g.k,i+1);}});
+    return (best||alt)?(best||alt).g:null;}
+  let leafP=null;
+  function leafLoad(){if(window.L&&window.L.map)return Promise.resolve();if(leafP)return leafP;
+    const base="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+    leafP=Promise.all([fetch(base+"leaflet.css").then(r=>{if(!r.ok)throw new Error("css");return r.text();}).then(css=>{const st=document.createElement("style");st.textContent=css;document.head.append(st);}),
+      loadScript(base+"leaflet.js")]).catch(e=>{leafP=null;throw e;});return leafP;}
+  function homeMapData(){const S=visRO(soldiers);const by=new Map(),miss=[],none=[];
+    S.forEach(s=>{const ad=String(s.address||"").trim();if(!ad){none.push(s);return;}const g=geoFind(ad);if(!g){miss.push(s);return;}
+      let c=by.get(g.name);if(!c){c={name:g.name,at:g.at,P:[]};by.set(g.name,c);}c.P.push(s);});
+    return {towns:[...by.values()].sort((a,b)=>b.P.length-a.P.length),miss,none,total:S.length};}
+  function homeMapCard(){const c=stCard("מפת מגורים","איפה גרים החיילים והמפקדים");
+    if(!canSens()){c.append(el("div","mini","כתובות מוצגות רק למ\"מ, סמל ומעלה."));return;}
+    const D=homeMapData(),on=D.towns.reduce((n,t)=>n+t.P.length,0);
+    c.append(el("div","mini",on+" על המפה, ב־"+D.towns.length+" ישובים"+(D.miss.length?" · "+D.miss.length+" לא זוהו":"")+(D.none.length?" · "+D.none.length+" בלי כתובת":"")));
+    if(D.towns.length){const tops=D.towns.slice(0,4).map(t=>t.name+" "+t.P.length).join(" · ");c.append(el("div","mini",tops));}
+    const b=el("button","primary","פתיחת המפה");b.type="button";b.onclick=openHomeMap;c.append(b);}
+  function openHomeMap(){const D=homeMapData();const b=sheet("מפת מגורים");b.classList.add("hmapsheet");
+    const box=el("div","hmap");box.setAttribute("data-nodrag","");box.textContent="טוען מפה…";const sel=el("div","hmsel");sel.append(el("div","mini","לחיצה על נקודה מראה מי גר שם."));
+    b.append(box,sel);
+    const showTown=t=>{sel.textContent="";const h=el("div","hmh");h.append(el("b",null,t.name),el("span","mini",t.P.length+(t.P.length===1?" איש":" אנשים")));sel.append(h);
+      const L_=el("div","hmlist");t.P.slice().sort((a,b)=>(isCmdSoldier(b)-isCmdSoldier(a))||String(a.name).localeCompare(String(b.name),"he")).forEach(s=>{
+        const r=el("button","hmrow");r.type="button";const cmd=isCmdSoldier(s);r.append(el("i","hmdot"+(cmd?" c":"")),el("span","hmn",s.name||"(ללא שם)"),el("span","mini",(cmd?(s.role||"מפקד"):"חייל")+(s.squad?" · "+s.squad:"")));
+        r.title=s.address||"";r.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(s.id);};L_.append(r);});sel.append(L_);};
+    if(D.miss.length||D.none.length){const x=el("details","hmmiss");x.append(el("summary",null,(D.miss.length?D.miss.length+" שהכתובת שלהם לא זוהתה":"")+(D.miss.length&&D.none.length?" · ":"")+(D.none.length?D.none.length+" בלי כתובת":"")));
+      D.miss.concat(D.none).forEach(s=>{const r=el("button","hmrow");r.type="button";r.append(el("i","hmdot"+(isCmdSoldier(s)?" c":"")),el("span","hmn",s.name||"(ללא שם)"),el("span","mini",s.address||"אין כתובת"));
+        r.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(s.id);};x.append(r);});b.append(x);}
+    if(!D.towns.length){box.textContent="אין עדיין כתובות שזוהו. כתובות מוזנות בכרטיס החייל או דרך קישור מילוי הפרטים האישיים.";box.classList.add("empty");return;}
+    leafLoad().then(()=>{if(!box.isConnected)return;box.textContent="";const L=window.L;
+      const m=L.map(box,{zoomControl:true,attributionControl:true,tap:true}).setView([31.6,34.9],7);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenStreetMap"}).addTo(m);
+      const mk=[];let cur=null;
+      D.towns.forEach(t=>{const cmd=t.P.some(isCmdSoldier),n=t.P.length,sz=Math.min(44,24+Math.round(Math.sqrt(n)*5));
+        const ic=L.divIcon({className:"hmpin",html:'<span class="hmp'+(cmd?" c":"")+'" style="width:'+sz+'px;height:'+sz+'px">'+n+'</span>',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+        const p=L.marker(t.at,{icon:ic,title:t.name,keyboard:true}).addTo(m);
+        p.on("click",()=>{if(cur)cur.classList.remove("on");cur=p.getElement()&&p.getElement().firstChild;if(cur)cur.classList.add("on");showTown(t);sel.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});});mk.push(t.at);});
+      const fit=()=>{m.invalidateSize();if(mk.length>1)m.fitBounds(mk,{padding:[30,30],maxZoom:11});else m.setView(mk[0],11);};
+      setTimeout(fit,460);fit();
+    }).catch(()=>{box.textContent="לא הצלחתי לטעון את המפה. בדקו את החיבור לאינטרנט ונסו שוב.";box.classList.add("empty");});}
   function renderStats(force){
     if($("v-stats").hidden)return;
     if(!stUsage){stLoad();}
@@ -7504,6 +7563,7 @@ const top=el("div","top");
     };
     [[users.length,"משתמשים רשומים","reg"],[aT.size,"פעילים היום","today"],[a7.size,"פעילים ב־7 ימים","week"],[ALL.length,"פעולות ב־"+D+" ימים","acts"]].forEach(([v,l,k])=>{const x=el("button","stk");x.type="button";x.append(el("b",null,String(v)),el("span",null,l));x.onclick=kOpen[k];K.append(x);});
     $("stBody").textContent="";
+    try{homeMapCard();}catch(e){console.warn(e);}
     stSeries(stCard("משתמשים פעילים ביום","מי שנכנס או עשה פעולה"),days,days.map(d=>{const S=activeByDay.get(d);S.delete(uid);return S.size;}),"line","משתמשים");
     if(U.length)stSeries(stCard("כניסות לאפליקציה ביום"),days,days.map(d=>opensByDay.get(d)),"bar","כניסות");
     stSeries(stCard("פעולות ביום","הוספות ושמירות: חיילים, בקש\"צים, אירועים ועוד"),days,days.map(d=>actByDay.get(d)),"bar","פעולות");
