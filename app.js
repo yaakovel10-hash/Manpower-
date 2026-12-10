@@ -754,7 +754,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   {
     const nav=$("homeTiles");let lp=null,drag=null,sx=0,sy=0;
     const enter=()=>{nav.classList.add("editing");haptic(true);};
-    const exit=()=>{if(!nav.classList.contains("editing"))return;nav.classList.remove("editing");
+    const exit=()=>{document.documentElement.classList.remove("tdrag");if(!nav.classList.contains("editing"))return;nav.classList.remove("editing");
       const ord=[...nav.querySelectorAll(":scope > .tile")].map(tileKey);
       if(previewing()){PV.tileOrder=ord;PV.tileManual=true;}else prefWrite({tileOrder:ord,tileManual:true}).catch(e=>toast(errMsg(e)));};
     nav.addEventListener("contextmenu",e=>e.preventDefault());
@@ -824,7 +824,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         setTimeout(()=>{if(g)g.remove();d.classList.remove("dragging");nav.classList.remove("dragon");exit();},190);}};
     nav.addEventListener("pointerup",up);
     nav.addEventListener("pointercancel",e=>{if(drag&&e.pointerType==="touch")return;up();});
-    nav.addEventListener("touchend",e=>{if(drag&&!e.touches.length)up();});nav.addEventListener("touchcancel",()=>{if(drag)up();});
+    nav.addEventListener("touchend",e=>{if(drag&&!e.touches.length)up();});
+    // never leave the page frozen if a drag ended some other way
+    document.addEventListener("touchend",()=>{if(!drag)document.documentElement.classList.remove("tdrag");},{passive:true});nav.addEventListener("touchcancel",()=>{if(drag)up();});
     nav.addEventListener("dragstart",e=>e.preventDefault());
     document.addEventListener("pointerdown",e=>{if(nav.classList.contains("editing")&&!e.target.closest("#homeTiles"))exit();});
     addEventListener("hashchange",exit);
