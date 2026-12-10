@@ -789,7 +789,13 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     nav.addEventListener("pointermove",e=>{
       lx=e.clientX;ly=e.clientY;
       if(lp&&Math.hypot(lx-sx,ly-sy)>10){clearTimeout(lp);lp=null;}
-      if(!drag)return;e.preventDefault();place();
+      if(!drag)return;e.preventDefault();move();});
+    // On a phone the browser hands the finger to page scrolling (pointercancel) as soon as it moves after the long press,
+    // because the card could not be marked "no scrolling" before the press. So with a finger, the drag follows the touch events
+    // themselves, which keep coming and whose scrolling we can stop.
+    nav.addEventListener("touchmove",e=>{if(!drag&&!nav.classList.contains("editing"))return;if(e.cancelable)e.preventDefault();
+      if(!drag||!e.touches[0])return;lx=e.touches[0].clientX;ly=e.touches[0].clientY;move();},{passive:false});
+    const move=()=>{place();
       const now=Date.now();if(now-lastSwap<150)return;
       // swap only when the finger is well inside another tile (avoids flicker on the edges)
       const T=[...nav.querySelectorAll(":scope > .tile")].filter(t=>!t.hidden&&(document.body.classList.contains("hc")||tileKey(t)!=="#attend"));
@@ -802,19 +808,19 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const A=[...nav.children],di=A.indexOf(drag),oi=A.indexOf(o);
       if(di<oi)o.after(drag);else o.before(drag);
       // slide every tile that moved from its old spot to the new one
-      T.forEach(t=>{const [x0,y0]=before.get(t),dx=x0-t.offsetLeft,dy=y0-t.offsetTop;if(!dx&&!dy)return;
-        t.style.transition="none";t.style.translate=dx+"px "+dy+"px";t.offsetWidth;
-        t.style.transition="translate .24s cubic-bezier(.2,.8,.2,1)";t.style.translate="0px 0px";
-        clearTimeout(t._sl);t._sl=setTimeout(()=>{t.style.transition="";t.style.translate="";},260);});
+      // (a script animation: the stylesheet's transitions are locked with !important, so an inline transition would be ignored)
+      T.forEach(t=>{const [x0,y0]=before.get(t),dx=x0-t.offsetLeft,dy=y0-t.offsetTop;if(!dx&&!dy||!t.animate||RM)return;
+        try{t.animate([{translate:dx+"px "+dy+"px"},{translate:"0px 0px"}],{duration:240,easing:"cubic-bezier(.22,.9,.3,1)"});}catch(_){}});
       lastSwap=now;haptic(false);
-    });
+    };
     const up=()=>{clearTimeout(lp);lp=null;
       if(drag){const d=drag,g=ghost;drag=null;ghost=null;
-        if(g){const r=d.getBoundingClientRect();g.style.transition="transform .18s ease";g.style.transform="translate("+r.left+"px,"+r.top+"px)";}
+        if(g){const r=d.getBoundingClientRect();g.style.transition="transform 180ms cubic-bezier(.22,.9,.3,1)";g.style.transform="translate("+r.left+"px,"+r.top+"px)";}
         setTimeout(()=>{if(g)g.remove();d.classList.remove("dragging");nav.classList.remove("dragon");exit();},190);}};
-    nav.addEventListener("pointerup",up);nav.addEventListener("pointercancel",up);
+    nav.addEventListener("pointerup",up);
+    nav.addEventListener("pointercancel",e=>{if(drag&&e.pointerType==="touch")return;up();});
+    nav.addEventListener("touchend",e=>{if(drag&&!e.touches.length)up();});nav.addEventListener("touchcancel",()=>{if(drag)up();});
     nav.addEventListener("dragstart",e=>e.preventDefault());
-    nav.addEventListener("touchmove",e=>{if(drag||nav.classList.contains("editing"))e.preventDefault();},{passive:false});
     document.addEventListener("pointerdown",e=>{if(nav.classList.contains("editing")&&!e.target.closest("#homeTiles"))exit();});
     addEventListener("hashchange",exit);
   }
