@@ -8467,6 +8467,16 @@ const top=el("div","top");
     const f=(d.segs||[])[0]||segs[0];
     return vzRing(segs,/%$/.test(String(d.n))?f[0]+"/"+tot:Math.round(f[0]/tot*100)+"%",f[2]);
   }
+  // dial mode: change since the last day this tile was seen on this phone (kept locally, 14 days), shown as a small
+  // green / red arrow with the percentage, like the stats cards in the "Dashboard V22" clip
+  function tdChange(k,n){if(!dialOn())return null;const v=parseFloat(n);if(!isFinite(v))return null;
+    let H={};try{H=JSON.parse(localStorage.getItem("mp-tdhist")||"{}");}catch(_){}
+    const today=todayKey(),h=H[k]||{};h[today]=v;Object.keys(h).sort().slice(0,-14).forEach(x=>delete h[x]);H[k]=h;
+    try{localStorage.setItem("mp-tdhist",JSON.stringify(H));}catch(_){}
+    const prev=Object.keys(h).filter(x=>x<today).sort().pop();if(!prev)return null;const p=h[prev];if(p===v)return null;
+    const up=v>p,txt=p?Math.round(Math.abs(v-p)/p*100)+"%":String(Math.abs(v-p));
+    const e=el("span","tdup"+(up?"":" dn"));e.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(up?'<path d="M7 17L17 7M8 7h9v9"/>':'<path d="M7 7l10 10M17 8v9H8"/>')+'</svg>';
+    e.append(txt);e.setAttribute("aria-label",(up?"עלייה של ":"ירידה של ")+txt+" מאז "+prev.slice(8,10)+"/"+prev.slice(5,7));return e;}
   function tdDraw(t,k){
     let d;try{d=tdData(k);}catch(e){console.warn("td",k,e);d=undefined;}
     let b=t.querySelector(":scope > .td");
@@ -8476,7 +8486,7 @@ const top=el("div","top");
     if(!d)d={empty:(t.querySelector(".c")||{}).textContent||"",lab:""};
     // text on one side (number, legend, note), the picture on the other
     const tx=el("div","tdtxt");
-    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(vzAnim&&!homeSnapUsed&&!d.empty)countUp(big,String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));tx.append(r);
+    const r=el("div","tdr");const big=el("b","tdb",d.empty?"0":String(d.n));if(vzAnim&&!homeSnapUsed&&!d.empty)countUp(big,String(d.n));if(d.of!=null&&!d.empty)big.append(el("small",null,"/"+d.of));r.append(big,el("span","tdl",d.lab||""));if(!d.empty){const ch=tdChange(k,d.n);if(ch)r.append(ch);}tx.append(r);
     const segs=d.empty?[]:(d.segs||[]).filter(x=>x[0]>0);
     const st=el("div","tds");segs.forEach(([n,c])=>{const x=el("span");x.style.flex=String(n);x.style.background=TD_C[c]||c;st.append(x);});tx.append(st);
     const lg=el("div","tdg");
