@@ -2490,6 +2490,8 @@ html.dial .tdup.dn{color:#f87171}
 
 /* while a home card is dragged the page itself must not scroll */
 html.tdrag,html.tdrag body{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
+/* the floating copy sits exactly under the finger in every look (dial mode gives cards a springy transform transition) */
+html .tile.tghost{transition:none!important}
 </style>
 </head>
 <body>
