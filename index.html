@@ -2176,7 +2176,6 @@ body.instmode #loginSub,body.instmode #v-login .guidelink{display:none}
 
 /* UI details: balanced headings, tidy paragraph endings (style only, never changes nowrap) */
 :where(h1,h2,h3,h4,legend,.empty b,.empty strong){text-wrap-style:balance}
-:where(p,.empty,small){text-wrap-style:pretty}
 </style>
 <style>html{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2477,7 +2476,7 @@ html.dial #calGrid .day.out{background:transparent}
 /* dial mode: stat cards (from the "Dashboard V22" clip): glass card with a faint wash of the tile's own colour,
    muted title, big bold value, and the card lifts 5px when touched (spring, then settles back) */
 html.dial .tile{background:linear-gradient(135deg,color-mix(in srgb,var(--tc,var(--dacc)) 16%,transparent),transparent 62%),rgba(255,255,255,.035)!important;
-  border:1px solid rgba(255,255,255,.08)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:18px;
+  border:1px solid rgba(255,255,255,.08)!important;border-radius:18px;
   box-shadow:0 1px 2px rgba(0,0,0,.4)!important;transition:transform var(--m-s) var(--m-spring),box-shadow var(--m-s) var(--m-out)}
 html.dial .tile:active{transform:translateY(-5px)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--tc,var(--dacc)) 22%,transparent),transparent 62%),rgba(255,255,255,.05)!important;
   box-shadow:0 2px 4px rgba(0,0,0,.45),0 16px 30px -14px color-mix(in srgb,var(--tc,var(--dacc)) 45%,rgba(0,0,0,.8))!important}

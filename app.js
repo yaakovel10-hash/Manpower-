@@ -8386,22 +8386,25 @@ const top=el("div","top");
   const HEB_D="אבגדהוש";
   // Developer-only "animated dials" mode (localStorage mp-dial, this phone only): rings become a 300° sweep of short
   // radial ticks with the gap at the bottom, mirrored so it fills right to left; ticks light up one after another on a power3-out schedule and the centre counts up.
-  function dialOn(){try{return !!realAdmin&&localStorage.getItem("mp-dial")==="1";}catch(_){return false;}}
+  let DIAL_F=null;function dialOn(){if(!realAdmin)return false;if(DIAL_F===null){try{DIAL_F=localStorage.getItem("mp-dial")==="1";}catch(_){DIAL_F=false;}}return DIAL_F;}
   function vzDial(segs,center,sub,empty){
-    const N=40,R=50,r1=R-3,r0=R-13,tot=segs.reduce((a,[n])=>a+n,0),cols=[];let acc=0;
-    const bounds=segs.map(([n,c])=>{acc+=tot?n/tot:0;return [acc,TD_C[c]||c];});
-    let p='<svg viewBox="0 0 100 100" aria-hidden="true">';
-    for(let i=0;i<N;i++){const a=(-240+i/(N-1)*300)*Math.PI/180,x0=(R-Math.cos(a)*r0).toFixed(2),y0=(R+Math.sin(a)*r0).toFixed(2),x1=(R-Math.cos(a)*r1).toFixed(2),y1=(R+Math.sin(a)*r1).toFixed(2);
-      p+='<line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--line)"/>';
-      if(tot&&!empty){const f=(i+.5)/N,b=bounds.find(x=>f<=x[0]+1e-9)||bounds[bounds.length-1];
-        p+='<line class="vtk" data-i="'+i+'" x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'" stroke-width="2.6" stroke-linecap="round" style="stroke:'+b[1]+'"/>';}}
+    const N=40,R=50,r1=R-3,r0=R-13,tot=segs.reduce((a,[n])=>a+n,0);let acc=0;
+    const bounds=segs.map(([n,c])=>{acc+=tot?n/tot:0;return [acc,TD_C[c]||c];}),track=[],lit={};
+    for(let i=0;i<N;i++){const a=(-240+i/(N-1)*300)*Math.PI/180,d="M"+(R-Math.cos(a)*r0).toFixed(1)+" "+(R+Math.sin(a)*r0).toFixed(1)+"L"+(R-Math.cos(a)*r1).toFixed(1)+" "+(R+Math.sin(a)*r1).toFixed(1);
+      track.push(d);if(tot&&!empty){const f=(i+.5)/N,b=bounds.find(x=>f<=x[0]+1e-9)||bounds[bounds.length-1];(lit[b[1]]=lit[b[1]]||[]).push(d);}}
+    const mid="vdm"+(++vzDialN);
+    let p='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="'+track.join("")+'" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--line)"/>';
+    if(Object.keys(lit).length){
+      let md="";for(let j=0;j<=60;j++){const a=(-244+j/60*308)*Math.PI/180;md+=(j?"L":"M")+(R-Math.cos(a)*43).toFixed(1)+" "+(R+Math.sin(a)*43).toFixed(1);}
+      p+='<mask id="'+mid+'"><path class="vdmc" d="'+md+'" fill="none" stroke="#fff" stroke-width="20" pathLength="100" stroke-dasharray="100 100"/></mask><g mask="url(#'+mid+')">';
+      Object.keys(lit).forEach(c=>{p+='<path d="'+lit[c].join("")+'" stroke-width="2.6" stroke-linecap="round" style="stroke:'+c+'"/>';});p+="</g>";}
     p+="</svg>";
-    const w=el("div","vz vring vdial"+(vzAnim?" anim":""));w.innerHTML=p;
-    if(vzAnim){const D=1600;w.querySelectorAll(".vtk").forEach(l=>{const i=+l.dataset.i,t=D*(1-Math.pow(1-(i+1)/N,1/3));
-      wa(l,[{opacity:0},{opacity:1}],{duration:190,delay:Math.round(t-190>0?t-190:0),fill:"backwards"});});}
+    const w=el("div","vz vring vdial");w.innerHTML=p;
+    if(vzAnim){const m=w.querySelector(".vdmc");if(m)m.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:1600,easing:M_OUT,fill:"backwards"});}
     const cn=el("div","vcen");
     if(empty){cn.append(el("b","vok","✓"));}else{const b=el("b",null,center);cn.append(b);if(sub)cn.append(el("span",null,sub));if(vzAnim)countUp(b,String(center),1600);}
     w.append(cn);return w;}
+  let vzDialN=0;
   function vzRing(segs,center,sub,empty){
     if(dialOn())return vzDial(segs,center,sub,empty);
     const C=2*Math.PI*40,tot=segs.reduce((a,[n])=>a+n,0);let p='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" style="stroke:var(--line)" stroke-width="11"/>';
@@ -8469,10 +8472,11 @@ const top=el("div","top");
   }
   // dial mode: change since the last day this tile was seen on this phone (kept locally, 14 days), shown as a small
   // green / red arrow with the percentage, like the stats cards in the "Dashboard V22" clip
+  let TDH=null;
   function tdChange(k,n){if(!dialOn())return null;const v=parseFloat(n);if(!isFinite(v))return null;
-    let H={};try{H=JSON.parse(localStorage.getItem("mp-tdhist")||"{}");}catch(_){}
-    const today=todayKey(),h=H[k]||{};h[today]=v;Object.keys(h).sort().slice(0,-14).forEach(x=>delete h[x]);H[k]=h;
-    try{localStorage.setItem("mp-tdhist",JSON.stringify(H));}catch(_){}
+    if(!TDH){try{TDH=JSON.parse(localStorage.getItem("mp-tdhist")||"{}");}catch(_){TDH={};}}
+    const today=todayKey(),h=TDH[k]=TDH[k]||{};
+    if(h[today]!==v){h[today]=v;Object.keys(h).sort().slice(0,-14).forEach(x=>delete h[x]);clearTimeout(tdChange.t);tdChange.t=setTimeout(()=>{try{localStorage.setItem("mp-tdhist",JSON.stringify(TDH));}catch(_){}},1500);}
     const prev=Object.keys(h).filter(x=>x<today).sort().pop();if(!prev)return null;const p=h[prev];if(p===v)return null;
     const up=v>p,txt=p?Math.round(Math.abs(v-p)/p*100)+"%":String(Math.abs(v-p));
     const e=el("span","tdup"+(up?"":" dn"));e.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(up?'<path d="M7 17L17 7M8 7h9v9"/>':'<path d="M7 7l10 10M17 8v9H8"/>')+'</svg>';
