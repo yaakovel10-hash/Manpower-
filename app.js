@@ -7253,7 +7253,8 @@ const top=el("div","top");
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
       if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
-          shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));}
+          shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));
+          shTog(B,"📈 חוגות מונפשות","העיגולים הופכים לחוגות עם שנתות שנדלקות אחת אחרי השנייה, והמספרים עולים לאט. רק לך, רק בטלפון הזה",dialOn(),v=>{try{localStorage.setItem("mp-dial",v?"1":"0");}catch(_){}fastClear();location.reload();});}
 }
       stSearchIndex(b,srch);
       return;}
@@ -8377,7 +8378,26 @@ const top=el("div","top");
   }
   /* ---------- a small picture per topic: a ring for "how it splits", 7 bars for "the coming week", a strip for "today's schedule" ---------- */
   const HEB_D="אבגדהוש";
+  // Developer-only "animated dials" mode (localStorage mp-dial, this phone only): rings become a 300° sweep of short
+  // radial ticks with the gap at the bottom, mirrored so it fills right to left; ticks light up one after another on a power3-out schedule and the centre counts up.
+  function dialOn(){try{return !!realAdmin&&localStorage.getItem("mp-dial")==="1";}catch(_){return false;}}
+  function vzDial(segs,center,sub,empty){
+    const N=40,R=50,r1=R-3,r0=R-13,tot=segs.reduce((a,[n])=>a+n,0),cols=[];let acc=0;
+    const bounds=segs.map(([n,c])=>{acc+=tot?n/tot:0;return [acc,TD_C[c]||c];});
+    let p='<svg viewBox="0 0 100 100" aria-hidden="true">';
+    for(let i=0;i<N;i++){const a=(-240+i/(N-1)*300)*Math.PI/180,x0=(R-Math.cos(a)*r0).toFixed(2),y0=(R+Math.sin(a)*r0).toFixed(2),x1=(R-Math.cos(a)*r1).toFixed(2),y1=(R+Math.sin(a)*r1).toFixed(2);
+      p+='<line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--line)"/>';
+      if(tot&&!empty){const f=(i+.5)/N,b=bounds.find(x=>f<=x[0]+1e-9)||bounds[bounds.length-1];
+        p+='<line class="vtk" data-i="'+i+'" x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'" stroke-width="2.6" stroke-linecap="round" style="stroke:'+b[1]+'"/>';}}
+    p+="</svg>";
+    const w=el("div","vz vring vdial"+(vzAnim?" anim":""));w.innerHTML=p;
+    if(vzAnim){const D=1600;w.querySelectorAll(".vtk").forEach(l=>{const i=+l.dataset.i,t=D*(1-Math.pow(1-(i+1)/N,1/3));
+      wa(l,[{opacity:0},{opacity:1}],{duration:190,delay:Math.round(t-190>0?t-190:0),fill:"backwards"});});}
+    const cn=el("div","vcen");
+    if(empty){cn.append(el("b","vok","✓"));}else{const b=el("b",null,center);cn.append(b);if(sub)cn.append(el("span",null,sub));if(vzAnim)countUp(b,String(center),1600);}
+    w.append(cn);return w;}
   function vzRing(segs,center,sub,empty){
+    if(dialOn())return vzDial(segs,center,sub,empty);
     const C=2*Math.PI*40,tot=segs.reduce((a,[n])=>a+n,0);let p='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" style="stroke:var(--line)" stroke-width="11"/>';
     if(tot&&!empty){const gap=segs.length>1?2.6:0;let at=0;
       segs.forEach(([n,c])=>{const len=Math.max(n/tot*C-gap,0.8),fin=len.toFixed(2)+" "+(C-len).toFixed(2),st=vzAnim?" 0 "+C.toFixed(2):fin;
@@ -8417,8 +8437,8 @@ const top=el("div","top");
     return w;}
   // the opening animation runs once per app open (and never with "reduce motion")
   var vzAnim=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),vzAnimT=null,homeSnapUsed=false,vzAnimAt=0,vzWaitT=null;
-  function countUp(node,txt){const m=/^(\d+)(.*)$/.exec(txt);if(!m)return;const to=+m[1],suf=m[2];if(to<2)return;
-    const t0=performance.now(),D=750,f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue=Math.round(to*e)+suf;if(p<1)requestAnimationFrame(f);};
+  function countUp(node,txt,dur){const m=/^(\d+)(.*)$/.exec(txt);if(!m)return;const to=+m[1],suf=m[2];if(to<2)return;
+    const t0=performance.now(),D=dur||(dialOn()?1600:750),f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue=Math.round(to*e)+suf;if(p<1)requestAnimationFrame(f);};
     if(node.firstChild&&node.firstChild.nodeType===3)node.firstChild.nodeValue="0"+suf;requestAnimationFrame(f);}
   const M_EASE="cubic-bezier(.45,0,.2,1)",M_OUT="cubic-bezier(.22,.9,.3,1)",M_SPRING="cubic-bezier(.34,1.5,.55,1)";
   // every scripted animation goes through here: growing / arriving things overshoot and settle (follow through),
