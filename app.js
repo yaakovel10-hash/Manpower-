@@ -288,6 +288,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function fieldShake(t){if(!t)return;t.classList.remove("shk");void t.offsetWidth;t.classList.add("shk");
     try{navigator.vibrate&&navigator.vibrate([18,40,18]);}catch(_){}
     clearTimeout(t.__shk);t.__shk=setTimeout(()=>t.classList.remove("shk"),1100);}
+  // a request still waiting when its date has already passed is no longer "waiting": it goes to history as "עבר התאריך"
+  const reqLapsed=r=>r&&r.status==="pending"&&(r.to||r.from||"")<todayKey();
+  const isPend=r=>r&&r.status==="pending"&&!reqLapsed(r);
   function showErr(id,msg){$(id).textContent=msg||"";$(id).hidden=!msg;
     if(msg)setTimeout(()=>{const e=$(id),f=e.closest("form,.rsbody,.panel")||e.parentElement,a=document.activeElement;
       const isF=x=>x&&/^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName);
@@ -717,7 +720,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("cntS").textContent=S.length+" חיילים";$("cntS2").textContent=S.length||"";
     $("cntW").textContent=W.length+" פריטים";$("cntW2").textContent=W.length||"";
     const nf=W.filter(w=>openFaults(w).length).length;$("faultBadge").textContent="⚠ "+nf;$("faultBadge").hidden=!nf;{const na=nf+W.filter(w=>!w.ownerMember&&(!w.owner||!soldiers.some(x=>x.id===w.owner))).length;$("vfBellN").textContent=na;$("vfBellN").hidden=!na;$("vfBell").classList.toggle("on",!!na);}
-    const pend=vis(requests).filter(r=>r.status==="pending"&&canDecideReq(r.unit)).length;
+    const pend=vis(requests).filter(r=>isPend(r)&&canDecideReq(r.unit)).length;
     $("pendBadge").textContent=pend;$("pendBadge").hidden=!pend;
   }
 
@@ -1412,7 +1415,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(bulk.k==="s"){const cb=el("span","pick");cb.textContent=bulk.sel.has(s.id)?"✓":"";li.append(cb);}
       bulk.vis.push(s.id);
       const info=el("div","info");info.append(nameWithNote(s),el("div","n2",s.num));
-      const W=vis(weapons).filter(w=>w.owner===s.id).length,P=vis(requests).filter(r=>r.soldierId===s.id&&r.status==="pending").length;
+      const W=vis(weapons).filter(w=>w.owner===s.id).length,P=vis(requests).filter(r=>r.soldierId===s.id&&isPend(r)).length;
       const meta=[];if(len<5&&s.unit){const t=LV.slice(Math.max(len,0)).filter(k=>s.unit[k]).map(k=>lvText(k,s.unit[k],s.unit)).join(" · ");if(t)meta.push(t);}
       {const q=sqName(s);if(q)meta.unshift(q);}
       if(s.role&&s.role!=="חייל")meta.unshift(s.role);
@@ -2345,7 +2348,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     sel.value=free.some(w=>w.id===prev)?prev:"";$("assignBtn").disabled=!free.length;
     const ev=vis(events).filter(x=>x.soldierId===s.id&&(!x.kind||x.kind==="abs")),rq=vis(requests).filter(x=>x.soldierId===s.id);
     $("cntE").textContent=ev.length;$("cntR").textContent=rq.length;
-    const np=rq.filter(r=>r.status==="pending").length;$("dPend").textContent=np;$("dPend").hidden=!np;
+    const np=rq.filter(r=>isPend(r)).length;$("dPend").textContent=np;$("dPend").hidden=!np;
     if(curTab==="cal")renderCal();
     renderReqs();
   }
@@ -2642,7 +2645,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       const c=el("div","req"+(r.status==="approved"&&reqOutNow(r)?" out":""));c.dataset.fid=r.id;
       if(withName){const a=el("a","who",sol?sol.name:r.via==="link"?(r.sname||"חייל")+(r.pid?" · מ.א "+r.pid:""):"חייל שנמחק");if(sol)a.href="#soldier-"+sol.id;const sub=sol?[sol.squad?"כיתה "+sol.squad:"",reqOutNow(r)&&r.status==="approved"?"🏠 בחוץ עכשיו":""].filter(Boolean).join(" · "):"";const hd=el("div");hd.append(a);if(sub)hd.append(el("span","mini"," · "+sub));c.append(hd);}
 const top=el("div","top");
-      top.append(el("span","when",reqWhen(r)));if(r.status==="pending")top.append(el("span","pill st-pending",ST.pending||""));c.append(top);
+      top.append(el("span","when",reqWhen(r)));if(reqLapsed(r))top.append(el("span","pill st-lapsed","עבר התאריך"));else if(r.status==="pending")top.append(el("span","pill st-pending",ST.pending||""));c.append(top);if(reqLapsed(r))c.classList.add("lapsed");
       // decided: a rubber stamp across the card's corner
       if(r.status==="approved"||r.status==="rejected"){c.append(stampSvg(r.status==="approved"));c.classList.add("stamped");}
       if(hParts)c.append(el("div","mini",hebFull(parseKey(r.from))));
@@ -2656,7 +2659,7 @@ const top=el("div","top");
       if(r.status!=="pending"&&r.decidedAt)c.append(el("div","mini",(r.status==="approved"?"אושר":"נדחה")+(r.decidedByName?' ע"י '+r.decidedByName:"")+" · "+fmtG(key(new Date(r.decidedAt)))));
       if(r.editedAt)c.append(el("div","mini","✏️ נערך"+(r.editedByName?' ע"י '+r.editedByName:"")+" · "+fmtG(key(new Date(r.editedAt)))));
       if(canDecide){const row=el("div","row2");
-        if(r.status!=="approved"){const a=el("button","approve","אישור");a.type="button";a.onclick=()=>decide(r,"approved",base);row.append(a);}
+        if(r.status!=="approved"&&!reqLapsed(r)){const a=el("button","approve","אישור");a.type="button";a.onclick=()=>decide(r,"approved",base);row.append(a);}
         if(r.status!=="rejected"){const n=el("button","reject","דחייה");n.type="button";n.onclick=()=>decide(r,"rejected",base);row.append(n);}
         c.append(row);}
       const d=el("div","reqfoot");
@@ -4792,7 +4795,7 @@ const top=el("div","top");
     const $$=x=>$(o.P+x),$q=x=>$(o.Q+x);let tab="pending";
     function render(){
       const t=todayKey(),R=o.src();
-      const pend=R.filter(r=>r.status==="pending"),appr=R.filter(r=>r.status==="approved"&&(r.to||r.from||"")>=t);
+      const pend=R.filter(r=>isPend(r)),appr=R.filter(r=>r.status==="approved"&&(r.to||r.from||"")>=t);
       if(alFocusId&&!$(o.v).hidden){const it=R.find(r=>r.id===alFocusId);if(it){tab=pend.includes(it)?"pending":appr.includes(it)?"approved":"past";$$("Q").value="";}}
       const outNow=appr.filter(reqOutNow).length;
       $(o.cnt).textContent=pend.length?pend.length+" ממתינים":(outNow?outNow+" בחוץ עכשיו":"אין ממתינים");
@@ -4829,7 +4832,7 @@ const top=el("div","top");
     };
     $$("Wa").onclick=()=>{
       const t=todayKey(),R=o.src(),nm=r=>{const so=soldierById(r.soldierId);return so?so.name:(r.sname||"?");};
-      const pend=R.filter(r=>r.status==="pending").sort((a,b)=>(a.from||"").localeCompare(b.from||""));
+      const pend=R.filter(r=>isPend(r)).sort((a,b)=>(a.from||"").localeCompare(b.from||""));
       const appr=R.filter(r=>r.status==="approved"&&(r.to||r.from||"")>=t).sort((a,b)=>(a.from||"").localeCompare(b.from||""));
       if(!pend.length&&!appr.length){toast("אין מה לשלוח");return;}
       const line=r=>"• "+nm(r)+" – "+reqWhen(r).replace(/[⁦⁩]/g,"")+(r.reason?" – "+r.reason:"");
@@ -6725,7 +6728,7 @@ const top=el("div","top");
       if(A.length>10)ch.append(el("span","wchip more","+"+(A.length-10)));
       c.append(ch);return;}
     if(k==="pend"){
-      const R=vis(requests).filter(r=>r.status==="pending"&&canDecideReq(r.unit)),M=medEv().filter(r=>r.status==="pending"&&canDecideReq(r.unit));
+      const R=vis(requests).filter(r=>isPend(r)&&canDecideReq(r.unit)),M=medEv().filter(r=>isPend(r)&&canDecideReq(r.unit));
       big(R.length+M.length,R.length+M.length?[R.length?R.length+' בקש"צ':"",M.length?M.length+" רפואה":""].filter(Boolean).join(" · "):"אין בקשות");
       return;}
     if(k==="back"){
@@ -6853,9 +6856,9 @@ const top=el("div","top");
     }
     {// requests and medical: waiting for a decision, coming back today
       const R=vis(requests);
-      R.filter(r=>r.status==="pending"&&canDecideReq(r.unit)).forEach(r=>add("reqs","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("reqs")));
+      R.filter(r=>isPend(r)&&canDecideReq(r.unit)).forEach(r=>add("reqs","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("reqs")));
       R.filter(r=>r.status==="approved"&&(r.to||r.from)===t&&reqOutNow(r)).forEach(r=>add("reqs","info","חוזר היום: "+nm(r.soldierId),(r.toTime?"ב-⁦"+r.toTime+"⁩ · ":"")+(r.reason||""),toS(r.soldierId)));
-      if(canSens())medEv().filter(r=>r.status==="pending"&&canDecideReq(r.unit)).forEach(r=>add("med","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("med")));
+      if(canSens())medEv().filter(r=>isPend(r)&&canDecideReq(r.unit)).forEach(r=>add("med","warn","ממתין לאישור: "+nm(r.soldierId),[r.reason,reqWhen(r)].filter(Boolean).join(" · "),goHash("med")));
       if(canSens())medEv().filter(r=>r.status==="approved"&&(r.to||r.from)===t&&reqOutNow(r)).forEach(r=>add("med","info","חוזר היום: "+nm(r.soldierId),(r.toTime?"ב-⁦"+r.toTime+"⁩ · ":"")+(r.reason||""),toS(r.soldierId)));
     }
     {// gaps: per soldier, oldest first
@@ -8117,7 +8120,7 @@ const top=el("div","top");
       if(free)add("free",free,'אמל"ח שלא חתום על אף אחד',free+' פריטי אמל"ח ב'+n+' לא חתומים על אף חייל. מחתימים אותם או מסמנים מה באחסון.',"tz");
       const ns=SS.reduce((k,s)=>k+(sightGaps(s.id).length?1:0),0);
       if(ns)add("sight",ns,"נשקים בלי כוונת",ns+" חיילים ב"+n+" עם נשק שאין עליו כוונת מורכבת. מוסיפים את הכוונת או מסמנים שהנשק בלי כוונת.","tz");}
-    const pr=requests.filter(r=>inP(r.unit)&&r.status==="pending"&&(r.at||0)<Date.now()-864e5).length;
+    const pr=requests.filter(r=>inP(r.unit)&&isPend(r)&&(r.at||0)<Date.now()-864e5).length;
     if(pr)add("reqs",pr,'בקש"צים שמחכים יותר מיום',pr+' בקש"צים ב'+n+' מחכים לתשובה יותר מיממה. החיילים מחכים: מאשרים או דוחים.',"reqs");
     const late=E.filter(x=>x.kind==="task"&&!x.done&&x.due&&x.due<t).length;
     if(late)add("tasks",late,"משימות באיחור",late+" משימות ב"+n+" עברו את תאריך היעד. מסיימים, דוחים את התאריך או מוחקים מה שכבר לא רלוונטי.","tasks");
@@ -8229,7 +8232,7 @@ const top=el("div","top");
         if(lv.size||bk.size)L.push(["out",[lv.size?"יוצאים היום "+lv.size:"",bk.size?"חוזרים "+bk.size:""].filter(Boolean).join(" · "),"","#attend"]);
         else if(S.length){const m=getMarks(rollKey("att")),here=S.filter(s=>!awayInfo(s.id)),ck=here.filter(s=>m.has(s.id)).length;
           L.push(["check","נוכחות",m.size?ck+"/"+here.length+" נבדקו":"לא נבדקה","#attend"]);}}
-      if(rubOn("reqs")){const p=vis(requests).filter(r=>r.status==="pending").length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
+      if(rubOn("reqs")){const p=vis(requests).filter(r=>isPend(r)).length;if(p)L.push(["doc","ממתינים לאישור",String(p),"#reqs"]);}
       if(rubOn("tasks")){const O=tkOpen(),u=O.filter(x=>x.pri===1||(x.due&&x.due<=t)).length;if(u)L.push(["check","משימות דחופות",String(u),"#tasks"]);}
       if(rubOn("verify")){const f=vis(weapons).filter(w=>openFaults(w).length).length;if(f)L.push(["alert",'תקלות אמל"ח',String(f),"#weapons"]);}
       try{if(L.length<3&&calCfg.z){const dt=new Date(),P=prayTimes(dt,zmanim(dt));L.push(["clock","שחרית",P[0][3]+"′","#sched"]);}}catch(_){}
@@ -8266,7 +8269,7 @@ const top=el("div","top");
       if(!act.length)return {empty:"אין הישגים פעילים",lab:"עומדים",note:G.length+" הסתיימו"};
       return {n:tot?Math.round(ok/tot*100)+"%":"—",lab:"עומדים",segs:[[ok,"ok","עומדים"],[tot-ok,"mute","עוד לא"]],note:pl(act.length,"הישג פעיל","הישגים פעילים")+(nx?" · הקרוב "+shortD(nx.due):"")};}
     if(k==="reqs"||k==="med"){const R=k==="reqs"?vis(requests):medEv(),from=key(new Date(Date.now()-30*864e5));
-      const p=R.filter(r=>r.status==="pending").length,out=R.filter(r=>r.status==="approved"&&reqOutNow(r)).length,
+      const p=R.filter(r=>isPend(r)).length,out=R.filter(r=>r.status==="approved"&&reqOutNow(r)).length,
         up=R.filter(r=>r.status==="approved"&&r.from&&r.from>t).length,no=R.filter(r=>r.status==="rejected"&&((r.from||"")>=from)).length;
       if(!p&&!out&&!up)return {empty:k==="reqs"?'אין בקש"צים פתוחים':"אין פניות פתוחות",lab:"ממתינים לאישור",note:no?no+" נדחו החודש":""};
       return {n:p,lab:"ממתינים לאישור",segs:[[p,"warn","ממתינים"],[out,"info","בחוץ עכשיו"],[up,"ok","מאושרים קדימה"]]};}
@@ -8850,7 +8853,7 @@ const top=el("div","top");
   let stT=null,stLast="";
   function stSnap(){
     const t=todayKey(),S=vis(soldiers).filter(s=>!isCmdSoldier(s)),here=S.filter(s=>!awayInfo(s.id)).length;
-    const pend=vis(requests).filter(r=>r.status==="pending").length,tk=rubOn("tasks")?tkOpen().length:0;
+    const pend=vis(requests).filter(r=>isPend(r)).length,tk=rubOn("tasks")?tkOpen().length:0;
     let alr=0;try{alr=Object.keys(ALR).filter(k=>rubOn(k)&&!muted(k)).reduce((n,k)=>n+ALR[k].length,0);}catch(_){}
     let P=[];try{const R=schedRun(t);P=R.P.map((x,i)=>({s:R.m(x.start),e:R.endOf(i),t:String(x.title||"")}));}catch(_){}
     return {on:true,day:t,at:Date.now(),unit:viewName()||"",here,tot:S.length,pend,tk,alr,P};}
