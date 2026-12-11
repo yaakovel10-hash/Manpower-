@@ -9,8 +9,22 @@ P=soldier-management-76628
 cd "$(dirname "$0")/.."
 ok(){ echo "  ✓ $*"; }; warn(){ echo "  ! $*"; }
 
-echo "1/3 חוקי מסד הנתונים"
+echo "0/3 בדיקת חיבור לחשבון"
+gcloud config set project $P >/dev/null 2>&1
 TOK=$(gcloud auth print-access-token 2>/dev/null)
+[ -n "$TOK" ] || { warn "צריך לאשר גישה: אם קפץ חלון, לוחצים Authorize ומריצים שוב."; gcloud auth print-access-token >/dev/null; TOK=$(gcloud auth print-access-token 2>/dev/null); }
+if ! npx -y firebase-tools@13 projects:list >/dev/null 2>&1; then
+  echo ""
+  echo "  צריך להתחבר מחדש ל-Firebase:"
+  echo "  1. לוחצים על הקישור שיופיע עכשיו (Allow / אישור עם החשבון שלך)"
+  echo "  2. מעתיקים את הקוד שמופיע בסוף"
+  echo "  3. מדביקים אותו כאן ולוחצים Enter"
+  echo ""
+  npx -y firebase-tools@13 login --reauth --no-localhost || { warn "ההתחברות לא הצליחה. מריצים שוב את הפקודה."; exit 1; }
+fi
+ok "מחובר"
+
+echo "1/3 חוקי מסד הנתונים"
 python3 - "$P" "$TOK" <<'PY'
 import sys, json, urllib.request, re, os
 P, TOK = sys.argv[1], sys.argv[2]
