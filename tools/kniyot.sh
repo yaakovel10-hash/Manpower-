@@ -10,6 +10,25 @@ cd "$(dirname "$0")/.."
 ok(){ echo "  ✓ $*"; }; warn(){ echo "  ! $*"; }
 
 MODE=${1:-all}
+if [ "$MODE" = "show" ]; then
+  # מצב נוכחי בלבד, בלי להריץ כלום: מה יש מכל רשת, ומה השרת כתב בשעה האחרונה
+  TOK=$(gcloud auth print-access-token 2>/dev/null)
+  R=$(curl -s -H "Authorization: Bearer $TOK" -H "x-goog-user-project: $P" "https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/shopPrices/current?mask.fieldPaths=at&mask.fieldPaths=chains")
+  python3 - "$R" <<'PY'
+import sys, json, time
+d = json.loads(sys.argv[1]); f = d.get("fields") or {}
+at = int((f.get("at") or {}).get("integerValue") or 0)
+print("last update: %d min ago" % ((time.time()*1000-at)/60000))
+ch = ((f.get("chains") or {}).get("mapValue") or {}).get("fields") or {}
+for k, v in sorted(ch.items()):
+    x = (v.get("mapValue") or {}).get("fields") or {}
+    g = lambda n: list((x.get(n) or {}).values())[0] if x.get(n) else ""
+    print(("  OK  " if g("ok") is True else "  --  ") + k + "  " + str(g("n") or "") + "  " + str(g("err") or ""))
+PY
+  echo "---- server log (last hour) ----"
+  gcloud logging read 'resource.labels.function_name="shopPrices" AND textPayload:"shopPrices"' --project $P --freshness=1h --limit 40 --format='value(timestamp.date("%H:%M:%S"),textPayload)' 2>&1 | head -40
+  exit 0
+fi
 if [ "$MODE" != "check" ]; then
 echo "0/3 בדיקת חיבור לחשבון"
 gcloud config set project $P >/dev/null 2>&1
