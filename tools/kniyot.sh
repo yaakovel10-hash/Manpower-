@@ -71,6 +71,7 @@ BLOCK = r'''
 s = re.sub(r"\n\s*// ---- kniyot begin.*?// ---- kniyot end ----\n", "\n", src, flags=re.S)
 k = s.find("match /databases/{database}/documents")
 if k < 0: print("  ! מבנה החוקים לא מוכר, לא שיניתי"); sys.exit(1)
+k = s.find("documents", k)
 k = s.find("{", k) + 1
 s = s[:k] + BLOCK + s[k:]
 open("firestore.rules", "w", encoding="utf-8").write(s)
