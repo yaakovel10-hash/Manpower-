@@ -89,7 +89,7 @@ BLOCK = r'''
     match /shopPrices/{d} { allow read: if request.auth != null; }
     // ---- kniyot end ----
 '''
-s = re.sub(r"\n\s*// ---- kniyot begin.*?// ---- kniyot end ----\n", "\n", src, flags=re.S)
+s = re.sub(r"\n\s*// ---- kniyot begin.*?// ---- kniyot end ----\n", "", src, flags=re.S)
 k = s.find("match /databases/{database}/documents")
 if k < 0: print("  ! מבנה החוקים לא מוכר, לא שיניתי"); sys.exit(1)
 k = s.find("documents", k)
