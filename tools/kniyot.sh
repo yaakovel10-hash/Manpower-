@@ -65,8 +65,8 @@ if os.path.exists("firestore.rules"):
     open("firestore.rules.bak", "w", encoding="utf-8").write(open("firestore.rules", encoding="utf-8").read())
 BLOCK = r'''
     // ---- kniyot begin: רשימת קניות ----
-    function kMember(l) { return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/shopLists/$(l)).data.members; }
     match /shopLists/{l} {
+      function kMember() { return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/shopLists/$(l)).data.members; }
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
       allow create: if request.auth != null && request.resource.data.owner == request.auth.uid && request.resource.data.members == [request.auth.uid];
       allow update: if request.auth != null && (request.auth.uid in resource.data.members
@@ -74,13 +74,13 @@ BLOCK = r'''
             && request.resource.data.members == resource.data.members.concat([request.auth.uid])
             && get(/databases/$(database)/documents/shopJoin/$(request.resource.data.via)).data.list == l));
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
-      match /items/{i} { allow read, write: if kMember(l); }
-      match /reminders/{r} { allow read, write: if kMember(l); }
+      match /items/{i} { allow read, write: if kMember(); }
+      match /reminders/{r} { allow read, write: if kMember(); }
     }
     match /shopJoin/{t} {
       allow get: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid in getAfter(/databases/$(database)/documents/shopLists/$(request.resource.data.list)).data.members;
-      allow delete: if request.auth != null && kMember(resource.data.list);
+      allow delete: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/shopLists/$(resource.data.list)).data.members;
     }
     match /shopPush/{t} {
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
@@ -96,11 +96,16 @@ k = s.find("documents", k)
 k = s.find("{", k) + 1
 s = s[:k] + BLOCK + s[k:]
 open("firestore.rules", "w", encoding="utf-8").write(s)
+if s == src:
+    print("  ✓ ההרשאות כבר מעודכנות"); sys.exit(3)
 print("  ✓ נוספו ההרשאות של רשימות הקניות")
 PY
-[ $? -eq 0 ] || { warn "עצרתי. שלח צילום של המסך הזה."; exit 1; }
-grep -q '"firestore"' firebase.json || warn "firebase.json בלי firestore"
-npx -y firebase-tools@13 deploy --only firestore:rules --project $P --force >/tmp/k1.log 2>&1 && ok "החוקים עלו" || { tail -20 /tmp/k1.log; warn "החוקים לא עלו. שלח צילום של המסך הזה."; exit 1; }
+RC=$?
+if [ $RC -eq 3 ]; then ok "אין צורך להעלות חוקים"
+elif [ $RC -ne 0 ]; then warn "עצרתי. שלח צילום של המסך הזה."; exit 1
+else
+  npx -y firebase-tools@13 deploy --only firestore:rules --project $P --force >/tmp/k1.log 2>&1 && ok "החוקים עלו" || { tail -20 /tmp/k1.log; warn "החוקים לא עלו. שלח צילום של המסך הזה."; exit 1; }
+fi
 
 echo "2/3 פונקציות השרת (מחירים ותזכורות)"
 npm --prefix functions install --silent >/dev/null 2>&1
