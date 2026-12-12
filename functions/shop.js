@@ -12,7 +12,9 @@ const db = admin.firestore();
 
 const UA = { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36" };
 async function get(url, asJson) {
-  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(90000), redirect: "follow" });
+  let r;
+  try { r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(90000), redirect: "follow" }); }
+  catch (e) { throw new Error(((e.cause && (e.cause.code || e.cause.message)) || e.message) + " " + url.replace(/^https?:\/\//, "").slice(0, 40)); }
   if (!r.ok) throw new Error("HTTP " + r.status + " " + url.slice(0, 80));
   return asJson === "buf" ? Buffer.from(await r.arrayBuffer()) : asJson ? r.json() : r.text();
 }
@@ -87,18 +89,27 @@ async function laib(edi) {
 }
 async function hazi() {
   const found = [];
-  for (const q of ["?t=1&f=null&p=1", "", "?t=null&f=null&p=1"]) {
-    let html; try { html = await get("https://shop.hazi-hinam.co.il/Prices" + q); } catch (_) { continue; }
-    for (const r of html.split(/<tr[\s>]/i).slice(1)) {
-      const txt = ent(r.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
-      const nm = (/(PriceFull[\w-]*)/i.exec(txt) || [])[1]; if (!nm) continue;
-      const hs = [...r.matchAll(/href="([^"]+)"/gi)].map(m => ent(m[1]));
-      const h = hs.find(u => /\.gz|download|file/i.test(u)) || hs[hs.length - 1]; if (!h) continue;
-      found.push({ name: nm, url: h.startsWith("http") ? h : "https://shop.hazi-hinam.co.il" + (h.startsWith("/") ? "" : "/") + h, size: sizeOf((/([\d.,]+\s*(KB|MB))/i.exec(txt) || [])[1]) });
+  const day = n => new Date(Date.now() + 2 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+  for (const d of [day(0), day(1)]) {
+    for (let p = 1; p <= 12; p++) {
+      const html = await get("https://shop.hazi-hinam.co.il/Prices?d=" + d + "&t=1&f=null" + (p > 1 ? "&p=" + p : ""));
+      const rows = html.split(/<tr[\s>]/i).slice(1).filter(r => /<td/i.test(r));
+      if (!rows.length) break;
+      for (const r of rows) {
+        const td = r.split(/<td[\s>]/i).slice(1).map(c => c.split(/<\/td>/i)[0]);
+        const txt = i => ent((td[i] || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+        const nm = txt(2); if (!/price/i.test(nm) || /promo|store/i.test(nm)) continue;
+        const h = /href="([^"]+)"/i.exec(td[5] || "") || /href="([^"]+)"/i.exec(r); if (!h) continue;
+        const u = ent(h[1]);
+        found.push({ name: nm, url: u.startsWith("http") ? u : "https://shop.hazi-hinam.co.il" + (u.startsWith("/") ? "" : "/") + u, size: sizeOf(txt(4) + " KB"), full: /pricefull/i.test(nm) });
+      }
+      if (!/pagination/i.test(html)) break;
     }
     if (found.length) break;
   }
-  const f = pick(found);
+  if (!found.length) throw new Error("אין קובץ מחירים בעמוד של חצי חינם");
+  const full = found.filter(f => f.full);
+  const f = pick(full.length ? full : found);
   return { buf: await get(f.url, "buf"), f };
 }
 const SOURCES = {
