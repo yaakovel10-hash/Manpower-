@@ -172,19 +172,32 @@ async function runPrices() {
   const ref = db.doc("shopPrices/current");
   const prev = (await ref.get()).data() || {};
   const per = {}, info = {};
-  for (const id of Object.keys(SOURCES)) {
-    if (Date.now() - t0 > 400000) { info[id] = Object.assign({}, (prev.chains || {})[id] || {}, { ok: false, err: "לא הספיק בסבב הזה" }); continue; }
+  // the chains with the oldest prices go first, 3 at a time
+  const pc = prev.chains || {};
+  const queue = Object.keys(SOURCES).sort((a, b) => ((pc[a] && pc[a].ok && pc[a].at) || 0) - ((pc[b] && pc[b].ok && pc[b].at) || 0));
+  const one = async id => {
+    const t1 = Date.now();
     try {
       const { buf, f } = await SOURCES[id]();
       const items = parse(decode(buf));
       if (items.length < 20) throw new Error("מעט מדי מוצרים בקובץ (" + items.length + ")");
       per[id] = items;
       info[id] = { ok: true, store: f.store || "", file: f.name, ts: f.ts || 0, n: items.length, at: Date.now() };
+      console.log("shopPrices", id, "ok", items.length, Math.round((Date.now() - t1) / 1000) + "s");
     } catch (e) {
-      console.warn("shopPrices", id, e && e.message);
-      info[id] = Object.assign({}, (prev.chains || {})[id] || {}, { ok: false, err: String((e && e.message) || e).slice(0, 200), tried: Date.now() });
+      console.warn("shopPrices", id, e && e.message, Math.round((Date.now() - t1) / 1000) + "s");
+      info[id] = Object.assign({}, pc[id] || {}, { ok: false, err: String((e && e.message) || e).slice(0, 200), tried: Date.now() });
     }
-  }
+  };
+  const worker = async () => {
+    while (queue.length) {
+      const id = queue.shift();
+      if (Date.now() - t0 > 380000) { info[id] = Object.assign({}, pc[id] || {}, { ok: false, err: "לא הספיק בסבב הזה" }); continue; }
+      await Promise.race([one(id), new Promise(r => setTimeout(r, 150000))]);
+      if (!info[id]) info[id] = Object.assign({}, pc[id] || {}, { ok: false, err: "ההורדה איטית מדי" });
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
   const { P, E } = compute(per);
   // a chain that failed this time keeps its last prices
   for (const id in info) if (!info[id].ok && prev.p) for (const k in prev.p) if (prev.p[k] && id in prev.p[k]) { (P[k] = P[k] || {})[id] = prev.p[k][id]; if (prev.e && prev.e[k] && prev.e[k][id]) (E[k] = E[k] || { n: "" })[id] = 1; }
