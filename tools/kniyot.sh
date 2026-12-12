@@ -9,6 +9,8 @@ P=soldier-management-76628
 cd "$(dirname "$0")/.."
 ok(){ echo "  ✓ $*"; }; warn(){ echo "  ! $*"; }
 
+MODE=${1:-all}
+if [ "$MODE" != "check" ]; then
 echo "0/3 בדיקת חיבור לחשבון"
 gcloud config set project $P >/dev/null 2>&1
 TOK=$(gcloud auth print-access-token 2>/dev/null)
@@ -85,19 +87,22 @@ echo "2/3 פונקציות השרת (מחירים ותזכורות)"
 npm --prefix functions install --silent >/dev/null 2>&1
 npx -y firebase-tools@13 deploy --only functions:shopPrices,functions:shopRemindTick --project $P --force >/tmp/k2.log 2>&1 && ok "הפונקציות עלו" || { tail -25 /tmp/k2.log; warn "הפונקציות לא עלו. שלח צילום של המסך הזה."; exit 1; }
 
-echo "3/3 עדכון מחירים ראשון (עד 8 דקות)"
+else TOK=$(gcloud auth print-access-token 2>/dev/null); fi
+
+echo "3/3 עדכון מחירים (עד 8 דקות)"
+START=$(($(date +%s) * 1000))
 J=$(gcloud scheduler jobs list --project $P --location us-central1 --format="value(name)" 2>/dev/null | grep -i shopPrices | head -1)
 [ -n "$J" ] && gcloud scheduler jobs run "$J" --project $P --location us-central1 -q >/dev/null 2>&1 && ok "התחיל" || warn "לא הצלחתי להפעיל עכשיו, יתעדכן בעצמו תוך שעה"
 for i in $(seq 1 32); do
   sleep 15
   R=$(curl -s -H "Authorization: Bearer $TOK" -H "x-goog-user-project: $P" "https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/shopPrices/current?mask.fieldPaths=at&mask.fieldPaths=chains")
-  python3 - "$R" <<'PY' && exit 0
+  python3 - "$R" "$START" <<'PY' && exit 0
 import sys, json, time
 try: d = json.loads(sys.argv[1])
 except Exception: sys.exit(1)
 f = d.get("fields") or {}
 at = int((f.get("at") or {}).get("integerValue") or 0)
-if time.time() * 1000 - at > 15 * 60 * 1000: sys.exit(1)
+if at < int(sys.argv[2]): sys.exit(1)
 ch = ((f.get("chains") or {}).get("mapValue") or {}).get("fields") or {}
 good = [k for k, v in ch.items() if (((v.get("mapValue") or {}).get("fields") or {}).get("ok") or {}).get("booleanValue")]
 print("  ✓ הגיעו מחירים מ-%d מתוך %d רשתות" % (len(good), len(ch)))
