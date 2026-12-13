@@ -2530,6 +2530,34 @@ html .tile.tghost{transition:none!important}
 /* רס"פ sees only בלאי and פערים */
 html body #homeTiles>.tile.rsphide.rsphide{display:none!important}
 body.rasap #homeDash,body.rasap #widgets,body.rasap #board,body.rasap #todo,body.rasap #onboard,body.rasap #nudgeBox,body.rasap .coseg .costat{display:none!important}
+
+/* company summary (סיכום) */
+.coseg{flex-wrap:wrap}
+.cosumcard{flex:1 1 100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),var(--surface) 70%);color:var(--fg);font:inherit;text-align:start;cursor:pointer;margin-top:4px}
+.cosumcard .ico svg,.cosumcard>svg{width:22px;height:22px;color:var(--accent)}
+.cosumcard .csx{flex:1;min-width:0;display:grid;gap:2px}.cosumcard .csx b{font-size:16px}
+.cosumcard .csx .mini{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cosumcard>i{font-style:normal;font-size:20px;color:var(--muted)}
+.cs-seg{display:flex;gap:6px;margin-bottom:4px}
+.cs-body{display:grid;gap:8px}
+.cs-h{font-weight:800;font-size:15px;margin-top:10px}
+.cs-pl{display:grid;gap:4px;width:100%;text-align:start;font:inherit;color:inherit;padding:11px 12px;border-radius:14px;border:1px solid var(--line);border-inline-start:4px solid var(--warn);background:var(--surface);cursor:pointer}
+.cs-pl.ok{border-inline-start-color:var(--ok)}
+.cs-plh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.cs-plh b{font-size:16px}
+.cs-pl ul{margin:0;padding-inline-start:18px;display:grid;gap:2px;font-size:13.5px}
+.cs-aw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cs-a{display:grid;gap:2px;padding:10px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.cs-a.bad{background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
+.cs-a>span:first-child{font-size:12px;color:var(--muted)}.cs-a b{font-size:15px}
+.cs-cmp{display:grid;gap:5px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.cs-cmp>b{font-size:13.5px}
+.cs-r{display:grid;grid-template-columns:minmax(64px,30%) 1fr auto;align-items:center;gap:8px;font-size:13px}
+.cs-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-tr{height:8px;border-radius:999px;background:color-mix(in srgb,var(--muted) 18%,transparent);overflow:hidden}
+.cs-tr i{display:block;height:100%;border-radius:999px;background:var(--muted)}
+.cs-r.top .cs-tr i{background:var(--ok)}.cs-r.top .cs-v{color:var(--ok);font-weight:700}
+.cs-v{min-width:34px;text-align:end;font-variant-numeric:tabular-nums}
+body.rasap .cosumcard{display:none!important}
 </style>
 </head>
 <body>
@@ -3673,6 +3701,6 @@ body.rasap #homeDash,body.rasap #widgets,body.rasap #board,body.rasap #todo,body
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=3d4db9a991"></script>
+<script src="app.js?v=1f534eddd9"></script>
 </body>
 </html>

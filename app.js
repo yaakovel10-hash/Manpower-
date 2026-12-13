@@ -706,12 +706,15 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function coSegRender(){const box=$("coSeg");if(!box)return;const on=coLevel();box.hidden=!on;if(!on){coSegSig="";return;}
     const P=coPlatoons(),cur=curView(),sig=cur+"|"+P.map(u=>u.id).join(",");
     {const cu=cur!=="*"&&unitById(cur);$("meUnit").textContent=cu?"מוצג: "+coName(cu)+" · "+unitText(myUnit().path,myUnit().depth).split(" · ").pop():unitLabel(myUnit())+" · כל המחלקות";}
-    if(sig===coSegSig)return;coSegSig=sig;box.textContent="";
+    if(sig!==coSegSig){coSegSig=sig;box.textContent="";
     const row=el("div","coseg-row");
     const chip=(id,t)=>{const c=el("button","chipbtn sm"+(cur===id?" on":""),t);c.type="button";c.onclick=()=>{if(curView()!==id){setViewSel(id);haptic(false);}};row.append(c);};
     chip("*",myUnit().depth===3?"כל הפלוגה":"הכול");P.forEach(u=>chip(u.id,coName(u)));
     const st=el("button","costat","תמונת מצב");st.type="button";st.prepend(icon("chart"));st.onclick=openCoStats;
-    box.append(row,st);}
+    const sc=el("button","cosumcard");sc.type="button";sc.id="coSumCard";sc.onclick=openCoSum;
+    const ic=icon("chart");const tx=el("span","csx");tx.append(el("b",null,"סיכום"),el("span","mini",""));sc.append(ic,tx,el("i",null,"›"));
+    box.append(row,st,sc);}
+    {const sc=$("coSumCard");if(sc){const hl=csHeadline();const m=sc.querySelector(".csx .mini");if(m.textContent!==hl)m.textContent=hl||"מי הכי טובה בכל תחום, ומה כל מחלקה צריכה לשפר";}}}
   // the numbers of the whole company, whatever platoon is on screen right now
   function coWithAll(fn){const keep=viewSel;viewSel="*";try{return fn();}finally{viewSel=keep;}}
   function openCoStats(){const m=myUnit();if(!m)return;const P=coPlatoons();
@@ -735,6 +738,113 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         const ln=(t,v)=>L.push("*"+t+"*: "+v.n+" · בבסיס "+v.in+" · בחוץ "+v.out+(v.rq?' · בקש"צ ממתינים '+v.rq:"")+(v.wr?" · בלאי "+v.wr:"")+(v.tk?" · משימות "+v.tk:""));
         D.rows.forEach(({u,v})=>ln(coName(u),v));L.push("");ln("סה\"כ",D.all);sendWA(L.join("\n"));};b.append(a);}
   }
+  /* ---------- company summary (מ"פ): which platoon is best at what, and what each one needs to improve ---------- */
+  const CS_PER={day:"היום",week:"השבוע",month:"30 יום"};
+  let csPer="week",csCache={k:"",v:null};
+  function csRange(p){const t=todayKey(),d=new Date();d.setHours(0,0,0,0);
+    if(p==="day")return {from:t,ms:d.getTime()};
+    if(p==="week"){d.setDate(d.getDate()-d.getDay());return {from:key(d),ms:d.getTime()};}
+    d.setDate(d.getDate()-29);return {from:key(d),ms:d.getTime()};}
+  function csData(p){const ck=p+"|"+dataVer+"|"+todayKey()+"|"+(myUnit()||{}).id;if(csCache.k===ck)return csCache.v;
+    const P=coPlatoons(),R=csRange(p),T=todayKey();
+    const v=coWithAll(()=>{const S=visRO(soldiers),E=visRO(events),Q=visRO(requests),W=visRO(weapons);
+      const rows=P.map(u=>{const inU=x=>sameUpTo(x.unit||{},u.path,4),s=S.filter(inU),sol=s.filter(x=>!isCmdSoldier(x));
+        const tk=E.filter(x=>x.kind==="task"&&inU(x));
+        const done=tk.filter(x=>x.done&&(x.doneAt||0)>=R.ms).length,late=tk.filter(x=>!x.done&&x.due&&x.due<T).length;
+        const dueOpen=tk.filter(x=>!x.done&&x.due&&x.due>=R.from&&x.due<=T).length,open=tk.filter(x=>!x.done).length;
+        const goals=E.filter(x=>x.kind==="goal"&&inU(x)).map(g=>{const who=Array.isArray(g.for)&&g.for.length?s.filter(z=>g.for.includes(z.id)):sol;const ok=g.ok||{};return who.length?who.filter(z=>ok[z.id]).length/who.length:null;}).filter(x=>x!=null);
+        let out=0;s.forEach(x=>{if(awayInfo(x.id))out++;});
+        const rqSlow=Q.filter(r=>isPend(r)&&inU(r)&&Date.now()-(r.at||Date.now())>864e5).length;
+        const inc=E.filter(x=>x.kind==="inc"&&inU(x)&&(x.date||"")>=R.from);
+        return {u,name:coName(u),n:s.length,sol:sol.length,out,
+          tDone:done,tLate:late,tDue:dueOpen,tOpen:open,tAll:tk.length,tRate:done+late+dueOpen?done/(done+late+dueOpen):null,
+          goal:goals.length?goals.reduce((a,b)=>a+b,0)/goals.length:null,
+          rqSlow,wear:E.filter(x=>x.kind==="wear"&&x.status!=="done"&&inU(x)).length,wearDone:E.filter(x=>x.kind==="wear"&&x.status==="done"&&(x.doneAt||0)>=R.ms&&inU(x)).length,
+          gaps:s.filter(x=>sNotes(x).length).length,disc:inc.filter(x=>x.cat!=="safety").length,safe:inc.filter(x=>x.cat==="safety").length,
+          pun:E.filter(x=>x.kind==="pun"&&inU(x)&&(x.date||"")>=R.from).length,
+          wFree:W.filter(w=>inU(w)&&!w.owner).length,info:sol.length?sol.filter(x=>String(x.phone||"").trim()).length/sol.length:null,fit:{}};});
+      // fitness: per test type, every soldier's latest result in the last 60 days, averaged per platoon
+      {const lim=new Date();lim.setDate(lim.getDate()-60);const lk=key(lim),acts=fitActs();
+        const F=fitEv().filter(x=>(x.date||"")>=lk).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+        rows.forEach(r=>{const inU=x=>sameUpTo(x.unit||{},r.u.path,4),best={};
+          F.filter(inU).forEach(x=>{const t=x.mtype||acts.get(x.act)||"count";for(const sid in (x.results||{})){const val=parseFit(x.results[sid],t);if(val==null)continue;(best[x.act]=best[x.act]||{t,m:{}}).m[sid]=val;}});
+          for(const a in best){const vals=Object.values(best[a].m);if(vals.length>=3)r.fit[a]={t:best[a].t,avg:vals.reduce((p,c)=>p+c,0)/vals.length,n:vals.length};}});}
+      return rows;});
+    // fitness score: for each test at least two platoons did, 1 = best platoon, 0 = weakest; averaged
+    const acts={};v.forEach(r=>{for(const a in r.fit)(acts[a]=acts[a]||[]).push(r);});
+    v.forEach(r=>{r.fitScore=null;r.fitWorst=[];r.fitBest=[];});
+    for(const a in acts){const L=acts[a];if(L.length<2)continue;const t=L[0].fit[a].t,low=t==="time",vals=L.map(r=>r.fit[a].avg),hi=Math.max(...vals),lo=Math.min(...vals);
+      L.forEach(r=>{const x=r.fit[a].avg,sc=hi===lo?1:(low?(hi-x):(x-lo))/(hi-lo);(r._fs=r._fs||[]).push(sc);if(hi!==lo&&sc===0)r.fitWorst.push(a);if(hi!==lo&&sc===1)r.fitBest.push(a);});}
+    v.forEach(r=>{if(r._fs&&r._fs.length)r.fitScore=r._fs.reduce((a,b)=>a+b,0)/r._fs.length;delete r._fs;});
+    csCache={k:ck,v};return v;}
+  // what each platoon should improve: its weakest spots against the others, and anything that is simply undone
+  function csWeak(r,all){const W=[],n=all.length,worst=(f,lowBad)=>{const L=all.map(f).filter(x=>x!=null);if(L.length<2)return false;const x=f(r);if(x==null)return false;const m=lowBad?Math.min(...L):Math.max(...L);return x===m&&Math.min(...L)!==Math.max(...L);};
+    if(r.tLate)W.push(r.tLate+(r.tLate===1?" משימה באיחור":" משימות באיחור"));
+    else if(n>1&&worst(x=>x.tRate,true))W.push("הכי מעט משימות שבוצעו");
+    if(n>1&&worst(x=>x.fitScore,true))W.push("הכי חלשה בכושר"+(r.fitWorst.length?" ("+r.fitWorst.slice(0,2).join(", ")+")":""));
+    else if(r.fitWorst.length)W.push("חלשה ב"+r.fitWorst.slice(0,2).join(", "));
+    if(r.goal!=null&&r.goal<.5)W.push("השלימה רק "+Math.round(r.goal*100)+"% מההישגים הנדרשים");
+    else if(n>1&&worst(x=>x.goal,true))W.push("הכי נמוכה בהישגים הנדרשים ("+Math.round(r.goal*100)+"%)");
+    if(r.rqSlow)W.push(r.rqSlow+' בקש"צים מחכים יותר מיממה');
+    if(r.disc&&worst(x=>x.disc,false))W.push(r.disc+" אירועי משמעת");
+    if(r.safe)W.push(r.safe+(r.safe===1?" אירוע בטיחות":" אירועי בטיחות"));
+    if(r.gaps&&worst(x=>x.gaps,false))W.push(r.gaps+" חיילים עם פערים פתוחים");
+    if(r.wear&&worst(x=>x.wear,false))W.push(r.wear+" בלאי פתוח");
+    if(r.wFree)W.push(r.wFree+' פריטי אמל"ח לא חתומים');
+    if(r.info!=null&&r.info<.8)W.push("פרטים אישיים מלאים רק ל־"+Math.round(r.info*100)+"%");
+    return W;}
+  function csAwards(V){const A=[],nm=L=>L.map(r=>r.name).join(", "),
+    top=(f,hi,min)=>{const L=V.filter(r=>f(r)!=null&&(min==null||f(r)>=min));if(L.length<2)return null;const b=hi?Math.max(...L.map(f)):Math.min(...L.map(f));if(Math.max(...L.map(f))===Math.min(...L.map(f)))return null;return L.filter(r=>f(r)===b);};
+    {const b=top(r=>r.fitScore,true);if(b)A.push(["fit","הכי טובה בכושר",nm(b),b[0].fitBest.length?"מובילה ב"+b[0].fitBest.slice(0,3).join(", "):""]);}
+    {const all=V.filter(r=>r.tAll&&!r.tLate&&!r.tDue&&r.tDone);if(all.length)A.push(["tasks","ביצעה את כל המשימות",nm(all),""]);
+      else{const b=top(r=>r.tRate,true);if(b)A.push(["tasks","הכי טובה בביצוע משימות",nm(b),Math.round(b[0].tRate*100)+"% בוצעו"]);}
+      const bad=V.filter(r=>r.tLate||r.tDue);if(bad.length)A.push(["late","לא השלימה את כל המשימות",nm(bad),bad.map(r=>r.name+": "+(r.tLate+r.tDue)).join(" · ")]);}
+    {const b=top(r=>r.goal,true);if(b)A.push(["goal","הכי מתקדמת בהישגים הנדרשים",nm(b),Math.round(b[0].goal*100)+"% הושלם"]);}
+    {const b=V.filter(r=>r.n&&!r.gaps);if(b.length&&b.length<V.length)A.push(["gaps","בלי פערים פתוחים",nm(b),""]);}
+    {const b=V.filter(r=>r.n&&!r.disc&&!r.safe);if(b.length&&b.length<V.length)A.push(["disc","בלי אירועי משמעת ובטיחות",nm(b),""]);}
+    {const b=top(r=>r.wearDone,true,1);if(b)A.push(["wear","טיפלה בהכי הרבה בלאי",nm(b),b[0].wearDone+" פריטים"]);}
+    return A;}
+  function csHeadline(){try{const V=csData("week");if(V.length<2)return "";const w=V.map(r=>[r,csWeak(r,V)]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length)[0];
+      return w?w[0].name+" צריכה לשפר: "+w[1].slice(0,2).join(" · "):"כל המחלקות עומדות במשימות השבוע";}catch(_){return "";}}
+  function openCoSum(){const b=sheet("סיכום הפלוגה");b.classList.add("cosumsheet");
+    const seg=el("div","cs-seg");const body=el("div","cs-body");b.append(seg,body);
+    const draw=()=>{seg.textContent="";Object.keys(CS_PER).forEach(k=>{const c=el("button","chipbtn sm"+(csPer===k?" on":""),CS_PER[k]);c.type="button";c.onclick=()=>{csPer=k;draw();};seg.append(c);});
+      body.textContent="";const V=csData(csPer);
+      if(!V.length){body.append(el("div","rsnote","אין עדיין מחלקות בפלוגה."));return;}
+      // 1. who needs to improve, and in what
+      body.append(el("div","cs-h","מה כל מחלקה צריכה לשפר"));
+      V.map(r=>[r,csWeak(r,V)]).sort((a,b)=>b[1].length-a[1].length).forEach(([r,L])=>{const c=el("button","cs-pl"+(L.length?"":" ok"));c.type="button";
+        const h=el("div","cs-plh");h.append(el("b",null,r.name),el("span","mini",L.length?L.length+(L.length===1?" נושא":" נושאים"):"אין מה לשפר כרגע"));c.append(h);
+        if(L.length){const ul=el("ul");L.forEach(t=>ul.append(el("li",null,t)));c.append(ul);}
+        c.onclick=()=>{closeSheet();setViewSel(r.u.id);};body.append(c);});
+      // 2. who is best at what
+      const A=csAwards(V);if(A.length){body.append(el("div","cs-h","מצטיינות "+CS_PER[csPer]));const g=el("div","cs-aw");
+        A.forEach(([k,t,who,sub])=>{const x=el("div","cs-a"+(k==="late"?" bad":""));x.append(el("span",null,t),el("b",null,who));if(sub)x.append(el("span","mini",sub));g.append(x);});body.append(g);}
+      // 3. the numbers side by side
+      body.append(el("div","cs-h","השוואה בין המחלקות"));
+      const bars=(title,f,fmt,goodHigh)=>{const L=V.map(r=>[r,f(r)]).filter(x=>x[1]!=null);if(!L.length)return;const mx=Math.max(...L.map(x=>x[1]),goodHigh===null?1:0)||1;
+        const box=el("div","cs-cmp");box.append(el("b",null,title));
+        const best=goodHigh==null?null:(goodHigh?Math.max(...L.map(x=>x[1])):Math.min(...L.map(x=>x[1])));
+        L.forEach(([r,x])=>{const row=el("div","cs-r"+(best!=null&&x===best&&L.length>1?" top":""));const bar=el("i");bar.style.width=Math.max(2,Math.round(x/mx*100))+"%";
+          const tr=el("span","cs-tr");tr.append(bar);row.append(el("span","cs-n",r.name),tr,el("span","cs-v",fmt(x)));box.append(row);});body.append(box);};
+      bars("משימות שבוצעו "+CS_PER[csPer],r=>r.tAll?r.tDone:null,x=>String(x),true);
+      bars("משימות באיחור",r=>r.tAll?r.tLate:null,x=>String(x),false);
+      bars("כושר (ציון יחסי)",r=>r.fitScore,x=>Math.round(x*100)+"",true);
+      bars("הישגים נדרשים",r=>r.goal,x=>Math.round(x*100)+"%",true);
+      bars("בבסיס עכשיו",r=>r.n?(r.n-r.out)/r.n:null,x=>Math.round(x*100)+"%",null);
+      bars("חיילים עם פערים",r=>r.n?r.gaps:null,x=>String(x),false);
+      bars("בלאי פתוח",r=>r.n?r.wear:null,x=>String(x),false);
+      bars("אירועי משמעת "+CS_PER[csPer],r=>r.n?r.disc:null,x=>String(x),false);
+      bars("פרטים אישיים מלאים",r=>r.info,x=>Math.round(x*100)+"%",true);
+      // fitness per test
+      {const acts={};V.forEach(r=>{for(const a in r.fit)(acts[a]=acts[a]||[]).push(r);});
+        Object.keys(acts).filter(a=>acts[a].length>1).forEach(a=>{const t=acts[a][0].fit[a].t;bars(a+(t==="time"?" (זמן ממוצע, פחות = טוב)":t==="pass"?" (עברו)":" (ממוצע)"),r=>r.fit[a]?r.fit[a].avg:null,x=>t==="pass"?Math.round(x*100)+"%":fmtFit(x,t),t!=="time");});}
+      body.append(el("div","rsnote","כושר: לפי התוצאה האחרונה של כל חייל ב־60 הימים האחרונים, רק במבדקים שלפחות שתי מחלקות עשו. לחיצה על מחלקה מעבירה אליה."));
+      const wa=el("button","ghost","שליחת הסיכום בוואטסאפ");wa.type="button";wa.onclick=()=>{const m=myUnit(),L=["*סיכום "+unitText(m.path,m.depth).split(" · ").pop()+" · "+CS_PER[csPer]+"*",waDate(Date.now()),""];
+        A.forEach(([k,t,who,sub])=>L.push("*"+t+":* "+who+(sub?" ("+sub+")":"")));if(A.length)L.push("");
+        L.push("*מה צריך לשפר*");V.forEach(r=>{const w=csWeak(r,V);L.push("• "+r.name+": "+(w.length?w.join(" · "):"אין"));});sendWA(L.join("\n"));};
+      body.append(wa);};
+    draw();}
   // רס"פ: the app shows only בלאי and פערים (and the platoon switch, to pick whose)
   const RASAP_OK=["wear","gaps"];
   const rasapOnly=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
