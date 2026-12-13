@@ -46,11 +46,14 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   let defToast=0;
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
-  const pvMe=m=>asUser&&m&&pvUnitId()?Object.assign({},m,{unitId:pvUnitId(),realUnitId:m.unitId}):m;
+  // the role being previewed ("אני רוצה לראות את האפליקציה בתור"): its level decides the unit, its name becomes the title
+  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["rasap",'רס"פ',"up"],["samap",'סמ"פ',"up"],["mp",'מ"פ',"up"]];
+  const pvRole=()=>{let k="";try{k=localStorage.getItem("mp-asuser-role")||"";}catch(_){}return PV_ROLES.find(r=>r[0]===k)||null;};
+  const pvMe=m=>{if(!(asUser&&m&&pvUnitId()))return m;const r=pvRole(),o={unitId:pvUnitId(),realUnitId:m.unitId};if(r)o.title=r[1];return Object.assign({},m,o);};
   // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
   const PV_UP="pv-up:";
   const pvBase=()=>{try{return localStorage.getItem("mp-asuser-base")||pvUnitId();}catch(_){return "";}};
-  function setAsUser(v,lvl){try{if(v){let base="";try{base=previewing()?pvBase():curView();}catch(_){}
+  function setAsUser(v,lvl,role){try{localStorage.setItem("mp-asuser-role",v&&role?role:"");if(v){let base="";try{base=previewing()?pvBase():curView();}catch(_){}
       if(!base||base==="*")base=(me&&(me.realUnitId||me.unitId))||"";let id=base;
       if(lvl==="up"){const b=unitById(base);if(b&&b.depth>1){const r=units.find(x=>x.depth===b.depth-1&&sameUpTo(x.path,b.path,x.depth));id=r?r.id:PV_UP+base;}}
       localStorage.setItem("mp-asuser-unit",id);localStorage.setItem("mp-asuser-base",base);}}catch(_){}
@@ -7055,7 +7058,7 @@ const top=el("div","top");
     ["משוב","באג תקלה באפליקציה הצעה הערה feedback דיווח רעיון"],
     ['פק"לים',"פקל פקלים תפקיד מקצוע מאגיסט נגביסט"],
     ["נתוני שימוש","סטטיסטיקה גרפים כניסות משתמשים"],
-    ["מפקד רגיל","תצוגה כמשתמש הרשאות"]
+    ["לראות את האפליקציה בתור","תצוגה כמשתמש הרשאות מפקד רגיל תפקיד רספ מפ ממ מכ סמל"]
   ];
   // places outside this sheet that people look for in "settings"
   const ST_EXT=[
@@ -7308,9 +7311,9 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · תצוגה כמפקד רגיל או כמ\"פ"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
-          shTog(B,"👁 תצוגה כמפקד רגיל","רואים את האפליקציה בדיוק כמו מפקד בלי הרשאות מפתח (רק בטלפון הזה)",asUser&&!up,v=>setAsUser(v));
-          shTog(B,'👁 תצוגה כמ"פ',"רואים את האפליקציה כמו מפקד פלוגה: כל המחלקות של הפלוגה (רק בטלפון הזה)",asUser&&up,v=>setAsUser(v,"up"));
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · לראות את האפליקציה בתור תפקיד אחר"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
+          {const r=asUser&&pvRole();const row=el("button","pvrow");row.type="button";
+            row.append(el("span",null,"אני רוצה לראות את האפליקציה בתור:"),el("b",null,r?r[1]:asUser?(up?'מ"פ':'מ"כ'):"אני"),el("i",null,"›"));row.onclick=openPvPick;B.append(row);}
           shTog(B,"📈 מצב חוגה","כל האפליקציה בסגנון לוח הבקרה מהסרטון: רקע שחור, צבע הדגשה אחד, חוגות ופסים של שנתות, ותנועה שמאטה לקראת הסוף. רק לך, רק בטלפון הזה",dialOn(),v=>{try{localStorage.setItem("mp-dial",v?"1":"0");}catch(_){}fastClear();location.reload();});
           if(dialOn()){const row=el("div","dacc-row"),cur=document.documentElement.getAttribute("data-dacc")||"red";
             [["red","#e5484d","אדום"],["amber","#f5a524","ענבר"],["green","#46a758","ירוק"],["blue","#4c9aff","כחול"],["violet","#9d6bff","סגול"],["white","#e8e8e8","לבן"]].forEach(([k,c,n])=>{
@@ -7400,14 +7403,20 @@ const top=el("div","top");
 
 
 
+  function openPvPick(){const b=sheet("לראות את האפליקציה בתור");const cur=asUser?(pvRole()||[""])[0]:"me";
+    b.append(el("div","rsnote","רק בטלפון הזה. האפליקציה נראית בדיוק כמו אצל מי שבתפקיד, בלי הרשאות מפתח. "+'תפקידי פלוגה (רס"פ, סמ"פ, מ"פ) רואים את כל המחלקות של הפלוגה.'));
+    const L=el("div","pvlist");const opt=(k,t,sub,fn)=>{const o=el("button","pvopt"+(cur===k?" on":""));o.type="button";o.append(el("b",null,t),el("span",null,sub));o.onclick=()=>{closeSheet();fn();};L.append(o);};
+    opt("me","אני","מפתח, עם כל ההרשאות",()=>{if(asUser)setAsUser(false);});
+    PV_ROLES.forEach(([k,t,lvl])=>opt(k,t,lvl==="up"?"רמת פלוגה":"רמת מחלקה",()=>setAsUser(true,lvl,k)));
+    b.append(L);}
   function asUserBanner(){let b=$("asUserBar");
     document.body.classList.toggle("asuser-on",previewing());
     if(!previewing()){if(b)b.remove();return;}
     if(!b){b=el("div","asuser");b.id="asUserBar";document.body.append(b);}
     const ROLE={1:'מח"ט',2:'מג"ד',3:'מ"פ',4:'מ"מ',5:'מ"כ'};
     b.textContent="";{const sp=el("span"),pu=unitById(pvUnitId()),base=unitById(pvBase()),isUp=!!(pu&&base&&pu.depth<base.depth);
-      const eye=icon("eye","aseye");eye.setAttribute("aria-label","כיווץ / פתיחה");sp.append(eye,"כך רואה "+(pu?ROLE[pu.depth]||"מפקד":"מפקד")+" ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp);
-      if(base&&base.depth>1){const sw=el("button","assw",isUp?"כ"+(ROLE[base.depth]||"מפקד"):"כ"+(ROLE[base.depth-1]||"מפקד"));sw.type="button";sw.onclick=()=>setAsUser(true,isUp?"m":"up");b.append(sw);}
+      const eye=icon("eye","aseye");eye.setAttribute("aria-label","כיווץ / פתיחה");sp.append(eye,"כך רואה "+((pvRole()||[])[1]||(pu?ROLE[pu.depth]||"מפקד":"מפקד"))+" ב"+(pu?lvText(LV[pu.depth-1],pu.path[LV[pu.depth-1]],pu.path):"מסגרת שלו"));b.append(sp);
+      {const sw=el("button","assw","החלפה");sw.type="button";sw.onclick=openPvPick;b.append(sw);}
       const x=el("button",null,"יציאה");x.type="button";x.onclick=()=>setAsUser(false);b.append(x);
       const g=el("span","asgrip");g.innerHTML='<svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>';b.prepend(g);}
     {let m=false;try{m=localStorage.getItem("mp-asuser-min")==="1";}catch(_){}b.classList.toggle("min",m);}

@@ -2518,6 +2518,14 @@ html .tile.tghost{transition:none!important}
 .cobar i{display:block;height:100%;border-radius:999px;background:var(--ok)}
 .conums{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted)}
 .conums b{color:var(--fg);font-size:14px}.conums .warn b{color:var(--warn)}.conums .bad b{color:var(--danger)}
+
+/* developer: "אני רוצה לראות את האפליקציה בתור:" */
+.pvrow{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.pvrow span{flex:1;font-size:14.5px}.pvrow b{font-size:15px;color:var(--accent)}.pvrow i{font-style:normal;font-size:20px;color:var(--muted)}
+.pvlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pvopt{display:grid;gap:2px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.pvopt b{font-size:16px}.pvopt span{font-size:12px;color:var(--muted)}
+.pvopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
 </style>
 </head>
 <body>
@@ -3661,6 +3669,6 @@ html .tile.tghost{transition:none!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=d40b1631f5"></script>
+<script src="app.js?v=e86e9ce6f4"></script>
 </body>
 </html>
