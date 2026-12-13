@@ -2526,6 +2526,10 @@ html .tile.tghost{transition:none!important}
 .pvopt{display:grid;gap:2px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-align:start;cursor:pointer}
 .pvopt b{font-size:16px}.pvopt span{font-size:12px;color:var(--muted)}
 .pvopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+
+/* רס"פ sees only בלאי and פערים */
+#homeTiles>.tile.rsphide{display:none!important}
+body.rasap #homeDash,body.rasap #widgets,body.rasap #board,body.rasap #todo,body.rasap #onboard,body.rasap #nudgeBox,body.rasap .coseg .costat{display:none!important}
 </style>
 </head>
 <body>
@@ -3669,6 +3673,6 @@ html .tile.tghost{transition:none!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=e86e9ce6f4"></script>
+<script src="app.js?v=3d4db9a991"></script>
 </body>
 </html>

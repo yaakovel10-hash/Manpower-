@@ -473,6 +473,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(!memberOk()){$("naTitle").textContent="המסגרת סגורה";$("naText").textContent="המסגרת שלך ("+(unitLabel(myUnit())||"לא נמצאה")+") סגורה כרגע. פנו למנהל המערכת, או פתחו קישור הצטרפות של מסגרת אחרת.";return show(["v-noaccess"]);}
     }
     const h=location.hash.replace("#","");
+    if(h&&rasapOnly()&&!RASAP_OK.includes(h)){location.hash="";return;}
     const sm=h.match(/^soldier-(.+)$/);if(sm)sm[1]=decodeURIComponent(sm[1]); // ids can contain "-" or "_" (e.g. commanders added from the app)
     if(sm){if(curSoldier!==sm[1]){curSoldier=sm[1];setTab("tzalam");$("dEditForm").hidden=true;}show(["v-soldier"]);renderDetail();return;}
     curSoldier=null;
@@ -734,6 +735,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         const ln=(t,v)=>L.push("*"+t+"*: "+v.n+" · בבסיס "+v.in+" · בחוץ "+v.out+(v.rq?' · בקש"צ ממתינים '+v.rq:"")+(v.wr?" · בלאי "+v.wr:"")+(v.tk?" · משימות "+v.tk:""));
         D.rows.forEach(({u,v})=>ln(coName(u),v));L.push("");ln("סה\"כ",D.all);sendWA(L.join("\n"));};b.append(a);}
   }
+  // רס"פ: the app shows only בלאי and פערים (and the platoon switch, to pick whose)
+  const RASAP_OK=["wear","gaps"];
+  const rasapOnly=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
+  function rasapApply(){const on=rasapOnly();document.body.classList.toggle("rasap",on);
+    document.querySelectorAll("#homeTiles > .tile").forEach(t=>t.classList.toggle("rsphide",on&&!RASAP_OK.includes((t.getAttribute("href")||"").slice(1))));}
   function renderMe(){
     if(asUser)try{asUserBanner();}catch(_){}
     if(!me&&!mgr())return;
@@ -744,7 +750,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("meRole").hidden=!badge;$("meRole").textContent=badge;
     $("meUnit").textContent=memberOk()?unitLabel(myUnit()):(mgr()?"גישה לכל המסגרות":"");
     $("openUnits").hidden=!mgr();
-    try{coSegRender();}catch(e){console.warn(e);}
+    try{coSegRender();rasapApply();}catch(e){console.warn(e);}
     const vw=$("viewWrap"),vs=$("viewUnit");vw.hidden=!mgr();
     if(mgr()&&document.activeElement!==vs){
       vs.textContent="";const cur=curView();
@@ -8608,7 +8614,7 @@ const top=el("div","top");
   }
   /* bottom bar: home plus the rubrics each commander picks (up to 4), in the order they pick */
   const NAV_MAX=3;
-  const navTiles=()=>[...document.querySelectorAll("#homeTiles > .tile")].filter(t=>!t.hidden&&!t.classList.contains("nosens"));
+  const navTiles=()=>[...document.querySelectorAll("#homeTiles > .tile")].filter(t=>!t.hidden&&!t.classList.contains("nosens")&&!t.classList.contains("rsphide"));
   function navList(){
     const vis1=navTiles().map(t=>t.getAttribute("href").slice(1));
     let v=null;const P=prefSrc();if(P&&Array.isArray(P.navTabs))v=P.navTabs;else{try{const x=JSON.parse(localStorage.getItem("navTabs")||"null");if(Array.isArray(x))v=x;}catch(_){}}
