@@ -26,7 +26,7 @@ for k, v in sorted(ch.items()):
     print(("  OK  " if g("ok") is True else "  --  ") + k + "  " + str(g("n") or "") + "  " + str(g("err") or ""))
 PY
   echo "---- server log (last hour) ----"
-  gcloud logging read 'resource.labels.function_name="shopPrices" AND textPayload:"shopPrices"' --project $P --freshness=1h --limit 40 --format='value(timestamp.date("%H:%M:%S"),textPayload)' 2>&1 | head -40
+  gcloud logging read 'textPayload:"shopPrices"' --project $P --freshness=1h --limit 40 --format='value(timestamp.date("%H:%M:%S"),textPayload)' 2>&1 | head -40
   exit 0
 fi
 if [ "$MODE" != "check" ]; then
@@ -109,14 +109,16 @@ fi
 
 echo "2/3 פונקציות השרת (מחירים ותזכורות)"
 npm --prefix functions install --silent >/dev/null 2>&1
-npx -y firebase-tools@13 deploy --only functions:shopPrices,functions:shopRemindTick --project $P --force >/tmp/k2.log 2>&1 && ok "הפונקציות עלו" || { tail -25 /tmp/k2.log; warn "הפונקציות לא עלו. שלח צילום של המסך הזה."; exit 1; }
+npx -y firebase-tools@13 deploy --only functions:shopPricesIL,functions:shopRemindTick --project $P --force >/tmp/k2.log 2>&1 && ok "הפונקציות עלו (המחירים מתל אביב)" || { tail -25 /tmp/k2.log; warn "הפונקציות לא עלו. שלח צילום של המסך הזה."; exit 1; }
+# the old US price function, if still there
+npx -y firebase-tools@13 functions:delete shopPrices --region us-central1 --project $P --force >/dev/null 2>&1 && ok "הגרסה הישנה נמחקה" || true
 
 else TOK=$(gcloud auth print-access-token 2>/dev/null); fi
 
 echo "3/3 עדכון מחירים (עד 8 דקות)"
 START=$(($(date +%s) * 1000))
-J=$(gcloud scheduler jobs list --project $P --location us-central1 --format="value(name)" 2>/dev/null | grep -i shopPrices | head -1)
-[ -n "$J" ] && gcloud scheduler jobs run "$J" --project $P --location us-central1 -q >/dev/null 2>&1 && ok "התחיל" || warn "לא הצלחתי להפעיל עכשיו, יתעדכן בעצמו תוך שעה"
+J=$(gcloud scheduler jobs list --project $P --location me-west1 --format="value(name)" 2>/dev/null | grep -i shoppricesil | head -1)
+[ -n "$J" ] && gcloud scheduler jobs run "$J" --project $P --location me-west1 -q >/dev/null 2>&1 && ok "התחיל" || warn "לא הצלחתי להפעיל עכשיו, יתעדכן בעצמו תוך שעה"
 for i in $(seq 1 32); do
   sleep 15
   R=$(curl -s -H "Authorization: Bearer $TOK" -H "x-goog-user-project: $P" "https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/shopPrices/current?mask.fieldPaths=at&mask.fieldPaths=chains")

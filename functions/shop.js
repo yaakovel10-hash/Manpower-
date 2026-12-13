@@ -216,7 +216,9 @@ async function runPrices() {
   const ok = Object.values(info).filter(x => x.ok).length;
   console.log("shopPrices done", ok, "/", Object.keys(SOURCES).length, "chains", Math.round((Date.now() - t0) / 1000) + "s");
 }
-exports.shopPrices = functions.runWith({ memory: "2GB", timeoutSeconds: 540 }).pubsub.schedule("every 60 minutes").timeZone("Asia/Jerusalem").onRun(runPrices);
+// runs from Tel Aviv (me-west1): several chains block servers outside Israel
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+exports.shopPricesIL = onSchedule({ schedule: "every 60 minutes", timeZone: "Asia/Jerusalem", region: "me-west1", memory: "2GiB", timeoutSeconds: 540 }, runPrices);
 
 /* ---------- reminders ---------- */
 const DAY = 864e5;
