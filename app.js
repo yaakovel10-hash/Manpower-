@@ -304,8 +304,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");}
   /* managers choose which unit they look at; default is their own unit */
   let viewSel=null;try{viewSel=localStorage.getItem("viewUnit");}catch(_){}
+  // a commander whose own unit is a company (or above) — מ"פ, רס"פ, סמ"פ — sees all its platoons together, or one of them
+  const coPlatoons=()=>{const m=myUnit();if(!m)return [];return units.filter(u=>u.depth===4&&sameUpTo(u.path,m.path,m.depth)).sort((a,b)=>pathKey(a.path).localeCompare(pathKey(b.path),"he",{numeric:true}));};
+  const coLevel=()=>!mgr()&&memberOk()&&myUnit().depth<4&&coPlatoons().length>0;
   function curView(){
-    if(!mgr())return "*";
+    if(!mgr()){if(viewSel&&viewSel!=="*"&&memberOk()){const m=myUnit(),u=unitById(viewSel);if(m.depth<4&&u&&u.depth>m.depth&&sameUpTo(u.path,m.path,m.depth))return viewSel;}return "*";}
     if(viewSel&&(viewSel==="*"||unitById(viewSel)))return viewSel;
     return me&&me.unitId&&unitById(me.unitId)?me.unitId:"*";
   }
@@ -661,8 +664,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   };
 
   /* ---------- home ---------- */
-  $("viewUnit").onchange=()=>{viewSel=$("viewUnit").value;try{localStorage.setItem("viewUnit",viewSel);}catch(_){}
-    closeCard&&closeCard();lastSigReset();renderAll();try{applyTileOrder();tabsUpdate();tdSig="";renderTileData();}catch(_){}
+  function setViewSel(v){viewSel=v;try{localStorage.setItem("viewUnit",viewSel);}catch(_){}
+    closeCard&&closeCard();lastSigReset();renderAll();try{applyTileOrder();tabsUpdate();tdSig="";renderTileData();}catch(_){}}
+  $("viewUnit").onchange=()=>{setViewSel($("viewUnit").value);
     {const du=defUnit();if(du)toast("מעכשיו שינויי סידור יישמרו כברירת מחדל של "+unitLabel(du));else if(devSandbox()){sbT=Date.now();toast("כל המסגרות: מצב ניסיון. שום שינוי לא יישמר באמת");}}};
   function openViewPick(){const vs=$("viewUnit"),cur=curView(),b=sheet("מסגרת מוצגת");
     const pickU=id=>{vs.value=id;closeSheet();vs.onchange();};
@@ -692,6 +696,41 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         box.append(sec);});
       if(!U.length)box.append(el("div","mini","לא נמצא."));};
     q.oninput=draw;draw();}
+  /* ---------- company level: one row to switch platoons, and the company at a glance ---------- */
+  const coName=u=>LV.slice(3,u.depth).map(k=>lvText(k,u.path[k],u.path)).join(" · ");
+  let coSegSig="";
+  function coSegRender(){const box=$("coSeg");if(!box)return;const on=coLevel();box.hidden=!on;if(!on){coSegSig="";return;}
+    const P=coPlatoons(),cur=curView(),sig=cur+"|"+P.map(u=>u.id).join(",");
+    {const cu=cur!=="*"&&unitById(cur);$("meUnit").textContent=cu?"מוצג: "+coName(cu)+" · "+unitText(myUnit().path,myUnit().depth).split(" · ").pop():unitLabel(myUnit())+" · כל המחלקות";}
+    if(sig===coSegSig)return;coSegSig=sig;box.textContent="";
+    const row=el("div","coseg-row");
+    const chip=(id,t)=>{const c=el("button","chipbtn sm"+(cur===id?" on":""),t);c.type="button";c.onclick=()=>{if(curView()!==id){setViewSel(id);haptic(false);}};row.append(c);};
+    chip("*",myUnit().depth===3?"כל הפלוגה":"הכול");P.forEach(u=>chip(u.id,coName(u)));
+    const st=el("button","costat","תמונת מצב");st.type="button";st.prepend(icon("chart"));st.onclick=openCoStats;
+    box.append(row,st);}
+  // the numbers of the whole company, whatever platoon is on screen right now
+  function coWithAll(fn){const keep=viewSel;viewSel="*";try{return fn();}finally{viewSel=keep;}}
+  function openCoStats(){const m=myUnit();if(!m)return;const P=coPlatoons();
+    const D=coWithAll(()=>{const S=visRO(soldiers),E=visRO(events),Q=visRO(requests),W=visRO(weapons);
+      const one=pth=>{const inU=x=>!pth||sameUpTo(x.unit||{},pth,4),s=S.filter(inU);let out=0;s.forEach(x=>{if(awayInfo(x.id))out++;});
+        const wr=E.filter(x=>x.kind==="wear"&&x.status!=="done"&&inU(x)).length,tk=E.filter(x=>x.kind==="task"&&!x.done&&inU(x)).length;
+        const tl=E.filter(x=>x.kind==="task"&&!x.done&&x.due&&x.due<todayKey()&&inU(x)).length;
+        return {n:s.length,out,in:s.length-out,cmd:s.filter(isCmdSoldier).length,rq:Q.filter(r=>isPend(r)&&inU(r)).length,wr,tk,tl,w:W.filter(inU).length,wfree:W.filter(w=>inU(w)&&!w.owner).length};};
+      return {all:one(null),rows:P.map(u=>({u,v:one(u.path)}))};});
+    const b=sheet("תמונת מצב · "+unitText(m.path,m.depth).split(" · ").pop());
+    const big=(v,lbl,cls)=>{const x=el("div","cokpi"+(cls?" "+cls:""));x.append(el("b",null,String(v)),el("span",null,lbl));return x;};
+    {const A=D.all,k=el("div","cokpis");k.append(big(A.n,"חיילים ומפקדים"),big(A.in,"בבסיס","ok"),big(A.out,"בחוץ"),big(A.rq,'בקש"צים ממתינים',A.rq?"warn":""),big(A.wr,"בלאי פתוח"),big(A.tk,"משימות פתוחות",A.tl?"bad":""));b.append(k);}
+    b.append(el("div","rsnote","לחיצה על מחלקה מעבירה אליה."));
+    const mx=Math.max(1,...D.rows.map(r=>r.v.n));
+    D.rows.forEach(({u,v})=>{const c=el("button","corow"+(curView()===u.id?" on":""));c.type="button";
+      const h=el("div","corh");h.append(el("b",null,coName(u)),el("span","mini",v.n+" · "+v.in+" בבסיס"));
+      const bar=el("div","cobar");const f=el("i");f.style.width=(v.n?Math.round(v.in/v.n*100):0)+"%";bar.append(f);bar.style.width=Math.round(v.n/mx*100)+"%";
+      const nums=el("div","conums");[[v.out,"בחוץ"],[v.rq,'בקש"צ',v.rq?"warn":""],[v.wr,"בלאי"],[v.tk,"משימות",v.tl?"bad":""],[v.w,'אמל"ח'],[v.wfree,"לא חתום",v.wfree?"warn":""]].forEach(([n,l,cls])=>{const x=el("span",cls||"");x.append(el("b",null,String(n)),document.createTextNode(" "+l));nums.append(x);});
+      c.append(h,bar,nums);c.onclick=()=>{closeSheet();setViewSel(u.id);};b.append(c);});
+    {const a=el("button","ghost","שליחת תמונת המצב בוואטסאפ");a.type="button";a.onclick=()=>{const L=["*תמונת מצב "+unitText(m.path,m.depth).split(" · ").pop()+"*",waDate(Date.now()),""];
+        const ln=(t,v)=>L.push("*"+t+"*: "+v.n+" · בבסיס "+v.in+" · בחוץ "+v.out+(v.rq?' · בקש"צ ממתינים '+v.rq:"")+(v.wr?" · בלאי "+v.wr:"")+(v.tk?" · משימות "+v.tk:""));
+        D.rows.forEach(({u,v})=>ln(coName(u),v));L.push("");ln("סה\"כ",D.all);sendWA(L.join("\n"));};b.append(a);}
+  }
   function renderMe(){
     if(asUser)try{asUserBanner();}catch(_){}
     if(!me&&!mgr())return;
@@ -702,6 +741,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     $("meRole").hidden=!badge;$("meRole").textContent=badge;
     $("meUnit").textContent=memberOk()?unitLabel(myUnit()):(mgr()?"גישה לכל המסגרות":"");
     $("openUnits").hidden=!mgr();
+    try{coSegRender();}catch(e){console.warn(e);}
     const vw=$("viewWrap"),vs=$("viewUnit");vw.hidden=!mgr();
     if(mgr()&&document.activeElement!==vs){
       vs.textContent="";const cur=curView();
@@ -4673,8 +4713,11 @@ const top=el("div","top");
     const open=wearEv().filter(x=>x.status!=="done").sort((a,b)=>(a.at||0)-(b.at||0));
     if(!open.length){toast("אין בלאי פתוח לשליחה");return;}
     const L=["*בלאי פתוח"+(viewName()?" – "+viewName():"")+"*",waDate(Date.now()),""];
-    open.forEach((x,i)=>{const s=x.soldierId&&soldiers.find(z=>z.id===x.soldierId);
-      L.push((i+1)+". "+(x.item||"בלאי")+" – "+(s?s.name:(x.ownerName||"ללא שם"))+(x.why?" ("+x.why+")":""));});
+    const line=(x,i)=>{const s=x.soldierId&&soldiers.find(z=>z.id===x.soldierId);return (i+1)+". "+(x.item||"בלאי")+" – "+(s?s.name:(x.ownerName||"ללא שם"))+(x.why?" ("+x.why+")":"");};
+    // a company list (רס"פ): one block per platoon
+    const plat=x=>{const p=x.unit||{};return p.m?lvText("m",p.m,p):"";},G=new Map();open.forEach(x=>{const k=plat(x);if(!G.has(k))G.set(k,[]);G.get(k).push(x);});
+    if(G.size>1){[...G.entries()].sort((a,b)=>(a[0]||"\uffff").localeCompare(b[0]||"\uffff","he",{numeric:true})).forEach(([k,X])=>{L.push("*"+(k||"פלוגתי")+"* ("+X.length+")");X.forEach((x,i)=>L.push(line(x,i)));L.push("");});L.pop();}
+    else open.forEach((x,i)=>L.push(line(x,i)));
     {const S=wearSummary(open);if(S.length){L.push("","*סיכום לפי סוג*");S.forEach(([n,nm])=>L.push(n+" "+nm));}}
     L.push("","סה\"כ "+open.length+" פריטים");
     sendWA(L.join("\n"));
