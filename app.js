@@ -3152,9 +3152,15 @@ const top=el("div","top");
       const mt=nameToks(me.name||"");
       if(soldiers.some(x=>x.id==="m-"+uid||x.memberId===uid||(me.pid&&x.num===me.pid)||(mt.length>=2&&!x.memberId&&(()=>{const st=nameToks(x.name||"");return st.length===mt.length&&mt.every(w=>st.includes(w));})())))return;
       const u=myUnit();if(!u||!u.path)return;
+      // A company role (רס"פ, מ"פ…) used to be filed one level up, outside the platoon this account can see: the record
+      // never showed up here, so every opening wrote it again (and overwrote it). Keep it where the account can see it,
+      // and never write it if it already exists.
+      const up=unitForRole(u.path,me.title),place=up&&inScope(up)?up:Object.assign({},u.path);
+      {let t=0;try{t=+localStorage.getItem("mp-mewrote:"+uid)||0;}catch(_){}if(Date.now()-t<7*864e5){linkDone=true;return;}}
       creatingMe=true;
-      const ok=await write("soldiers/m-"+uid,{name:me.name||"מפקד",num:me.pid||"",phone:me.phone||"",squad:"",role:me.title||"מפקד",photo:"",unit:unitForRole(u.path,me.title)||Object.assign({},u.path),memberId:uid,addedBy:uid,at:Date.now()});
-      creatingMe=false;if(!ok)console.warn("could not add me to the list");
+      try{const ex=await fs.doc("soldiers/m-"+uid).get();if(ex.exists){creatingMe=false;linkDone=true;return;}}catch(_){}
+      const ok=await write("soldiers/m-"+uid,{name:me.name||"מפקד",num:me.pid||"",phone:me.phone||"",squad:"",role:me.title||"מפקד",photo:"",unit:place,memberId:uid,addedBy:uid,at:Date.now()});
+      creatingMe=false;linkDone=true;if(ok){try{localStorage.setItem("mp-mewrote:"+uid,String(Date.now()));}catch(_){}}else console.warn("could not add me to the list");
       return;
     }
     linkDone=true;
