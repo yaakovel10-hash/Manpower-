@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   // the role being previewed ("אני רוצה לראות את האפליקציה בתור"): its level decides the unit, its name becomes the title
-  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["samap",'סמ"פ',"up"],["mp",'מ"פ',"up"]];
+  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["samap",'סמ"פ',"up"],["mp",'מ"פ',"up"]];
   const pvRole=()=>{let k="";try{k=localStorage.getItem("mp-asuser-role")||"";}catch(_){}return PV_ROLES.find(r=>r[0]===k)||null;};
   const pvMe=m=>{if(!(asUser&&m&&pvUnitId()))return m;const r=pvRole(),o={unitId:pvUnitId(),realUnitId:m.unitId};if(r)o.title=r[1];return Object.assign({},m,o);};
   // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
@@ -109,7 +109,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // one gun and one sight on the same soldier, not linked yet: they go together (once per item, quietly)
   const linkTried=new Set();let linkT=0;
   function autoLinkSoon(){clearTimeout(linkT);linkT=setTimeout(autoLinkAll,2500);}
-  async function autoLinkAll(){if(!ready||previewing()||(typeof devSandbox==="function"&&devSandbox()))return;
+  async function autoLinkAll(){if(!ready||previewing()||noWeapEdit()||(typeof devSandbox==="function"&&devSandbox()))return;
     const by=new Map();vis(weapons).forEach(w=>{if(!w.owner)return;if(!by.has(w.owner))by.set(w.owner,[]);by.get(w.owner).push(w);});
     // two guns of one type on a soldier from two lists: the one entered later is right, the older record goes
     for(const [sid,L0] of by){const M=new Map();L0.filter(g=>isGun(g)&&String(g.num||"").trim()).forEach(g=>{const k=weaponKind(g.type)==="rifle"?"rifle":normTy(g.type);if(!M.has(k))M.set(k,[]);M.get(k).push(g);});
@@ -363,14 +363,17 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   let sbT=0;
   function devSandbox(){try{return realAdmin&&!asUser&&curView()==="*";}catch(_){return false;}}
   function sandboxed(){if(!devSandbox())return false;if(Date.now()-sbT>2500){sbT=Date.now();toast("תצוגת כל המסגרות: מצב ניסיון, לא נשמר באמת");}return true;}
+  // משה"ד: everything a מ"פ has, except changing אמל"ח (weapons can be viewed, not edited)
+  const noWeapEdit=()=>!mgr()&&!!me&&/משה["״'׳]?ד/.test(String(me.title||""));
+  function weapBlock(path){if(!/^weapons\//.test(path)||!noWeapEdit())return false;toast('משה"ד צופה באמל"ח ולא עורך אותו');return true;}
   function devBlock(path,data){
     if(!realAdmin||!data||!/^soldiers\//.test(path)||!(data.memberId===uid||path==="soldiers/m-"+uid))return false;
     const home=!asUser&&me&&unitById(me.unitId),cur=data.unit||((soldiers.find(x=>"soldiers/"+x.id===path)||{}).unit);
     if(home&&home.path&&cur&&sameUpTo(cur,home.path,home.depth))return false;
     toast("🔒 נעילת מפתח: לא נרשמת כחייל במסגרת אחרת");return true;}
-  async function write(path,data,errId){if(sandboxed())return true;if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).set(data));if(errId)showErr(errId,"");doneToast(t0,"נשמר ✓");return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
-  async function patch(path,data,errId){if(sandboxed())return true;if(devBlock(path,data))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).update(data));if(errId){showErr(errId,"");doneToast(t0,"השינויים נשמרו ✓");}return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
-  async function remove(path){if(sandboxed())return true;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).delete());doneToast(t0,"נמחק ✓");return true;}catch(e){console.warn(path,e);errToast(t0,e);return false;}}
+  async function write(path,data,errId){if(sandboxed())return true;if(devBlock(path,data)||weapBlock(path))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).set(data));if(errId)showErr(errId,"");doneToast(t0,"נשמר ✓");return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
+  async function patch(path,data,errId){if(sandboxed())return true;if(devBlock(path,data)||weapBlock(path))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).update(data));if(errId){showErr(errId,"");doneToast(t0,"השינויים נשמרו ✓");}return true;}catch(e){console.warn(path,e);if(errId)showErr(errId,errMsg(e));else errToast(t0,e);return false;}}
+  async function remove(path){if(sandboxed())return true;if(weapBlock(path))return false;const t0=Date.now();try{if(!fs)await fsReady;await qc(fs.doc(path).delete());doneToast(t0,"נמחק ✓");return true;}catch(e){console.warn(path,e);errToast(t0,e);return false;}}
   function unitOptions(sel,val){
     const prev=val!=null?val:sel.value;sel.textContent="";
     const list=units.filter(u=>u.open&&inScope(u.path)&&inView(u.path)).sort((a,b)=>pathKey(a.path).localeCompare(pathKey(b.path),"he"));
@@ -848,7 +851,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // רס"פ: the app shows only בלאי and פערים (and the platoon switch, to pick whose)
   const RASAP_OK=["wear","gaps"];
   const rasapOnly=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
-  function rasapApply(){const on=rasapOnly();document.body.classList.toggle("rasap",on);
+  function rasapApply(){const on=rasapOnly();document.body.classList.toggle("rasap",on);document.body.classList.toggle("noweap",noWeapEdit());
     document.querySelectorAll("#homeTiles > .tile").forEach(t=>t.classList.toggle("rsphide",on&&!RASAP_OK.includes((t.getAttribute("href")||"").slice(1))));}
   function renderMe(){
     if(asUser)try{asUserBanner();}catch(_){}
@@ -1072,7 +1075,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const ROLE_TOK={"מכ":'מ"כ',"ממ":'מ"מ',"סמל":"סמל","סמח":'סמ"ח',"סמפ":'סמ"פ',"מפ":'מ"פ',"רספ":'רס"פ',"רסל":'רס"ל',"קמנ":'קמ"ן'};
   const baseToks=n=>nameToks(n).filter(t=>!ROLE_TOK[t]);
   /* a company / battalion role sits at that level, not inside a platoon: מ"פ in מחלקה 13 → פלוגה */
-  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
+  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"משהד":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
   const roleLevel=r=>ROLE_LV[String(r||"").replace(/["״׳'\s]/g,"")]||0;
   function unitForRole(u,role){const lv=roleLevel(role);if(!lv||!u)return null;const K=["b","g","p","m","k"];
     if(!K.slice(lv).some(k=>u[k]))return null;const o=Object.assign({},u);K.slice(lv).forEach(k=>{o[k]="";});return o;}
@@ -1280,7 +1283,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   addEventListener("online",markSeen);
   /* sensitive data (medical, ת"ש: parents' phones, address) can be limited to senior commanders of the platoon.
      The platoon's מ"מ / סמל (or the developer) chooses; by default everyone in scope sees it, as before. */
-  const SENIOR=/^(מ["״]?מ|סמל|מ["״]?פ|סמ["״]?פ|ס?רס["״]?פ|רס["״]?ל|קצין|מפקד מחלקה|מפקד פלוגה)$/;
+  const SENIOR=/^(מ["״]?מ|סמל|מ["״]?פ|סמ["״]?פ|ס?רס["״]?פ|משה["״]?ד|רס["״]?ל|קצין|מפקד מחלקה|מפקד פלוגה)$/;
   const isSeniorMe=()=>realAdmin||mgr()||SENIOR.test(String((me&&me.title)||"").trim())||(()=>{const s=mySoldier&&mySoldier();return !!(s&&SENIOR.test(String(s.role||"").trim()));})();
   function secCfg(){let u=null;try{u=unitById(viewUnitId())||myUnit();}catch(_){}const E=visRO(events);
     while(u){const d=E.find(x=>x.id==="secfg-"+u.id);if(d)return d;u=units.find(x=>x.depth===u.depth-1&&sameUpTo(x.path,u.path,x.depth));}return null;}
