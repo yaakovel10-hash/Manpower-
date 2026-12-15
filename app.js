@@ -853,6 +853,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const rasapOnly=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
   function rasapApply(){const on=rasapOnly();document.body.classList.toggle("rasap",on);document.body.classList.toggle("noweap",noWeapEdit());
     document.querySelectorAll("#homeTiles > .tile").forEach(t=>t.classList.toggle("rsphide",on&&!RASAP_OK.includes((t.getAttribute("href")||"").slice(1))));}
+  // a squad (כיתה) only makes sense for a soldier or a squad commander; every other role has no squad
+  const sqNeeded=r=>{const t=String(r||"").trim();return !t||/^(חייל|מ["״׳']?כ)$/.test(t);};
+  function sqSync(roleId,sqId){const r=$(roleId),s=$(sqId);if(!r||!s)return;const w=s.closest("label");if(w)w.hidden=!sqNeeded(r.value);}
+  ["sRole:sSquad","deRole:deSquad"].forEach(p=>{const [r,s]=p.split(":");const e=document.getElementById(r);if(e)e.addEventListener("change",()=>sqSync(r,s));});
   function renderMe(){
     if(asUser)try{asUserBanner();}catch(_){}
     if(!me&&!mgr())return;
@@ -2400,7 +2404,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(vis(soldiers).some(s=>s.num===num))return showErr("sErr","כבר קיים חייל עם המספר האישי הזה.");
     const btn=e.submitter;if(btn)btn.disabled=true;
     const phone=$("sPhone").value.trim();
-    if(await write("soldiers/"+newId(),{name,num,phone,squad:$("sSquad").value,role:$("sRole").value||"חייל",pakal:$("sPakal").value.trim(),photo:photoData,unit,addedBy:uid,at:Date.now()},"sErr"))resetS();
+    if(await write("soldiers/"+newId(),{name,num,phone,squad:sqNeeded($("sRole").value)?$("sSquad").value:"",role:$("sRole").value||"חייל",pakal:$("sPakal").value.trim(),photo:photoData,unit,addedBy:uid,at:Date.now()},"sErr"))resetS();
     if(btn)btn.disabled=false;
   };
 
@@ -2517,6 +2521,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
        li.append(t,x);ul.append(li);});
      if(!N.length)ul.append(el("li","mini","אין הערות."));}
     const dsq=$("dSquad");if(document.activeElement!==dsq)dsq.value=s.squad||"";
+    {const w=dsq.closest(".sqpick");if(w)w.hidden=!sqNeeded(s.role)&&!s.squad;}
     dsq.onchange=()=>patch("soldiers/"+s.id,{squad:dsq.value});
     const dd=$("dDel");dd.textContent="";dd.append(delBtn(async()=>{
       for(const w of weapons.filter(w=>w.owner===s.id))await patch("weapons/"+w.id,{owner:"",prevOwnerName:s.name||""});
@@ -2657,7 +2662,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("dEdit").onclick=()=>{
     const s=soldierById(curSoldier);if(!s)return;
     const f=$("dEditForm");if(!f.hidden){f.hidden=true;return;}
-    $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";$("dePhone").value=s.phone||"";$("dePakal").value=s.pakal||"";
+    $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";sqSync("deRole","deSquad");$("dePhone").value=s.phone||"";$("dePakal").value=s.pakal||"";
     dePhotoData=null;const pv=$("dePrev");pv.innerHTML="";pv.style.backgroundImage=s.photo?"url("+s.photo+")":"";pv.style.backgroundSize="cover";if(!s.photo)pv.innerHTML=personSvg;
     showErr("deErr","");f.hidden=false;f.scrollIntoView({block:"nearest"});
     const dd=$("deDup");dd.textContent="";
@@ -2689,7 +2694,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const s=soldierById(curSoldier);if(!s)return;
     const num=$("deNum").value.trim();
     if(num&&vis(soldiers).some(x=>x.id!==s.id&&x.num===num))return showErr("deErr","כבר קיים חייל עם המספר האישי הזה.");
-    const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:$("deSquad").value,phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
+    const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:sqNeeded($("deRole").value)?$("deSquad").value:"",phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
     {const nu=unitForRole(s.unit,data.role);if(nu){data.unit=nu;data.squad="";setTimeout(()=>toast(data.role+" – הועבר מהמחלקה לרמת "+(roleLevel(data.role)===3?"הפלוגה":roleLevel(data.role)===2?"הגדוד":"החטיבה")),400);}}
     if(dePhotoData)data.photo=dePhotoData;
     const b=$("deSave");b.disabled=true;const ok=await patch("soldiers/"+s.id,data,"deErr");b.disabled=false;
