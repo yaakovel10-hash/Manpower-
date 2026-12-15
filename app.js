@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   // the role being previewed ("אני רוצה לראות את האפליקציה בתור"): its level decides the unit, its name becomes the title
-  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["rasap",'רס"פ',"up"],["samap",'סמ"פ',"up"],["mp",'מ"פ',"up"]];
+  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["samap",'סמ"פ',"up"],["mp",'מ"פ',"up"]];
   const pvRole=()=>{let k="";try{k=localStorage.getItem("mp-asuser-role")||"";}catch(_){}return PV_ROLES.find(r=>r[0]===k)||null;};
   const pvMe=m=>{if(!(asUser&&m&&pvUnitId()))return m;const r=pvRole(),o={unitId:pvUnitId(),realUnitId:m.unitId};if(r)o.title=r[1];return Object.assign({},m,o);};
   // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
@@ -1072,7 +1072,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const ROLE_TOK={"מכ":'מ"כ',"ממ":'מ"מ',"סמל":"סמל","סמח":'סמ"ח',"סמפ":'סמ"פ',"מפ":'מ"פ',"רספ":'רס"פ',"רסל":'רס"ל',"קמנ":'קמ"ן'};
   const baseToks=n=>nameToks(n).filter(t=>!ROLE_TOK[t]);
   /* a company / battalion role sits at that level, not inside a platoon: מ"פ in מחלקה 13 → פלוגה */
-  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
+  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
   const roleLevel=r=>ROLE_LV[String(r||"").replace(/["״׳'\s]/g,"")]||0;
   function unitForRole(u,role){const lv=roleLevel(role);if(!lv||!u)return null;const K=["b","g","p","m","k"];
     if(!K.slice(lv).some(k=>u[k]))return null;const o=Object.assign({},u);K.slice(lv).forEach(k=>{o[k]="";});return o;}
@@ -1253,7 +1253,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   addEventListener("online",markSeen);
   /* sensitive data (medical, ת"ש: parents' phones, address) can be limited to senior commanders of the platoon.
      The platoon's מ"מ / סמל (or the developer) chooses; by default everyone in scope sees it, as before. */
-  const SENIOR=/^(מ["״]?מ|סמל|מ["״]?פ|סמ["״]?פ|רס["״]?פ|רס["״]?ל|קצין|מפקד מחלקה|מפקד פלוגה)$/;
+  const SENIOR=/^(מ["״]?מ|סמל|מ["״]?פ|סמ["״]?פ|ס?רס["״]?פ|רס["״]?ל|קצין|מפקד מחלקה|מפקד פלוגה)$/;
   const isSeniorMe=()=>realAdmin||mgr()||SENIOR.test(String((me&&me.title)||"").trim())||(()=>{const s=mySoldier&&mySoldier();return !!(s&&SENIOR.test(String(s.role||"").trim()));})();
   function secCfg(){let u=null;try{u=unitById(viewUnitId())||myUnit();}catch(_){}const E=visRO(events);
     while(u){const d=E.find(x=>x.id==="secfg-"+u.id);if(d)return d;u=units.find(x=>x.depth===u.depth-1&&sameUpTo(x.path,u.path,x.depth));}return null;}
