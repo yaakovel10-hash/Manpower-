@@ -7631,11 +7631,12 @@ const top=el("div","top");
   /* The usage and action log used to be downloaded whole (thousands of entries) on every opening, so the screen sat on
      zeros. Now the last copy is kept on the phone and shown at once, and only what is new since then is fetched. */
   let stCache=null,stSyncAt=0;
-  function stCacheGet(){if(stCache)return stCache;try{stCache=JSON.parse(localStorage.getItem("mp-stcache-v1")||"null");}catch(_){}
+  try{localStorage.removeItem("mp-stcache-v1");}catch(_){}
+  function stCacheGet(){if(stCache)return stCache;try{stCache=JSON.parse(localStorage.getItem("mp-stcache-v2")||"null");}catch(_){}
     if(!stCache||stCache.uid!==uid)stCache={uid,usage:[],log:[],uAt:0,lAt:0};return stCache;}
   function stCacheSave(){try{const lim95=Date.now()-95*864e5,from=key(addD(new Date(),-95));const c=stCacheGet();
-      c.usage=c.usage.filter(u=>u.day>=from);c.log=c.log.filter(e=>e.at>=lim95);localStorage.setItem("mp-stcache-v1",JSON.stringify(c));}catch(_){}}
-  function stSync(force){if(!force&&Date.now()-stSyncAt<60000)return;stSyncAt=Date.now();stLoading=false;stLogLoading=false;stLoad(true);stLoadLog(true);}
+      c.usage=c.usage.filter(u=>u.day>=from);c.log=c.log.filter(e=>e.at>=lim95);localStorage.setItem("mp-stcache-v2",JSON.stringify(c));}catch(_){}}
+  function stSync(force){if(!force&&Date.now()-stSyncAt<60000)return;stSyncAt=Date.now();stLoad(true);stLoadLog(true);}
   async function stLoad(again){
     if((stUsage&&!again)||stLoading)return;stLoading=true;const c=stCacheGet();
     if(!stUsage&&c.uAt){stUsage=c.usage.slice();if(!$("v-stats").hidden)renderStats();}
@@ -7947,7 +7948,9 @@ const top=el("div","top");
       // only entries newer than the newest one already on the phone
       const since=c.lAt&&c.log.length?Math.max(...c.log.map(e=>e.at||0)):Date.now()-95*864e5;
       const q=await fs.collection("actlog").where("at",">",since).orderBy("at","desc").limit(4000).get();
-      const fresh=q.docs.map(d=>d.data());c.log=fresh.concat(c.log);c.lAt=Date.now();stCacheSave();
+      // merged by entry id, so an entry fetched twice is still one entry
+      const fresh=q.docs.map(d=>Object.assign({_id:d.id},d.data())),seen=new Set();
+      c.log=fresh.concat(c.log).filter(e=>{const k=e._id||((e.at||0)+"|"+(e.by||"")+"|"+(e.path||e.p||""));if(seen.has(k))return false;seen.add(k);return true;});c.lAt=Date.now();stCacheSave();
       stLog=c.log.slice();stLogErr="";}
     catch(e){console.warn("actlog read",e);if(!stLog)stLog=[];stLogErr=e&&e.code||"err";}
     stLogLoading=false;stSyncDone();if(!$("v-stats").hidden)renderStats();
