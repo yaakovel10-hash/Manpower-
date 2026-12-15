@@ -2562,6 +2562,20 @@ body.rasap .cosumcard{display:none!important}
 /* נתוני שימוש: a quiet "updating" cue on the refresh button while new entries come in */
 #v-stats.stsync #stRefresh svg{animation:stspin 900ms var(--m-ease) infinite}
 @keyframes stspin{to{transform:rotate(360deg)}}
+
+/* ניהול מסגרות: grouped rows like the picker; each opens its panel */
+#listU .vpsec{margin-bottom:12px}
+.ucard{display:grid;gap:0;padding:4px 0}
+.urow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.ucard .urow:first-child{border-top:0}
+.urow.closed{opacity:.6}
+.urm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 12px;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.urt{flex:1;min-width:0;display:grid;gap:1px}.urt b{font-size:15px}.uco .urt b{font-size:16.5px}
+.udot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}.udot.on{background:var(--ok)}
+.ush{flex:none;display:grid;place-items:center;width:40px;height:40px;margin-inline-end:6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--accent);cursor:pointer}
+.ush svg{width:18px;height:18px}
+.uhi{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:6px}
+.upanel{margin:0!important}
 </style>
 </head>
 <body>
@@ -3705,6 +3719,6 @@ body.rasap .cosumcard{display:none!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=731ba33b86"></script>
+<script src="app.js?v=76db0215ee"></script>
 </body>
 </html>

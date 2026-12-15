@@ -1151,14 +1151,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(!inView(s.unit)){viewSel=vu?vu.id:"*";try{localStorage.setItem("viewUnit",viewSel);}catch(_){}}
     location.hash="soldier-"+s.id;
   }
-  function renderUnits(){
-    if(!mgr())return;
-    $("masterForm").hidden=!isAdmin;if(isAdmin)renderMk();
-    const box=$("listU");box.textContent="";
-    const list=units.slice().sort((a,b)=>pathKey(a.path).localeCompare(pathKey(b.path),"he"));
-    $("cntU").textContent=list.length||"";$("emptyU").hidden=list.length>0;
-    list.forEach(u=>{
-      const c=el("div","unit"+(u.open?"":" closed"));c.style.marginInlineStart=Math.min(u.depth-1,4)*12+"px";
+  /* units screen: grouped like the "מסגרת מוצגת" picker (battalion → company → platoons); each row opens its own panel */
+  let unitSheetDraw=null,unitQ="";
+  function unitPanel(u){
+      const c=el("div","unit upanel"+(u.open?"":" closed"));
       const top=el("div","utop");
       const nm=el("div","info");nm.append(el("div","n1",lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path)));
       if(u.depth>1)nm.append(el("div","n3",unitText(u.path,u.depth-1)));
@@ -1197,8 +1193,39 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
         if(!mem.length)ul.append(el("li","mini","אין משתמשים במסגרת."));
         c.append(ul);
       }
-      box.append(c);
-    });
+      return c;}
+  function openUnitSheet(u){const b=sheet(unitLabel(u));const box=el("div");b.append(box);
+    const draw=()=>{const cur=unitById(u.id);if(!box.isConnected){unitSheetDraw=null;return;}if(!cur){closeSheet();return;}box.textContent="";box.append(unitPanel(cur));};
+    unitSheetDraw=draw;draw();}
+  function renderUnits(){
+    if(!mgr())return;
+    $("masterForm").hidden=!isAdmin;if(isAdmin)renderMk();
+    const box=$("listU");box.textContent="";
+    const list=units.slice().sort((a,b)=>pathKey(a.path).localeCompare(pathKey(b.path),"he"));
+    $("cntU").textContent=list.length||"";$("emptyU").hidden=list.length>0;
+    if(unitSheetDraw)unitSheetDraw();
+    if(!list.length)return;
+    if(list.length>8){const q=el("input");q.type="search";q.placeholder="חיפוש מסגרת…";q.className="vpq";q.value=unitQ;
+      q.oninput=()=>{unitQ=q.value;const p=q.selectionStart;renderUnits();const n=$("listU").querySelector(".vpq");if(n){n.focus();try{n.setSelectionRange(p,p);}catch(_){}}};box.append(q);}
+    const t=unitQ.trim(),U=list.filter(u=>!t||unitLabel(u).includes(t));
+    const row=(u,label,cls)=>{const mem=allMembers.filter(m=>m.unitId===u.id).length,tok=tokens[u.id];
+      const r=el("div","urow"+(cls?" "+cls:"")+(u.open?"":" closed"));
+      const main=el("button","urm");main.type="button";main.onclick=()=>openUnitSheet(u);
+      const tx=el("span","urt");tx.append(el("b",null,label+(me&&u.id===me.unitId?" · שלי":"")),el("span","mini",(u.open?"פתוחה":"סגורה")+" · "+mem+(mem===1?" משתמש":" משתמשים")));
+      main.append(el("i","udot"+(u.open?" on":"")),tx,el("span","stchev","‹"));r.append(main);
+      if(u.open&&tok){const sh=el("button","ush");sh.type="button";sh.title="שליחת קישור";sh.append(icon("share"));sh.onclick=()=>shareLink(u,tok);r.append(sh);}
+      return r;};
+    const G=new Map();U.forEach(u=>{const p=u.path||{},gk=(p.b||"")+"\u0001"+(p.g||"");if(!G.has(gk))G.set(gk,{p,list:[]});G.get(gk).list.push(u);});
+    [...G.values()].sort((a,c)=>pathKey(a.p).localeCompare(pathKey(c.p),"he")).forEach(({p,list:L0})=>{
+      const sec=el("div","vpsec");sec.append(el("div","vph",unitText(p,2)||"ללא מסגרת"));
+      L0.filter(u=>u.depth<=2).forEach(u=>sec.append(row(u,lvText(LV[u.depth-1],u.path[LV[u.depth-1]],u.path),"uhi")));
+      const C=new Map();L0.filter(u=>u.depth>2).forEach(u=>{const k=(u.path||{}).p||"";if(!C.has(k))C.set(k,[]);C.get(k).push(u);});
+      [...C.entries()].sort((a,c)=>a[0].localeCompare(c[0],"he")).forEach(([pk,L])=>{
+        const card=el("div","vpco ucard");const self=L.find(u=>u.depth===3);
+        if(self)card.append(row(self,pk?lvText("p",pk,self.path):"פלוגה","uco"));else card.append(el("div","vpcoh",pk?lvText("p",pk,L[0].path):"ללא פלוגה"));
+        L.filter(u=>u.depth>3).sort((a,c)=>pathKey(a.path).localeCompare(pathKey(c.path),"he")).forEach(u=>card.append(row(u,LV.slice(3,u.depth).map(k=>lvText(k,u.path[k],u.path)).join(" · "))));
+        sec.append(card);});
+      box.append(sec);});
   }
 
   // last time each account opened the app (shown only to the admin)
@@ -7298,6 +7325,7 @@ const top=el("div","top");
     sel.onchange=()=>LK.set("mp-lock-min",sel.value);const lb=el("label","f","נעילה כשחוזרים לאפליקציה");lb.append(sel);B.append(lb);}
   /* ---------- line icons instead of emoji (one stroke style across the app) ---------- */
   const ICO={
+    share:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>',
     pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
     cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     scale:'<path d="M12 4v16M8 20h8M5 7h14M12 4l-7 3M12 4l7 3"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
