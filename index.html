@@ -2558,6 +2558,10 @@ body.rasap #homeDash,body.rasap #widgets,body.rasap #board,body.rasap #todo,body
 .cs-r.top .cs-tr i{background:var(--ok)}.cs-r.top .cs-v{color:var(--ok);font-weight:700}
 .cs-v{min-width:34px;text-align:end;font-variant-numeric:tabular-nums}
 body.rasap .cosumcard{display:none!important}
+
+/* נתוני שימוש: a quiet "updating" cue on the refresh button while new entries come in */
+#v-stats.stsync #stRefresh svg{animation:stspin 900ms var(--m-ease) infinite}
+@keyframes stspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -3701,6 +3705,6 @@ body.rasap .cosumcard{display:none!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=d79fd05bcd"></script>
+<script src="app.js?v=731ba33b86"></script>
 </body>
 </html>

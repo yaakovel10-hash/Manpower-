@@ -490,7 +490,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(h==="pun"){show(["v-pun"]);renderPun();return;}
     if(h==="mk"){show(["v-mk"]);renderMk();return;}
     if(h==="tasks"){show(["v-tasks"]);renderTasks();return;}
-    if(h==="stats"){if(!realAdmin){location.hash="";return;}show(["v-stats"]);renderStats();return;}
+    if(h==="stats"){if(!realAdmin){location.hash="";return;}show(["v-stats"]);renderStats();stSync();return;}
     {const gm=h==="goals"?[0,null]:h.match(/^goal-([A-Za-z0-9]+)$/);if(gm){glOpen=gm[1]||null;show(["v-goals"]);renderGoals();scrollTo({top:0});return;}}
     if(h==="tash"){if(!canSens()){toast("מידע רגיש: רק מ\"מ וסמל");location.hash="";return;}show(["v-tash"]);renderTash();return;}
     if(h==="zreport"){show(["v-zr"]);renderZR();return;}
@@ -7591,14 +7591,30 @@ const top=el("div","top");
   const ST_RUB={inc:"מענים",abs:"היעדרויות",unit:'לו"ז',fit:"כושר",train:"כושר",list:"רשימות",wear:"בלאי",med:"רפואה",pun:"מענים",task:"משימות",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const ST_SCR={home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
   $("stRange").querySelectorAll("button").forEach(b=>b.onclick=()=>{stDays=+b.dataset.d;$("stRange").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderStats();});
-  $("stRefresh").onclick=()=>{stUsage=null;stLog=null;renderStats(true);};
-  async function stLoad(){
-    if(stUsage||stLoading)return;stLoading=true;
-    try{if(!fs)await fsReady;const from=key(addD(new Date(),-95));
-      const q=await fs.collection("usage").where("day",">=",from).get();stUsage=q.docs.map(d=>d.data());stUsageErr="";}
-    catch(e){console.warn("usage read",e);stUsage=[];stUsageErr=e&&e.code||"err";}
-    stLoading=false;if(!$("v-stats").hidden)renderStats();
+  $("stRefresh").onclick=()=>{stSync(true);renderStats(true);};
+  /* The usage and action log used to be downloaded whole (thousands of entries) on every opening, so the screen sat on
+     zeros. Now the last copy is kept on the phone and shown at once, and only what is new since then is fetched. */
+  let stCache=null,stSyncAt=0;
+  function stCacheGet(){if(stCache)return stCache;try{stCache=JSON.parse(localStorage.getItem("mp-stcache-v1")||"null");}catch(_){}
+    if(!stCache||stCache.uid!==uid)stCache={uid,usage:[],log:[],uAt:0,lAt:0};return stCache;}
+  function stCacheSave(){try{const lim95=Date.now()-95*864e5,from=key(addD(new Date(),-95));const c=stCacheGet();
+      c.usage=c.usage.filter(u=>u.day>=from);c.log=c.log.filter(e=>e.at>=lim95);localStorage.setItem("mp-stcache-v1",JSON.stringify(c));}catch(_){}}
+  function stSync(force){if(!force&&Date.now()-stSyncAt<60000)return;stSyncAt=Date.now();stLoading=false;stLogLoading=false;stLoad(true);stLoadLog(true);}
+  async function stLoad(again){
+    if((stUsage&&!again)||stLoading)return;stLoading=true;const c=stCacheGet();
+    if(!stUsage&&c.uAt){stUsage=c.usage.slice();if(!$("v-stats").hidden)renderStats();}
+    $("v-stats").classList.add("stsync");
+    try{if(!fs)await fsReady;
+      // a day's usage entry keeps growing during that day: refetch the last two days, the rest is settled
+      const from=c.uAt?key(addD(new Date(),-2)):key(addD(new Date(),-95));
+      const q=await fs.collection("usage").where("day",">=",from).get();
+      const fresh=q.docs.map(d=>Object.assign({_id:d.id},d.data()));const ids=new Set(fresh.map(x=>x._id));
+      c.usage=c.usage.filter(u=>!(u.day>=from)&&!ids.has(u._id)).concat(fresh);c.uAt=Date.now();stCacheSave();
+      stUsage=c.usage.slice();stUsageErr="";}
+    catch(e){console.warn("usage read",e);if(!stUsage)stUsage=[];stUsageErr=e&&e.code||"err";}
+    stLoading=false;stSyncDone();if(!$("v-stats").hidden)renderStats();
   }
+  function stSyncDone(){if(!stLoading&&!stLogLoading)$("v-stats").classList.remove("stsync");}
   // tiny SVG charts (no library): one series each, a readout line answers taps
   function stCard(title,sub){const c=el("div","stcard");const h=el("div","sth");h.append(el("b",null,title));if(sub)h.append(el("span",null,sub));c.append(h);$("stBody").append(c);return c;}
   function stRead(c){let r=c.querySelector(".stread");if(!r){r=el("div","stread");c.append(r);}return r;}
@@ -7888,11 +7904,17 @@ const top=el("div","top");
   }
   const AL_ICON={add:"plus",edit:"edit",del:"trash",batch:"stack"};
   let stLog=null,stLogErr="",stLogLoading=false;
-  async function stLoadLog(){
-    if(stLog||stLogLoading)return;stLogLoading=true;
-    try{if(!fs)await fsReady;const q=await fs.collection("actlog").where("at",">=",Date.now()-95*864e5).orderBy("at","desc").limit(4000).get();stLog=q.docs.map(d=>d.data());stLogErr="";}
-    catch(e){console.warn("actlog read",e);stLog=[];stLogErr=e&&e.code||"err";}
-    stLogLoading=false;if(!$("v-stats").hidden)renderStats();
+  async function stLoadLog(again){
+    if((stLog&&!again)||stLogLoading)return;stLogLoading=true;const c=stCacheGet();
+    if(!stLog&&c.lAt){stLog=c.log.slice();if(!$("v-stats").hidden)renderStats();}
+    try{if(!fs)await fsReady;
+      // only entries newer than the newest one already on the phone
+      const since=c.lAt&&c.log.length?Math.max(...c.log.map(e=>e.at||0)):Date.now()-95*864e5;
+      const q=await fs.collection("actlog").where("at",">",since).orderBy("at","desc").limit(4000).get();
+      const fresh=q.docs.map(d=>d.data());c.log=fresh.concat(c.log);c.lAt=Date.now();stCacheSave();
+      stLog=c.log.slice();stLogErr="";}
+    catch(e){console.warn("actlog read",e);if(!stLog)stLog=[];stLogErr=e&&e.code||"err";}
+    stLogLoading=false;stSyncDone();if(!$("v-stats").hidden)renderStats();
   }
   function alRows(box,L,showName){
     let lastDay="";
