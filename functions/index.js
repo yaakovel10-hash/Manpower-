@@ -30,7 +30,7 @@ async function send(kind, title, body, hash, unit, skipUid, opt = {}) {
       if (opt.maxDepth && (x.depth || 0) > opt.maxDepth) return;
     }
     out.push({ ref: d.ref, msg: { token: x.token,
-      data: { title: String(title), body: String(body || "").slice(0, 300), hash: hash || "", tag: kind },
+      data: Object.assign({ title: String(title), body: String(body || "").slice(0, 300), hash: hash || "", tag: kind }, opt.data || {}),
       webpush: { headers: { Urgency: "high", TTL: "86400" } } } });
   });
   const tot = { n: out.length, ok: 0, fail: 0, err: "" };
@@ -53,7 +53,8 @@ async function send(kind, title, body, hash, unit, skipUid, opt = {}) {
 exports.pushRequestNew = functions.firestore.document("requests/{id}").onCreate(async snap => {
   const d = snap.data();
   if (d.status !== "pending") return;
-  await send("rq", 'בקש"צ חדש ממתין לאישור', join(await nameOf(d), range(d), d.reason), "reqs", d.unit, d.addedBy, { maxDepth: 4 });
+  // "act": the phone shows אישור / דחייה buttons on the notification itself (one tap, Android)
+  await send("rq", 'בקש"צ חדש ממתין לאישור', join(await nameOf(d), range(d), d.reason), "reqs", d.unit, d.addedBy, { maxDepth: 4, data: { act: "rq", id: snap.id } });
 });
 // approved / rejected → the one who submitted it
 exports.pushRequestDecided = functions.firestore.document("requests/{id}").onUpdate(async ch => {

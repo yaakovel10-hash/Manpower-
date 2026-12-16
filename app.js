@@ -9338,7 +9338,20 @@ const top=el("div","top");
     if(!pnSupported()||Notification.permission!=="granted")return;
     navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"mp-"+tag,renotify:true,icon:"icon-192.png",badge:"badge-96.png",lang:"he",dir:"rtl",data:{hash:hash||""}})).catch(e=>console.warn("pn",e));
   }
-  if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="nav")location.hash=e.data.hash||"";});
+  if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="nav")location.hash=e.data.hash||"";if(e.data&&e.data.type==="act")notifAct(e.data.act,e.data.id);});
+  /* one tap from a notification: אישור / דחייה on a new בקש"צ. The app opens, waits for the request to load, decides it,
+     says so, and shows the requests screen. Anyone who may not decide it just lands on the screen. */
+  function notifAct(act,id){if(!act||!id)return;let tries=0;
+    const go=()=>{const r=ready&&requests.find(x=>x.id===id);
+      if(!r){if(++tries<40){setTimeout(go,500);return;}toast('הבקש"צ לא נמצא');location.hash="reqs";return;}
+      location.hash="reqs";
+      if(r.status!=="pending"){toast(r.status==="approved"?'הבקש"צ כבר אושר':'הבקש"צ כבר נדחה');return;}
+      if(!canDecideReq(r.unit)){toast('אין לך הרשאה להחליט על הבקש"צ הזה');return;}
+      const ok=act==="rq-ok",s=r.soldierId&&soldiers.find(x=>x.id===r.soldierId),nm=s?cleanName(s.name):(r.sname||"החייל");
+      decide(r,ok?"approved":"rejected").then(()=>{toast((ok?'אישרת את הבקש"צ של ':'דחית את הבקש"צ של ')+nm);haptic(true);});};
+    go();}
+  {const q=new URLSearchParams(location.search),act=q.get("act"),id=q.get("id");
+    if(act&&id){try{history.replaceState(null,"",location.pathname+location.hash);}catch(_){}notifAct(act,id);}}
   async function pnTurnOn(){
     if(!pnSupported()){toast(/iPhone|iPad/.test(navigator.userAgent)?"באייפון התראות עובדות רק מהאפליקציה שבמסך הבית (iOS 16.4 ומעלה).":"הדפדפן הזה לא תומך בהתראות.");return false;}
     let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();

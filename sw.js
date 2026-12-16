@@ -115,19 +115,22 @@ self.addEventListener("push", e => {
   if (m.kind === "tick") { e.waitUntil(stShow(true)); return; }
   const noEmoji = s => String(s || "").replace(/(?:\p{Extended_Pictographic}|[✓✔✗✘✕])\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, "").replace(/\s{2,}/g, " ").trim();
   const title = noEmoji(m.title || n.title) || "מעקב כוח אדם", body = noEmoji(m.body || n.body);
-  e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push"), renotify: true,
-    icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", data: { hash: m.hash || "" } }));
+  // a new בקש"צ: approve or reject right from the notification
+  const acts = m.act === "rq" && m.id ? [{ action: "rq-ok", title: "אישור" }, { action: "rq-no", title: "דחייה" }] : undefined;
+  e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push") + (m.id ? "-" + m.id : ""), renotify: true,
+    icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", actions: acts, data: { hash: m.hash || "", id: m.id || "" } }));
 });
 
 // tapping a notification opens the app on the right screen
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const hash = (e.notification.data && e.notification.data.hash) || "";
+  const id = (e.notification.data && e.notification.data.id) || "", act = /^rq-(ok|no)$/.test(e.action || "") && id ? e.action : "";
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const c = all.find(x => x.url.startsWith(self.registration.scope));
-    if (c) { await c.focus(); c.postMessage({ type: "nav", hash }); return; }
-    await self.clients.openWindow(self.registration.scope + (hash ? "#" + hash : ""));
+    if (c) { await c.focus(); c.postMessage(act ? { type: "act", act, id } : { type: "nav", hash }); return; }
+    await self.clients.openWindow(self.registration.scope + (act ? "?act=" + act + "&id=" + encodeURIComponent(id) : "") + (hash ? "#" + hash : ""));
   })());
 });
 
