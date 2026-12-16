@@ -289,12 +289,16 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     t.textContent=msg;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200);}
   // a field that stops the form: flashes red and shakes "no" (left-right, dying out), then calms down
   function fieldShake(t){if(!t)return;t.classList.remove("shk");void t.offsetWidth;t.classList.add("shk");
+    try{t.setAttribute("aria-invalid","true");const clr=()=>{t.removeAttribute("aria-invalid");t.removeEventListener("input",clr);};t.addEventListener("input",clr);}catch(_){}
     try{navigator.vibrate&&navigator.vibrate([18,40,18]);}catch(_){}
     clearTimeout(t.__shk);t.__shk=setTimeout(()=>t.classList.remove("shk"),1100);}
   // a request still waiting when its date has already passed is no longer "waiting": it goes to history as "עבר התאריך"
   const reqLapsed=r=>r&&r.status==="pending"&&(r.to||r.from||"")<todayKey();
   const isPend=r=>r&&r.status==="pending"&&!reqLapsed(r);
   function showErr(id,msg){$(id).textContent=msg||"";$(id).hidden=!msg;
+    // screen readers hear the error as it appears, and the field points at it
+    {const e=$(id);if(e&&!e.hasAttribute("role"))e.setAttribute("role","alert");}
+    if(msg){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))a.setAttribute("aria-describedby",id);}
     if(msg)setTimeout(()=>{const e=$(id),f=e.closest("form,.rsbody,.panel")||e.parentElement,a=document.activeElement;
       const isF=x=>x&&/^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName);
       let t=isF(a)&&f&&f.contains(a)?a:f&&[...f.querySelectorAll("input,select,textarea")].find(x=>!x.hidden&&x.offsetParent&&(!x.checkValidity()||(x.required&&!String(x.value).trim())));
@@ -397,7 +401,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     ALL.forEach(i=>{const hide=!ids.includes(i),el_=$(i);
       if(hide&&!el_.hidden&&HEAVY[i]){HEAVY[i].forEach(x=>{const n=$(x);if(n)n.textContent="";});}
       const opening=!hide&&el_.hidden;el_.hidden=hide;
-      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"translateY(-1px)",offset:.7},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.9,.3,1)"});}catch(_){}
+      if(opening&&el_.animate&&!RM)try{el_.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"translateY(-1px)",offset:.7},{opacity:1,transform:"none"}],{duration:260,easing:M_OUT});}catch(_){}
       if(opening&&!RM&&dialOn())try{[...el_.children].filter(c=>!c.hidden&&c.offsetParent!==null).slice(0,10).forEach((c,k)=>wa(c,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:300,delay:60+k*45,fill:"backwards"}));}catch(_){}});
     try{mkNames();}catch(_){}
     try{applySens();}catch(_){}
@@ -857,6 +861,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const sqNeeded=r=>{const t=String(r||"").trim();return !t||/^(חייל|מ["״׳']?כ)$/.test(t);};
   function sqSync(roleId,sqId){const r=$(roleId),s=$(sqId);if(!r||!s)return;const w=s.closest("label");if(w)w.hidden=!sqNeeded(r.value);}
   ["sRole:sSquad","deRole:deSquad"].forEach(p=>{const [r,s]=p.split(":");const e=document.getElementById(r);if(e)e.addEventListener("change",()=>sqSync(r,s));});
+  function a11yName(root){try{(root.querySelectorAll?root:document).querySelectorAll("input:not([type=hidden]):not([aria-label]),textarea:not([aria-label]),select:not([aria-label])").forEach(x=>{
+      if(x.closest("label")||(x.id&&document.querySelector('label[for="'+x.id+'"]'))||x.getAttribute("aria-labelledby"))return;
+      const t=x.placeholder||x.title||(x.type==="date"?"תאריך":x.type==="time"?"שעה":x.type==="search"?"חיפוש":"");if(t)x.setAttribute("aria-label",t);});}catch(_){}}
+  a11yName(document);
+  {let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;a11yName(document);});}).observe(document.body,{childList:true,subtree:true});}
   function renderMe(){
     if(asUser)try{asUserBanner();}catch(_){}
     if(!me&&!mgr())return;
@@ -980,12 +989,12 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       // slide every tile that moved from its old spot to the new one
       // (a script animation: the stylesheet's transitions are locked with !important, so an inline transition would be ignored)
       T.forEach(t=>{const [x0,y0]=before.get(t),dx=x0-t.offsetLeft,dy=y0-t.offsetTop;if(!dx&&!dy||!t.animate||RM)return;
-        try{t.animate([{translate:dx+"px "+dy+"px"},{translate:"0px 0px"}],{duration:240,easing:"cubic-bezier(.22,.9,.3,1)"});}catch(_){}});
+        try{t.animate([{translate:dx+"px "+dy+"px"},{translate:"0px 0px"}],{duration:240,easing:M_OUT});}catch(_){}});
       lastSwap=now;haptic(false);
     };
     const up=()=>{clearTimeout(lp);lp=null;
       if(drag){const d=drag,g=ghost;drag=null;ghost=null;
-        if(g){const r=d.getBoundingClientRect();g.style.transition="transform 180ms cubic-bezier(.22,.9,.3,1)";g.style.transform="translate("+r.left+"px,"+r.top+"px)";}
+        if(g){const r=d.getBoundingClientRect();g.style.transition="transform 180ms var(--m-out)";g.style.transform="translate("+r.left+"px,"+r.top+"px)";}
         document.documentElement.classList.remove("tdrag");
         setTimeout(()=>{if(g)g.remove();d.classList.remove("dragging");nav.classList.remove("dragon");exit();},190);}};
     nav.addEventListener("pointerup",up);
@@ -5120,7 +5129,7 @@ const top=el("div","top");
       const part=T.length?Math.round(T.reduce((a,x)=>{const ex=trEx(x),el_=S.filter(s=>!ex[s.id]);return a+(el_.length?Object.keys(trDid(x)).filter(i=>ids.has(i)).length/el_.length:0);},0)/T.length*100):null;
       const t2=el("div"),b2=el("b",null,String(T.length));t2.append(b2,el("span",null,"אימונים השבוע"));if(anim&&T.length>1)countUp(b2,String(T.length));
       const t3=el("div"),b3=el("b",null,part==null?"—":part+"%");t3.append(b3,el("span",null,"השתתפות"));if(anim&&part)countUp(b3,part+"%");
-      k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}
+      k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:M_OUT,fill:"backwards"});}
     // 2. one card per activity: latest average, best, change, the trend, and how the results spread
     const byAct=new Map();sorted.forEach(x=>{if(!x.act||x.act===FIT_SCORE)return;if(!byAct.has(x.act))byAct.set(x.act,[]);byAct.get(x.act).push(x);});
     [...byAct.entries()].sort((a,b)=>fitRank(a[0])-fitRank(b[0])).forEach(([act,L],ci)=>{
@@ -5139,7 +5148,7 @@ const top=el("div","top");
       if(t!=="pass"){const ch=el("div","fdcharts"),l=el("div"),r=el("div");
         l.append(fdLine(pts,t,low,anim,ci),el("div","fdcap",pts.length>1?"ממוצע לאורך זמן"+(low?" (נמוך = טוב)":""):"עוד מדידה אחת ונראה מגמה"));
         r.append(fdHist(cv.map(a=>a[1]),t,low,anim,ci),el("div","fdcap","פיזור התוצאות"));ch.append(l,r);c.append(ch);}
-      box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:120+ci*90,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+      box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:120+ci*90,easing:M_OUT,fill:"backwards"});});
     // 3. trainings: the last 6 weeks
     {const T=trEv();if(T.length){const c=el("div","fdc"),h=el("h3");h.append("אימונים",el("small",null,"6 שבועות אחרונים"));c.append(h);
       const W=[];for(let i=5;i>=0;i--){const a=key(addD(new Date(),-7*i-6)),b=key(addD(new Date(),-7*i));const L=T.filter(x=>(x.date||"")>=a&&(x.date||"")<=b);W.push({n:L.length,lab:i?"לפני "+i:"השבוע"});}
@@ -5178,7 +5187,7 @@ const top=el("div","top");
       if(c)s+='<text x="'+(x+(W/n-6)/2).toFixed(1)+'" y="'+(y-3).toFixed(1)+'" font-size="9" font-weight="700" text-anchor="middle" style="fill:var(--fg)">'+c+'</text>';});
     s+='<text x="'+W+'" y="'+(H-2)+'" font-size="9.5" text-anchor="end" style="fill:var(--muted)">'+fmtFit(low?mn:mx,t)+'</text><text x="0" y="'+(H-2)+'" font-size="9.5" style="fill:var(--muted)">'+fmtFit(low?mx:mn,t)+'</text></svg>';
     const w=el("div");w.innerHTML=s;const svg=w.firstChild;
-    if(anim)svg.querySelectorAll(".fdb").forEach((r,i)=>{r.style.transformBox="fill-box";r.style.transformOrigin="50% 100%";wa(r,[{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:550,delay:300+ci*90+i*60,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+    if(anim)svg.querySelectorAll(".fdb").forEach((r,i)=>{r.style.transformBox="fill-box";r.style.transformOrigin="50% 100%";wa(r,[{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:550,delay:300+ci*90+i*60,easing:M_OUT,fill:"backwards"});});
     return svg;}
   function fdBars(W,anim){
     const w=320,H=96,top=Math.max(1,...W.map(x=>x.n)),bw=w/W.length;let s='<svg viewBox="0 0 '+w+' '+H+'" aria-hidden="true" style="width:100%;height:auto;direction:ltr">';
@@ -5187,7 +5196,7 @@ const top=el("div","top");
       s+='<text x="'+(X+(bw-16)/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="11" font-weight="700" text-anchor="middle" style="fill:var(--fg)">'+x.n+'</text>';
       s+='<text x="'+(X+(bw-16)/2).toFixed(1)+'" y="'+(H-3)+'" font-size="10" text-anchor="middle" style="fill:var(--muted)">'+x.lab+'</text>';});
     s+="</svg>";const d=el("div");d.innerHTML=s;const svg=d.firstChild;
-    if(anim)svg.querySelectorAll(".fdb").forEach((r,i)=>{r.style.transformBox="fill-box";r.style.transformOrigin="50% 100%";wa(r,[{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:600,delay:350+i*70,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+    if(anim)svg.querySelectorAll(".fdb").forEach((r,i)=>{r.style.transformBox="fill-box";r.style.transformOrigin="50% 100%";wa(r,[{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:600,delay:350+i*70,easing:M_OUT,fill:"backwards"});});
     return svg;}
   function renderFit(){
     const E=fitEv();
@@ -6675,7 +6684,7 @@ const top=el("div","top");
       const t1=el("div");t1.append(vzRingS([[did,"ok"],[Math.max(0,T.length-did),"mute"]],T.length?did+"/"+T.length:"—",anim),el("span",null,"הוערכו"));
       const t2=el("div"),b2=el("b",null,String(ids.length));t2.append(b2,el("span",null,'מ"כים תרגלו'));if(anim)countUp(b2,String(ids.length));
       const av=mean(vals(E)),t3=el("div"),b3=el("b",null,av?"★"+av.toFixed(1):"—");t3.append(b3,el("span",null,"ממוצע כללי"));
-      k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}
+      k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:M_OUT,fill:"backwards"});}
     // 2. the table of everyone: average, how many ratings, his period, now / before
     {const c=el("div","fdc"),h=el("h3");h.append('כל המ"כים',el("small",null,"ממוצע כוכבים מכל ההערכות"));c.append(h);
       const R=ids.map(id=>{const L=E.filter(x=>x.soldierId===id);return {s:soldierById(id),L,av:mean(vals(L)),now:T.some(x=>x.id===id),p:mkPerOf(id)};}).sort((a,b)=>(b.av-a.av)||(b.L.length-a.L.length));
@@ -6683,8 +6692,8 @@ const top=el("div","top");
         const nm=el("div","mkdn");nm.append(el("b",null,cleanName(r.s.name)),el("span","mini",[r.now?(r.p&&r.p.to?"עד "+shortD(r.p.to):"מתרגל"):"תרגל",r.L.length+" הערכות"].join(" · ")));
         const bar=el("div","mkdbar"),fill=el("i");fill.style.width=(r.av/5*100).toFixed(0)+"%";bar.append(fill);
         row.append(el("span","mkrk",String(i+1)),nm,bar,el("b","mkavg"+(r.av?"":" none"),r.av?"★"+r.av.toFixed(1):"—"));
-        row.onclick=()=>mkOpen(r.s);c.append(row);A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:200+i*70,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
-      box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:100,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}
+        row.onclick=()=>mkOpen(r.s);c.append(row);fill.style.transformOrigin="right center";A(fill,[{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:800,delay:200+i*70,easing:M_OUT,fill:"backwards"});});
+      box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:100,easing:M_OUT,fill:"backwards"});}
     // 3. by category: the platoon's average and who leads it
     {const C=mkAllCats(ids.map(id=>({E:E.filter(x=>x.soldierId===id)}))).filter(cat=>E.some(x=>(x.scores||{})[cat]>0));
       if(C.length){const c=el("div","fdc"),h=el("h3");h.append("לפי קטגוריה",el("small",null,"ממוצע · המוביל"));c.append(h);
@@ -6696,8 +6705,8 @@ const top=el("div","top");
           // a tap shows the whole name and how each one did in it
           row.onclick=()=>{const op=row.classList.toggle("open");const old=row.querySelector(".mkdsub");if(old)old.remove();if(!op)return;
             const sb=el("div","mkdsub");ids.map(id=>({s:soldierById(id),a:mkAvg(E.filter(x=>x.soldierId===id),r.cat)})).filter(x=>x.a.n).sort((a,b)=>b.a.avg-a.a.avg)
-              .forEach(x=>{const ln=el("div");ln.append(el("span",null,cleanName(x.s.name)),el("b",null,"★"+x.a.avg.toFixed(1)));sb.append(ln);});row.append(sb);};A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:350+i*50,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
-        box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:200,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});}}
+              .forEach(x=>{const ln=el("div");ln.append(el("span",null,cleanName(x.s.name)),el("b",null,"★"+x.a.avg.toFixed(1)));sb.append(ln);});row.append(sb);};A(fill,[{width:"0%"},{width:fill.style.width}],{duration:800,delay:350+i*50,easing:M_OUT,fill:"backwards"});});
+        box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:200,easing:M_OUT,fill:"backwards"});}}
     // 4. the trend: daily average, last 14 days
     {const D=[];for(let i=13;i>=0;i--){const d=key(addD(new Date(),-i)),L=E.filter(x=>x.per==="day"&&x.key===d),v=vals(L);D.push({d,v:v.length?mean(v):null});}
       const pts=D.filter(p=>p.v!=null);if(pts.length){const c=el("div","fdc"),h=el("h3");h.append("מגמה",el("small",null,"ממוצע יומי · 14 ימים"));c.append(h);
@@ -7161,11 +7170,19 @@ const top=el("div","top");
     if(!o){o=el("div","rsheet");o.id="rsheet";o.hidden=true;o.addEventListener("click",e=>{if(e.target===o)closeSheet();});
       o.addEventListener("touchmove",e=>{if(window.__shDragMove)window.__shDragMove(e);},{passive:false});document.body.append(o);}
     closeSheet();o.textContent="";
-    const card=el("div","rscard");card.setAttribute("role","dialog");card.setAttribute("aria-label",title);
+    if(!shTrigger){const a=document.activeElement;shTrigger=a&&a!==document.body?a:null;}
+    const card=el("div","rscard");card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label",title);card.tabIndex=-1;
     const grip=el("div","rsgrip");const head=el("div","rshead");const h=el("b",null,title);const x=el("button","rsx","✕");x.type="button";x.setAttribute("aria-label","סגירה");x.onclick=closeSheet;
     head.append(h,x);const body=el("div","rsbody");card.append(grip,head,body);o.append(card);o.hidden=false;document.body.classList.add("sheeton");
+    try{card.focus({preventScroll:true});}catch(_){}
     return body;
   }
+  let shTrigger=null;
+  document.addEventListener("keydown",e=>{const o=$("rsheet");if(!o||o.hidden)return;
+    if(e.key==="Escape"){e.preventDefault();closeSheet();return;}
+    if(e.key!=="Tab")return;const card=o.querySelector(".rscard");if(!card)return;
+    const F=[...card.querySelectorAll('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!F.length)return;
+    const f0=F[0],f1=F[F.length-1];if(e.shiftKey&&(document.activeElement===f0||document.activeElement===card)){e.preventDefault();f1.focus();}else if(!e.shiftKey&&document.activeElement===f1){e.preventDefault();f0.focus();}});
   // pull a sheet down to close it: from its handle or title, or from its content when that is scrolled to the top
   (function(){let st=null;
     const NO=".navzone,.moregrid,.wgset,input,textarea,select,[data-nodrag],.bdover";
@@ -7179,9 +7196,9 @@ const top=el("div","top");
       const o=$("rsheet");if(o)o.style.backgroundColor="rgba(0,0,0,"+Math.max(.05,.45-st.dy/900)+")";
       if(e.cancelable)e.preventDefault();};
     const end=()=>{if(!st)return;const s0=st;st=null;if(!s0.on)return;const v=s0.dy/Math.max(1,Date.now()-s0.t),o=$("rsheet");
-      if(s0.dy>110||v>.6&&s0.dy>30){s0.card.style.transition="transform .2s cubic-bezier(.3,.7,.4,1)";s0.card.style.transform="translateY(110%)";
+      if(s0.dy>110||v>.6&&s0.dy>30){s0.card.style.transition="transform .2s var(--m-out)";s0.card.style.transform="translateY(110%)";
         setTimeout(()=>{closeSheet();s0.card.style.transform="";s0.card.style.transition="";if(o)o.style.backgroundColor="";},190);}
-      else{s0.card.style.transition="transform .28s cubic-bezier(.2,1.3,.4,1)";s0.card.style.transform="";if(o)o.style.backgroundColor="";setTimeout(()=>{s0.card.style.transition="";},300);}};
+      else{s0.card.style.transition="transform .28s var(--m-spring)";s0.card.style.transform="";if(o)o.style.backgroundColor="";setTimeout(()=>{s0.card.style.transition="";},300);}};
     document.addEventListener("touchend",end);document.addEventListener("touchcancel",end);})();
   function closeSheet(){
     const o=$("rsheet");if(!o||o.hidden)return;
@@ -7189,6 +7206,7 @@ const top=el("div","top");
     if(shObs){shObs.disconnect();shObs=null;}
     shMoved.forEach(({n,ph})=>{n.hidden=true;ph.replaceWith(n);});shMoved=[];
     o.hidden=true;document.body.classList.remove("sheeton");
+    {const t=shTrigger;shTrigger=null;if(t&&t.isConnected&&t.focus)try{t.focus({preventScroll:true});}catch(_){}}
   }
   // a settings panel that already exists moves into the sheet while it's open, then goes back to its place
   function moveIn(body,n){
@@ -8681,7 +8699,7 @@ const top=el("div","top");
       if(tot)p+='<text class="vt" style="--i:'+i+'" x="'+(x+5.5).toFixed(1)+'" y="'+(base-ha-hb-(ha&&hb?1.5:0)-3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--fg)">'+tot+'</text>';
       p+='<text x="'+(x+5.5).toFixed(1)+'" y="70" text-anchor="middle" font-size="9.5" style="fill:'+(i?"var(--muted)":"var(--fg)")+'" font-weight="'+(i?400:700)+'">'+(i?HEB_D[r.d.getDay()]:"היום")+'</text>';});
     p+="</svg>";const w=el("div","vz vweek"+(vzAnim?" anim":""));w.innerHTML=p;
-    if(vzAnim){w.querySelectorAll(".vb").forEach(r=>{const i=+getComputedStyle(r).getPropertyValue("--i")||+(r.getAttribute("style").match(/--i:(\d+)/)||[0,0])[1];wa(r,[{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:650,delay:150+i*70,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+    if(vzAnim){w.querySelectorAll(".vb").forEach(r=>{const i=+getComputedStyle(r).getPropertyValue("--i")||+(r.getAttribute("style").match(/--i:(\d+)/)||[0,0])[1];wa(r,[{transform:"scaleY(0)"},{transform:"scaleY(1)"}],{duration:650,delay:150+i*70,easing:M_OUT,fill:"backwards"});});
       w.querySelectorAll(".vt").forEach(r=>{const i=+(r.getAttribute("style").match(/--i:(\d+)/)||[0,0])[1];wa(r,[{opacity:0},{opacity:1}],{duration:350,delay:550+i*70,fill:"backwards"});});}
     return w;}
   function vzDay(P){ // today's pasted schedule on a 06–23 strip, now marked
@@ -8695,7 +8713,7 @@ const top=el("div","top");
       p+='<rect class="vk" x="'+x1.toFixed(1)+'" y="'+(top+L*step)+'" width="'+(x2-x1-1).toFixed(1)+'" height="'+hh+'" rx="3" style="fill:'+(curE?"var(--plum)":past?"var(--line-2)":"var(--info)")+';--i:'+bi+'"/>';});
     if(nm>=A&&nm<=B){const x=X(nm);p+='<line x1="'+x+'" x2="'+x+'" y1="2" y2="58" style="stroke:var(--fg)" stroke-width="1.6"/><circle cx="'+x+'" cy="2.5" r="2.5" style="fill:var(--fg)"/>';}
     p+="</svg>";const w=el("div","vz vday"+(vzAnim?" anim":""));w.innerHTML=p;
-    if(vzAnim)w.querySelectorAll(".vk").forEach(r=>{const i=+(r.getAttribute("style").match(/--i:(\d+)/)||[0,0])[1];wa(r,[{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:550,delay:150+i*80,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});});
+    if(vzAnim)w.querySelectorAll(".vk").forEach(r=>{const i=+(r.getAttribute("style").match(/--i:(\d+)/)||[0,0])[1];wa(r,[{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:550,delay:150+i*80,easing:M_OUT,fill:"backwards"});});
     return w;}
   // the opening animation runs once per app open (and never with "reduce motion")
   var vzAnim=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),vzAnimT=null,homeSnapUsed=false,vzAnimAt=0,vzWaitT=null;
@@ -8789,7 +8807,7 @@ const top=el("div","top");
         if(x){x.hidden=!E.length;x.textContent=E.length?"בלי נתונים כרגע: "+E.join(" · "):"";}}
       // the opening animation plays on the first real draw only; later updates redraw without it
       if(vzAnim&&document.querySelector("#homeTiles .vz.anim")){vzAnim=false;vzAnimAt=performance.now();
-        if(!homeSnapUsed)[...document.querySelectorAll("#homeTiles > .tile:not([hidden]):not(.tdempty), #homeDash .dcard")].slice(0,8).forEach((n,i)=>wa(n,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:520,delay:i*60,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"}));}
+        if(!homeSnapUsed)[...document.querySelectorAll("#homeTiles > .tile:not([hidden]):not(.tdempty), #homeDash .dcard")].slice(0,8).forEach((n,i)=>wa(n,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:520,delay:i*60,easing:M_OUT,fill:"backwards"}));}
       try{saveHomeSnap();}catch(_){}});
   }
   /* bottom bar: home plus the rubrics each commander picks (up to 4), in the order they pick */
@@ -8970,7 +8988,7 @@ const top=el("div","top");
     if(from!=null&&Math.abs(from-x)>1&&tabsInd.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
       const d=Math.abs(x-from),mid=(from+x)/2;
       tabsInd.animate([{transform:"translateX("+from+"px) scaleX(1)"},{transform:"translateX("+mid+"px) scaleX("+(1+Math.min(.45,d/w*.22))+") scaleY(.92)",offset:.45},{transform:to+" scaleX(.97)",offset:.8},{transform:to}],
-        {duration:Math.min(620,380+d*.6),easing:"cubic-bezier(.3,.7,.25,1)"});}
+        {duration:Math.min(620,380+d*.6),easing:M_OUT});}
     tabsIndX=x;}
   addEventListener("resize",()=>{try{tabsIndX=null;tabsSlide();}catch(_){}});
   /* swipe sideways on a screen = the next / previous tab in the bar (RTL: finger to the right → the tab on the left).
@@ -8997,7 +9015,7 @@ const top=el("div","top");
       st.dx=d;st.v.style.transform="translateX("+d+"px)";st.v.style.opacity=String(1-Math.min(.35,Math.abs(d)/innerWidth*.6));},{passive:true});
     const end=()=>{if(!st)return;const s0=st;st=null;if(!s0.on)return;const v=s0.v,d=s0.dx,dir=d>0?1:-1,j=s0.i+dir;
       const go=j>=0&&j<s0.L.length&&(Math.abs(d)>innerWidth*.2||(Math.abs(s0.vx)>.45&&Math.abs(d)>30&&Math.sign(s0.vx)===dir));
-      if(!go){v.style.transition="transform .22s cubic-bezier(.2,.9,.3,1),opacity .22s";v.style.transform="";v.style.opacity="";
+      if(!go){v.style.transition="transform .22s var(--m-out),opacity .22s var(--m-out)";v.style.transform="";v.style.opacity="";
         setTimeout(()=>{v.style.transition="";v.style.willChange="";},240);return;}
       v.style.transition="transform .12s ease-in,opacity .12s";v.style.transform="translateX("+dir*innerWidth*.6+"px)";v.style.opacity="0";
       setTimeout(()=>{v.style.transition="";v.style.transform="";v.style.opacity="";v.style.willChange="";swipeIn=dir;location.hash=s0.L[j];},110);};
@@ -9005,7 +9023,7 @@ const top=el("div","top");
   // the new screen comes in from the side the finger went to
   addEventListener("hashchange",()=>{if(!swipeIn)return;const d=swipeIn;swipeIn=0;
     requestAnimationFrame(()=>{const v=[...document.querySelectorAll(".wrap > section[id^=v-]")].find(x=>!x.hidden);
-      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*innerWidth*.35)+"px) rotate("+(d*.6)+"deg)",opacity:.2},{transform:"translateX("+(d*4)+"px)",opacity:1,offset:.72},{transform:"none",opacity:1}],{duration:320,easing:"cubic-bezier(.22,.9,.3,1)"});});});
+      if(v&&v.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)v.animate([{transform:"translateX("+(-d*innerWidth*.35)+"px) rotate("+(d*.6)+"deg)",opacity:.2},{transform:"translateX("+(d*4)+"px)",opacity:1,offset:.72},{transform:"none",opacity:1}],{duration:320,easing:M_OUT});});});
   document.addEventListener("click",e=>{if(!document.body.classList.contains("moreopen"))return;const a=e.target.closest&&e.target.closest(".tabbar a[href]");if(a)closeSheet();},true);
   // tap: start gliding right away, before the screen changes
   document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".tabbar .tin a[href]");if(!a||!tabsEl)return;
