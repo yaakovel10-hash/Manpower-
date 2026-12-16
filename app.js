@@ -5168,6 +5168,8 @@ const top=el("div","top");
       const part=T.length?Math.round(T.reduce((a,x)=>{const ex=trEx(x),el_=S.filter(s=>!ex[s.id]);return a+(el_.length?Object.keys(trDid(x)).filter(i=>ids.has(i)).length/el_.length:0);},0)/T.length*100):null;
       const t2=el("div"),b2=el("b",null,String(T.length));t2.append(b2,el("span",null,"אימונים השבוע"));if(anim&&T.length>1)countUp(b2,String(T.length));
       const t3=el("div"),b3=el("b",null,part==null?"—":part+"%");t3.append(b3,el("span",null,"השתתפות"));if(anim&&part)countUp(b3,part+"%");
+      if(day){t1.classList.add("tap");t1.setAttribute("role","button");t1.tabIndex=0;t1.setAttribute("aria-label","תוצאות כולם במבדק "+fmtG(day));t1.onclick=()=>{ftTab="res";ftDay=day;ftDayAct=null;$("ftDQ").value="";renderFit();scrollTo({top:0});};}
+      [t2,t3].forEach(t=>{if(!trEv().length)return;t.classList.add("tap");t.setAttribute("role","button");t.tabIndex=0;t.onclick=()=>fdOpenTrain(S);});
       k.append(t1,t2,t3);box.append(k);A(k,[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:450,easing:M_OUT,fill:"backwards"});}
     // 2. one card per activity: latest average, best, change, the trend, and how the results spread
     const byAct=new Map();sorted.forEach(x=>{if(!x.act||x.act===FIT_SCORE)return;if(!byAct.has(x.act))byAct.set(x.act,[]);byAct.get(x.act).push(x);});
@@ -5187,12 +5189,48 @@ const top=el("div","top");
       if(t!=="pass"){const ch=el("div","fdcharts"),l=el("div"),r=el("div");
         l.append(fdLine(pts,t,low,anim,ci),el("div","fdcap",pts.length>1?"ממוצע לאורך זמן"+(low?" (נמוך = טוב)":""):"עוד מדידה אחת ונראה מגמה"));
         r.append(fdHist(cv.map(a=>a[1]),t,low,anim,ci),el("div","fdcap","פיזור התוצאות"));ch.append(l,r);c.append(ch);}
+      c.classList.add("tap");c.setAttribute("role","button");c.tabIndex=0;c.setAttribute("aria-label","תוצאות כולם ב"+act);c.onclick=()=>fdOpenAct(act,L,t,S);
+      c.append(el("div","fdmore","לחיצה מציגה את התוצאות של כולם"));
       box.append(c);A(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:500,delay:120+ci*90,easing:M_OUT,fill:"backwards"});});
     // 3. trainings: the last 6 weeks
     {const T=trEv();if(T.length){const c=el("div","fdc"),h=el("h3");h.append("אימונים",el("small",null,"6 שבועות אחרונים"));c.append(h);
       const W=[];for(let i=5;i>=0;i--){const a=key(addD(new Date(),-7*i-6)),b=key(addD(new Date(),-7*i));const L=T.filter(x=>(x.date||"")>=a&&(x.date||"")<=b);W.push({n:L.length,lab:i?"לפני "+i:"השבוע"});}
-      c.append(fdBars(W,anim));box.append(c);A(c,[{opacity:0},{opacity:1}],{duration:500,delay:300,fill:"backwards"});}}
+      c.append(fdBars(W,anim));c.classList.add("tap");c.setAttribute("role","button");c.tabIndex=0;c.onclick=()=>fdOpenTrain(S);c.append(el("div","fdmore","לחיצה מציגה מי השתתף"));box.append(c);A(c,[{opacity:0},{opacity:1}],{duration:500,delay:300,fill:"backwards"});}}
   }
+  // everyone's result in one activity: pick the measurement, ranked best first, change from each soldier's previous result
+  function fdOpenAct(act,L,t,S){
+    const low=fitBetter(t)==="low",ids=new Set(S.map(s=>s.id)),D=L.filter(x=>Object.keys(x.results||{}).some(k=>ids.has(k)));
+    let cur=D.length-1;const b=sheet(act);
+    const chips=el("div","fdsdates"),list=el("ul","fdslist"),sum=el("div","fdssum");b.append(chips,sum,list);
+    const has=v=>v!=null&&v!==""&&isFinite(+v);
+    const go=s=>{closeSheet();location.hash="soldier-"+encodeURIComponent(s.id);};
+    const draw=()=>{chips.textContent="";if(D.length>1)D.slice(-6).forEach(x=>{const i=D.indexOf(x),c=el("button","chip"+(i===cur?" on":""),fmtG(x.date).slice(0,-5));c.type="button";c.onclick=()=>{cur=i;draw();};chips.append(c);});
+      const x=D[cur]||{},res=x.results||{};
+      const prevOf=sid=>{for(let i=cur-1;i>=0;i--){const v=(D[i].results||{})[sid];if(has(v))return +v;}return null;};
+      const R_=S.filter(s=>has(res[s.id])).map(s=>({s,v:+res[s.id],p:prevOf(s.id)}));
+      if(t==="pass")R_.sort((a,b)=>b.v-a.v||(a.s.name||"").localeCompare(b.s.name||"","he"));else R_.sort((a,b)=>low?a.v-b.v:b.v-a.v);
+      const miss=S.filter(s=>!has(res[s.id]));
+      sum.textContent="";
+      if(R_.length){const V=R_.map(r=>r.v),avg=V.reduce((a,b)=>a+b,0)/V.length;
+        sum.append(el("span",null,(t==="pass"?"עברו "+V.filter(v=>v===1).length+" מתוך "+V.length:"ממוצע "+fmtFit(avg,t))+(D.length<2&&x.date?" · "+fmtG(x.date):"")),el("span",null,R_.length+" נמדדו"+(miss.length?" · "+miss.length+" לא":"")));}
+      list.textContent="";
+      R_.forEach((r,i)=>{const li=el("li","fdsrow tap");li.append(el("span","rk",t==="pass"?"":String(i+1)),el("span","nm",cleanName(r.s.name)));
+        if(t==="pass")li.append(el("span","ftpass "+(r.v?"ok":"no"),r.v?"עבר":"לא עבר"),el("span"));
+        else{li.append(el("b","rv",fmtFit(r.v,t)));const d=r.p==null?null:r.v-r.p,up=d!=null&&(low?d<0:d>0);
+          li.append(el("span","fdsch"+(d==null||Math.abs(d)<1e-9?"":up?" up":" dn"),d==null?"":Math.abs(d)<1e-9?"=":(up?"▲ ":"▼ ")+fmtFit(Math.abs(d),t)));}
+        li.onclick=()=>go(r.s);list.append(li);});
+      if(miss.length){list.append(el("li","fdshead","לא נמדדו ("+miss.length+")"));miss.forEach(s=>{const li=el("li","fdsrow miss tap");li.append(el("span","rk"),el("span","nm",cleanName(s.name)),el("b","rv","—"),el("span"));li.onclick=()=>go(s);list.append(li);});}
+      if(!R_.length&&!miss.length)list.append(el("li","mini","אין תוצאות."));};
+    draw();}
+  // trainings in the last 6 weeks: how many each soldier attended, out of the ones he was not excused from
+  function fdOpenTrain(S){
+    const from=key(addD(new Date(),-41)),T=trEv().filter(x=>(x.date||"")>=from),b=sheet("השתתפות באימונים");
+    b.append(el("div","fdssum",T.length+" אימונים ב־6 השבועות האחרונים"));const list=el("ul","fdslist");b.append(list);
+    const R_=S.map(s=>{let n=0,m=0;T.forEach(x=>{if(trEx(x)[s.id])return;n++;if(trDid(x)[s.id])m++;});return {s,n,m};}).filter(r=>r.n)
+      .sort((a,b)=>b.m/b.n-a.m/a.n||b.m-a.m||(a.s.name||"").localeCompare(b.s.name||"","he"));
+    R_.forEach(r=>{const li=el("li","fdsrow tap"),p=Math.round(r.m/r.n*100);li.append(el("span","rk"),el("span","nm",cleanName(r.s.name)),el("b","rv",r.m+"/"+r.n),el("span","fdsch"+(p>=80?" up":p<50?" dn":""),p+"%"));
+      li.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(r.s.id);};list.append(li);});
+    if(!R_.length)list.append(el("li","mini","אין אימונים בתקופה הזאת."));}
   // the best result gets a small gold first-place cup
   const CUP_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cupg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D365"/><stop offset="1" stop-color="#D49A1E"/></linearGradient></defs><path d="M7 3.5h10v4.2a5 5 0 0 1-10 0z" fill="url(#cupg)"/><path d="M7 5H4.2v1.6A3.4 3.4 0 0 0 7.6 10M17 5h2.8v1.6a3.4 3.4 0 0 1-3.4 3.4" fill="none" stroke="#D49A1E" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 12.4h2.8l.5 4h-3.8z" fill="#D49A1E"/><rect x="7.8" y="16.2" width="8.4" height="3.4" rx="1" fill="url(#cupg)"/><text x="12" y="8.6" font-size="5.6" font-weight="800" text-anchor="middle" fill="#7A5408" font-family="system-ui,sans-serif">1</text></svg>';
   const fdBest=(v,l)=>{const d=el("div","fdbest");const b=el("b");const cup=el("span","fdcup");cup.innerHTML=CUP_SVG;b.append(cup,v);d.append(b,el("span",null,l));return d;};
