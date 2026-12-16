@@ -901,13 +901,20 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   }
 
   /* ---------- units management ---------- */
+  // first pick who the unit is for (its level); only the levels above it and itself are asked — a מג"ד never types a פלוגה
+  let nuDepth=4;
+  const NU_LV=[[1,"חטיבה",'מח"ט'],[2,"גדוד",'מג"ד'],[3,"פלוגה",'מ"פ'],[4,"מחלקה",'מ"מ'],[5,"כיתה",'מ"כ']];
   function newUnitFields(){
     const box=$("uNew");box.textContent="";
-    LV.forEach(k=>{
+    const seg=el("div","f nulv");seg.append(el("span",null,"רמת המסגרת"));const row=el("div","nulvrow");
+    NU_LV.forEach(([d,t,r])=>{const c=el("button","chipbtn sm"+(nuDepth===d?" on":""));c.type="button";c.append(el("b",null,t),el("span","mini",r));
+      c.onclick=()=>{nuDepth=d;row.querySelectorAll(".chipbtn").forEach((x,i)=>x.classList.toggle("on",i===d-1));LV.forEach((k,i)=>{const l=$("nu-"+k).closest("label");l.hidden=i>=d;if(i>=d)$("nu-"+k).value="";});};row.append(c);});
+    seg.append(row);box.append(seg);
+    LV.forEach((k,i)=>{
       const lab=el("label","f",LVN[k]);const inp=el("input");inp.type="text";inp.id="nu-"+k;inp.maxLength=30;inp.setAttribute("list","nu-"+k+"-dl");
       const dl=el("datalist");dl.id="nu-"+k+"-dl";
       [...new Set(units.map(u=>u.path[k]).filter(Boolean))].sort().forEach(v=>{const o=el("option");o.value=v;dl.append(o);});
-      lab.append(inp,dl);box.append(lab);
+      lab.append(inp,dl);lab.hidden=i>=nuDepth;box.append(lab);
     });
   }
   /* ---------- home tiles: long-press, then drag to reorder ---------- */
@@ -1041,9 +1048,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("formU").onsubmit=async e=>{
     e.preventDefault();
     const path={};LV.forEach(k=>path[k]=normU($("nu-"+k).value));
-    let depth=0;while(depth<5&&path[LV[depth]])depth++;
-    if(!depth)return showErr("unErr","מלאו לפחות חטיבה.");
-    if(LV.slice(depth).some(k=>path[k]))return showErr("unErr","יש למלא ברצף מלמעלה, בלי לדלג על רמה.");
+    LV.slice(nuDepth).forEach(k=>path[k]="");
+    const miss=LV.slice(0,nuDepth).find(k=>!path[k]);
+    if(miss){fieldShake($("nu-"+miss));return showErr("unErr","חסר: "+LVN[miss]+".");}
+    const depth=nuDepth;
     if(units.some(u=>pathKey(u.path)===pathKey(path)))return showErr("unErr","המסגרת הזו כבר קיימת.");
     const id=newId(),tok=rnd(16);
     const btn=e.submitter;if(btn)btn.disabled=true;

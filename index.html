@@ -2638,6 +2638,13 @@ html.apple .pill{border:0!important}
 html.apple,html.apple body{touch-action:manipulation!important}
 .count,.tdn,.cs-v,.cokpi b,.conums b,.dnum,.pill,.tb{font-variant-numeric:tabular-nums}
 .rscard:focus{outline:none}
+
+/* new unit: level picker */
+.nulv{grid-column:1/-1}
+.nulvrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+.nulvrow .chipbtn{display:grid;gap:1px;justify-items:center;padding:8px 2px}
+.nulvrow .chipbtn .mini{font-size:11px}
+.nulvrow .chipbtn.on .mini{color:inherit;opacity:.85}
 </style>
 </head>
 <body>
@@ -2882,7 +2889,7 @@ html.apple,html.apple body{touch-action:manipulation!important}
     <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1>מסגרות</h1><span class="count" id="cntU"></span></div>
     <button class="primary" id="openU" type="button">+ פתיחת מסגרת</button>
     <form class="add" id="formU" hidden>
-      <span class="mini">ממלאים מלמעלה למטה, עד הרמה של המסגרת. למשל לפלוגה: חטיבה, גדוד ופלוגה, בלי מחלקה וכיתה. מי שנכנס בקישור של מסגרת רואה את כל מה שמתחתיה.</span>
+      <span class="mini">בוחרים את רמת המסגרת, וממלאים רק את מה שמעליה. מי שנכנס בקישור של מסגרת רואה את כל מה שמתחתיה.</span>
       <div class="unitf" id="uNew"></div>
       <div class="f">כרטיסיות שיופיעו במסגרת<span class="mini">ברירת מחדל לכל המפקדים במסגרת. כל מפקד יכול לשנות לעצמו בהגדרות.</span>
         <div class="tilechk"><label class="allday"><input type="checkbox" id="nuT-nmr" checked> נמ"ר</label><label class="allday"><input type="checkbox" id="nuT-veh" checked> רכב</label><label class="allday"><input type="checkbox" id="nuT-tank" checked> טנק</label><label class="allday"><input type="checkbox" id="nuT-tasks" checked> משימות</label><label class="allday"><input type="checkbox" id="nuT-goals" checked> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="nuT-gaps" checked> פערים</label><label class="allday"><input type="checkbox" id="nuT-orbat" checked> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="nuT-reqs" checked> בקש"צים</label><label class="allday"><input type="checkbox" id="nuT-med" checked> רפואה</label><label class="allday"><input type="checkbox" id="nuT-fit" checked> כושר</label><label class="allday"><input type="checkbox" id="nuT-pun" checked> מענים</label><label class="allday"><input type="checkbox" id="nuT-mk" checked> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="nuT-tash" checked> ת"ש</label></div></div>
@@ -3781,6 +3788,6 @@ html.apple,html.apple body{touch-action:manipulation!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=c0c95a969a"></script>
+<script src="app.js?v=7dc3f75095"></script>
 </body>
 </html>
