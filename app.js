@@ -7797,6 +7797,16 @@ const top=el("div","top");
       const fit=()=>{m.invalidateSize();if(mk.length>1)m.fitBounds(mk,{padding:[30,30],maxZoom:11});else m.setView(mk[0],11);};
       setTimeout(fit,460);fit();
     }).catch(()=>{box.textContent="לא הצלחתי לטעון את המפה. בדקו את החיבור לאינטרנט ונסו שוב.";box.classList.add("empty");});}
+  function stCopySheet(t){const b=sheet("סיכום שימוש");
+    const ta=el("textarea","stcopy");ta.value=t;ta.readOnly=true;ta.rows=14;b.append(ta);
+    const btn=el("button","primary","העתקה");btn.type="button";
+    const done=()=>{btn.textContent="הועתק ✓";toast("הועתק. הדביקו בצ׳אט עם Claude");};
+    btn.onclick=()=>{ta.focus();ta.select();try{ta.setSelectionRange(0,t.length);}catch(_){}
+      let ok=false;try{ok=document.execCommand("copy");}catch(_){}
+      if(ok){done();return;}
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>toast("לחצו לחיצה ארוכה על הטקסט ← בחירת הכול ← העתקה"));
+      else toast("לחצו לחיצה ארוכה על הטקסט ← בחירת הכול ← העתקה");};
+    b.append(btn,el("div","mini","אם ההעתקה לא עובדת: לחיצה ארוכה על הטקסט, \"בחירת הכול\" ואז \"העתקה\"."));}
   function renderStats(force){
     if($("v-stats").hidden)return;
     if(!stUsage){stLoad();}
@@ -7872,7 +7882,8 @@ const top=el("div","top");
     // a usage summary to paste to Claude: counts only, no names, no phone numbers (people appear as their role + unit)
     {const c=stCard("סיכום שימוש להעתקה","בלי שמות: תפקידים, מסגרות ומספרים בלבד");
       const b=el("button","primary","העתקת הסיכום");b.type="button";
-      b.onclick=()=>{const L=[],cnt=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]);
+      b.onclick=()=>{try{stSumBuild();}catch(e){console.warn(e);toast("לא הצלחתי לבנות את הסיכום: "+(e&&e.message||e));}};
+      const stSumBuild=()=>{const L=[],cnt=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]);
         L.push("סיכום שימוש באפליקציית מעקב כוח אדם · "+D+" ימים אחרונים · עד "+todayKey());
         L.push("משתמשים רשומים: "+users.length+" · פעילים היום: "+aT.size+" · פעילים ב־7 ימים: "+a7.size+" · פעולות בתקופה: "+ALL.length);
         {const v=days.map(d=>{const S=new Set(activeByDay.get(d));S.delete(uid);return S.size;});L.push("משתמשים פעילים ביום (ממוצע / מקסימום): "+(v.reduce((x,y)=>x+y,0)/Math.max(1,v.length)).toFixed(1)+" / "+Math.max(0,...v));}
@@ -7889,7 +7900,7 @@ const top=el("div","top");
           L.push("","לפי משתמש (תפקיד · מסגרת: ימים פעילים / כניסות / פעולות / כרטיסיות עיקריות):");
           users.map(m=>[m,P.get(m.id)]).sort((x,y)=>((y[1]||{}).n||0)-((x[1]||{}).n||0)).forEach(([m,p],i)=>{const u=unitById(m.unitId);
             L.push("- משתמש "+(i+1)+" ("+(m.title||"?")+" · "+(u?unitLabel(u):"ללא מסגרת")+"): "+(p?p.d.size:0)+" / "+(p&&p.o||0)+" / "+(p?p.n:0)+(p&&p.n?" · "+cnt(p.r).slice(0,3).map(([k,v])=>k+" "+v).join(", "):""));});}
-        const t=L.join("\n");(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("הסיכום הועתק. הדביקו אותו בצ׳אט עם Claude"),()=>{const ta=el("textarea");ta.value=t;ta.rows=10;ta.style.width="100%";c.append(ta);ta.select();toast("סמנו והעתיקו את הטקסט");});};
+        stCopySheet(L.join("\n"));};
       c.append(b);$("stBody").prepend(c);}
     {// users
       {const c=stCard("יומן פעולות","מה כל משתמש הוסיף, עדכן ומחק");
