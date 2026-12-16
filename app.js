@@ -7883,7 +7883,7 @@ const top=el("div","top");
     {const c=stCard("סיכום שימוש להעתקה","בלי שמות: תפקידים, מסגרות ומספרים בלבד");
       const b=el("button","primary","העתקת הסיכום");b.type="button";
       b.onclick=()=>{try{stSumBuild();}catch(e){console.warn(e);toast("לא הצלחתי לבנות את הסיכום: "+(e&&e.message||e));}};
-      const stSumBuild=()=>{const L=[],cnt=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]);
+      const stSumBuild=()=>{const users=allMembers.filter(m=>m.id!==uid),L=[],cnt=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]);
         L.push("סיכום שימוש באפליקציית מעקב כוח אדם · "+D+" ימים אחרונים · עד "+todayKey());
         L.push("משתמשים רשומים: "+users.length+" · פעילים היום: "+aT.size+" · פעילים ב־7 ימים: "+a7.size+" · פעולות בתקופה: "+ALL.length);
         {const v=days.map(d=>{const S=new Set(activeByDay.get(d));S.delete(uid);return S.size;});L.push("משתמשים פעילים ביום (ממוצע / מקסימום): "+(v.reduce((x,y)=>x+y,0)/Math.max(1,v.length)).toFixed(1)+" / "+Math.max(0,...v));}
