@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   // the role being previewed ("אני רוצה לראות את האפליקציה בתור"): its level decides the unit, its name becomes the title
-  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["samap",'סמ"פ',"up"],["mp",'מ"פ',"up"]];
+  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["klali","כללי","m"],["samap",'סמ"פ',"up"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["mp",'מ"פ',"up"],["samagad",'סמג"ד',"bn"],["magad",'מג"ד',"bn"]];
   const pvRole=()=>{let k="";try{k=localStorage.getItem("mp-asuser-role")||"";}catch(_){}return PV_ROLES.find(r=>r[0]===k)||null;};
   const pvMe=m=>{if(!(asUser&&m&&pvUnitId()))return m;const r=pvRole(),o={unitId:pvUnitId(),realUnitId:m.unitId};if(r)o.title=r[1];return Object.assign({},m,o);};
   // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
@@ -55,7 +55,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const pvBase=()=>{try{return localStorage.getItem("mp-asuser-base")||pvUnitId();}catch(_){return "";}};
   function setAsUser(v,lvl,role){try{localStorage.setItem("mp-asuser-role",v&&role?role:"");if(v){let base="";try{base=previewing()?pvBase():curView();}catch(_){}
       if(!base||base==="*")base=(me&&(me.realUnitId||me.unitId))||"";let id=base;
-      if(lvl==="up"){const b=unitById(base);if(b&&b.depth>1){const r=units.find(x=>x.depth===b.depth-1&&sameUpTo(x.path,b.path,x.depth));id=r?r.id:PV_UP+base;}}
+      {const T=lvl==="bn"?2:lvl==="up"?3:0,b=unitById(base);
+        if(T&&b&&b.depth>T){const r=units.find(x=>x.depth===T&&sameUpTo(x.path,b.path,T));id=r?r.id:PV_UP+(T===b.depth-1?"":"d"+T+":")+base;}}
       localStorage.setItem("mp-asuser-unit",id);localStorage.setItem("mp-asuser-base",base);}}catch(_){}
     try{localStorage.setItem("mp-asuser",v?"1":"0");}catch(_){}fastClear();location.reload();}
   let soldiers=[],weapons=[],events=[],requests=[],units=[],tokens={},allMembers=[];
@@ -183,7 +184,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const normU=memo(v=>String(v||"").replace(/["'׳״`]/g,"").replace(/\s+/g," ").trim());
   const mgr=()=>(isAdmin||isMaster)&&!previewing();
   // a company with no unit of its own, made up for the company-commander preview
-  function pvVirtual(id){const b=units.find(u=>u.id===id.slice(PV_UP.length));if(!b||b.depth<2)return null;const d=b.depth-1,p={};LV.slice(0,d).forEach(k=>{if(b.path[k])p[k]=b.path[k];});
+  // "pv-up:<id>" = one level above that unit; "pv-up:d2:<id>" = its level-2 parent (a battalion), for previewing higher roles
+  function pvVirtual(id){let rest=id.slice(PV_UP.length),want=0;{const m=rest.match(/^d(\d):(.+)$/);if(m){want=+m[1];rest=m[2];}}
+    const b=units.find(u=>u.id===rest);if(!b||b.depth<2)return null;const d=want&&want<b.depth?want:b.depth-1,p={};LV.slice(0,d).forEach(k=>{if(b.path[k])p[k]=b.path[k];});
     return {id,path:p,depth:d,open:true,virtual:true};}
   const unitById=id=>units.find(u=>u.id===id)||(typeof id==="string"&&id.startsWith(PV_UP)?pvVirtual(id):undefined);
   const myUnit=()=>me&&me.unitId?unitById(me.unitId):null;
@@ -708,7 +711,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(!U.length)box.append(el("div","mini","לא נמצא."));};
     q.oninput=draw;draw();}
   /* ---------- company level: one row to switch platoons, and the company at a glance ---------- */
-  const coName=u=>LV.slice(3,u.depth).map(k=>lvText(k,u.path[k],u.path)).join(" · ");
+  // a platoon's name as its commander above sees it: the platoon alone for a company, company · platoon for a battalion
+  const coName=u=>LV.slice(Math.min(3,Math.max(1,(myUnit()||{}).depth||3)),u.depth).map(k=>lvText(k,u.path[k],u.path)).join(" · ");
   let coSegSig="";
   function coSegRender(){const box=$("coSeg");if(!box)return;const on=coLevel();box.hidden=!on;if(!on){coSegSig="";return;}
     const P=coPlatoons(),cur=curView(),sig=cur+"|"+P.map(u=>u.id).join(",");
@@ -716,7 +720,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(sig!==coSegSig){coSegSig=sig;box.textContent="";
     const row=el("div","coseg-row");
     const chip=(id,t)=>{const c=el("button","chipbtn sm"+(cur===id?" on":""),t);c.type="button";c.onclick=()=>{if(curView()!==id){setViewSel(id);haptic(false);}};row.append(c);};
-    chip("*",myUnit().depth===3?"כל הפלוגה":"הכול");P.forEach(u=>chip(u.id,coName(u)));
+    chip("*",myUnit().depth===3?"כל הפלוגה":myUnit().depth===2?"כל הגדוד":"הכול");P.forEach(u=>chip(u.id,coName(u)));
     const st=el("button","costat","תמונת מצב");st.type="button";st.prepend(icon("chart"));st.onclick=openCoStats;
     const sc=el("button","cosumcard");sc.type="button";sc.id="coSumCard";sc.onclick=openCoSum;
     const ic=icon("chart");const tx=el("span","csx");tx.append(el("b",null,"סיכום"),el("span","mini",""));sc.append(ic,tx,el("i",null,"›"));
@@ -7592,7 +7596,7 @@ const top=el("div","top");
     b.append(el("div","rsnote","רק בטלפון הזה. האפליקציה נראית בדיוק כמו אצל מי שבתפקיד, בלי הרשאות מפתח. "+'תפקידי פלוגה (רס"פ, סמ"פ, מ"פ) רואים את כל המחלקות של הפלוגה.'));
     const L=el("div","pvlist");const opt=(k,t,sub,fn)=>{const o=el("button","pvopt"+(cur===k?" on":""));o.type="button";o.append(el("b",null,t),el("span",null,sub));o.onclick=()=>{closeSheet();fn();};L.append(o);};
     opt("me","אני","מפתח, עם כל ההרשאות",()=>{if(asUser)setAsUser(false);});
-    PV_ROLES.forEach(([k,t,lvl])=>opt(k,t,lvl==="up"?"רמת פלוגה":"רמת מחלקה",()=>setAsUser(true,lvl,k)));
+    PV_ROLES.forEach(([k,t,lvl])=>opt(k,t,lvl==="bn"?"רמת גדוד":lvl==="up"?"רמת פלוגה":"רמת מחלקה",()=>setAsUser(true,lvl,k)));
     b.append(L);}
   function asUserBanner(){let b=$("asUserBar");
     document.body.classList.toggle("asuser-on",previewing());
