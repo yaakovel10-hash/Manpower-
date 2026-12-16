@@ -15,13 +15,17 @@ python3 -c "import gpsoauth, gkeepapi" 2>/dev/null && ok "מוכן" || { warn "�
 echo "2/3 כניסה לחשבון העזר"
 echo "  Email:"
 read -r KEEP_EMAIL
-echo "  App password (16 letters):"
+echo "  oauth_token (or app password):"
 read -rs KEEP_PW; echo
 export KEEP_EMAIL KEEP_PW
 python3 - <<'PY' > /tmp/kt.out 2>/tmp/kt.err
 import os, sys, uuid, gpsoauth, gkeepapi
-em = os.environ["KEEP_EMAIL"].strip(); pw = os.environ["KEEP_PW"].replace(" ", "").strip()
-r = gpsoauth.perform_master_login(em, pw, uuid.uuid4().hex[:16])
+em = os.environ["KEEP_EMAIL"].strip(); pw = os.environ["KEEP_PW"].strip()
+aid = uuid.uuid4().hex[:16]
+if pw.startswith("oauth2_"):
+    r = gpsoauth.exchange_token(em, pw, aid)   # code copied from accounts.google.com/EmbeddedSetup
+else:
+    r = gpsoauth.perform_master_login(em, pw.replace(" ", ""), aid)
 t = r.get("Token")
 if not t:
     sys.stderr.write("NO_TOKEN %s %s\n" % (r.get("Error", ""), r.get("Info", ""))); sys.exit(2)
