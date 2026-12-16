@@ -7869,6 +7869,28 @@ const top=el("div","top");
       acts.forEach(a=>{const m=M.get(a.uid);const u=m&&unitById(m.unitId);const n=u?unitLabel(u):"ללא מסגרת";if(byU.has(n))byU.get(n).act++;});
       const c=stCard("לפי מסגרת");const tb=el("table","sttab");const hd=el("tr");["מסגרת","משתמשים","פעילים 7 ימים","פעולות"].forEach(x=>hd.append(el("th",null,x)));tb.append(hd);
       [...byU.values()].sort((a,b)=>b.act-a.act||b.users-a.users).forEach(o=>{const r=el("tr");[o.n,o.users,o.a7,o.act].forEach((x,i)=>r.append(el("td",i?"num":"",String(x))));tb.append(r);});c.append(tb);}
+    // a usage summary to paste to Claude: counts only, no names, no phone numbers (people appear as their role + unit)
+    {const c=stCard("סיכום שימוש להעתקה","בלי שמות: תפקידים, מסגרות ומספרים בלבד");
+      const b=el("button","primary","העתקת הסיכום");b.type="button";
+      b.onclick=()=>{const L=[],cnt=o=>Object.entries(o).sort((x,y)=>y[1]-x[1]);
+        L.push("סיכום שימוש באפליקציית מעקב כוח אדם · "+D+" ימים אחרונים · עד "+todayKey());
+        L.push("משתמשים רשומים: "+users.length+" · פעילים היום: "+aT.size+" · פעילים ב־7 ימים: "+a7.size+" · פעולות בתקופה: "+ALL.length);
+        {const v=days.map(d=>{const S=new Set(activeByDay.get(d));S.delete(uid);return S.size;});L.push("משתמשים פעילים ביום (ממוצע / מקסימום): "+(v.reduce((x,y)=>x+y,0)/Math.max(1,v.length)).toFixed(1)+" / "+Math.max(0,...v));}
+        {const R={};acts.forEach(x=>R[x.rub]=(R[x.rub]||0)+1);L.push("","פעולות לפי כרטיסייה:");cnt(R).forEach(([k,v])=>L.push("- "+k+": "+v));}
+        {const C={add:0,edit:0,del:0,batch:0};ALL.forEach(e=>{if(C[e.op]!=null)C[e.op]++;});L.push("סוג פעולה: הוספות "+C.add+" · עדכונים "+C.edit+" · מחיקות "+C.del+" · מרובות "+C.batch);}
+        if(U.length){const V={};U.forEach(u=>Object.entries(u.views||{}).forEach(([k,n])=>{const l=ST_SCR[k]||k;V[l]=(V[l]||0)+n;}));L.push("","מסכים שנפתחו:");cnt(V).forEach(([k,v])=>L.push("- "+k+": "+v));}
+        {const H=Array(24).fill(0),W=Array(7).fill(0);acts.forEach(x=>{const d=new Date(x.at);H[d.getHours()]++;W[d.getDay()]++;});U.forEach(u=>{const dw=parseKey(u.day).getDay();Object.entries(u.hours||{}).forEach(([h,n])=>{H[+h]+=n;W[dw]+=n;});});
+          const dn=["א","ב","ג","ד","ה","ו","ש"];L.push("","שעות (פעולות וכניסות): "+H.map((n,h)=>h+":"+n).filter(s=>!s.endsWith(":0")).join(" "),"ימים בשבוע: "+W.map((n,i)=>dn[i]+":"+n).join(" "));}
+        {const app=users.filter(isInst).length,site=users.filter(m=>!isInst(m)&&m.lastMode==="site").length;L.push("","מותקן במסך הבית: "+app+" · רק דפדפן: "+site+" · לא נכנסו: "+(users.length-app-site));}
+        L.push("","לפי מסגרת (משתמשים / פעילים 7 ימים / פעולות):");[...byU.values()].sort((x,y)=>y.act-x.act).forEach(u=>L.push("- "+u.n+": "+u.users+" / "+u.a7+" / "+u.act));
+        // per user, without names
+        {const P=new Map();acts.forEach(x=>{const p=P.get(x.uid)||{n:0,r:{},d:new Set()};p.n++;p.r[x.rub]=(p.r[x.rub]||0)+1;p.d.add(key(new Date(x.at)));P.set(x.uid,p);});
+          U.forEach(u=>{const p=P.get(u.uid)||{n:0,r:{},d:new Set()};p.d.add(u.day);p.o=(p.o||0)+(u.opens||0);P.set(u.uid,p);});
+          L.push("","לפי משתמש (תפקיד · מסגרת: ימים פעילים / כניסות / פעולות / כרטיסיות עיקריות):");
+          users.map(m=>[m,P.get(m.id)]).sort((x,y)=>((y[1]||{}).n||0)-((x[1]||{}).n||0)).forEach(([m,p],i)=>{const u=unitById(m.unitId);
+            L.push("- משתמש "+(i+1)+" ("+(m.title||"?")+" · "+(u?unitLabel(u):"ללא מסגרת")+"): "+(p?p.d.size:0)+" / "+(p&&p.o||0)+" / "+(p?p.n:0)+(p&&p.n?" · "+cnt(p.r).slice(0,3).map(([k,v])=>k+" "+v).join(", "):""));});}
+        const t=L.join("\n");(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("הסיכום הועתק. הדביקו אותו בצ׳אט עם Claude"),()=>{const ta=el("textarea");ta.value=t;ta.rows=10;ta.style.width="100%";c.append(ta);ta.select();toast("סמנו והעתיקו את הטקסט");});};
+      c.append(b);$("stBody").prepend(c);}
     {// users
       {const c=stCard("יומן פעולות","מה כל משתמש הוסיף, עדכן ומחק");
         if(stLogErr==="permission-denied")c.append(el("div","stnote",'כדי לראות עדכונים ומחיקות צריך להוסיף ל-Firebase את כלל "actlog" (נשלח בצ׳אט). בינתיים מוצגות רק הוספות.'));
