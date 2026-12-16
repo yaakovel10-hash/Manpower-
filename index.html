@@ -34,7 +34,7 @@
 }catch(e){}})();
 (function(){var F={mil:"family=Karantina:wght@300;400;700&family=Secular+One&family=Assistant:wght@300..800",clean:"family=Heebo:wght@100..900",plex:"family=IBM+Plex+Sans+Hebrew:wght@100;200;300;400;500;600;700"};
 var f="mil";try{var v=localStorage.getItem("mp-font");if(F[v])f=v;}catch(e){}
-document.documentElement.classList.add("f-"+f);window.__FONTS=F;try{if(localStorage.getItem("mp-glass2")==="1")document.documentElement.classList.add("glass");}catch(e){}try{if(localStorage.getItem("mp-dial")==="1"){var DR=document.documentElement;DR.classList.remove("glass");DR.classList.add("dial");DR.setAttribute("data-theme","dark");DR.setAttribute("data-dacc",localStorage.getItem("mp-dial-acc")||"red");var TM=document.getElementById("themeMeta");if(TM){TM.content="#0b0b0c";TM.removeAttribute("media");}}}catch(e){}
+document.documentElement.classList.add("f-"+f);window.__FONTS=F;try{if(localStorage.getItem("mp-apple")==="1"){document.documentElement.classList.add("apple");var VP=document.querySelector('meta[name="viewport"]');if(VP)VP.setAttribute("content","width=device-width,initial-scale=1,viewport-fit=cover");}}catch(e){}try{if(localStorage.getItem("mp-glass2")==="1")document.documentElement.classList.add("glass");}catch(e){}try{if(localStorage.getItem("mp-dial")==="1"){var DR=document.documentElement;DR.classList.remove("glass");DR.classList.add("dial");DR.setAttribute("data-theme","dark");DR.setAttribute("data-dacc",localStorage.getItem("mp-dial-acc")||"red");var TM=document.getElementById("themeMeta");if(TM){TM.content="#0b0b0c";TM.removeAttribute("media");}}}catch(e){}
 document.write('<link rel="stylesheet" id="fontcss" media="print" onload="this.media=\'all\'" href="https://fonts.googleapis.com/css2?'+F[f]+'&display=swap">');})();
 </script>
 <style>
@@ -2580,6 +2580,59 @@ body.rasap .cosumcard{display:none!important}
 
 /* משה"ד: אמל"ח is view-only */
 body.noweap #v-weapons .wadd,body.noweap #formW,body.noweap #editW,body.noweap #openTW,body.noweap #v-weapons .selbar{display:none!important}
+
+/* ===================== APPLE LOOK (developer switch, this phone only: localStorage mp-apple) =====================
+   Built from the apple-design skill: grouped backgrounds and white cells, system font, 17 px body,
+   system-blue tint, hairline separators instead of shadows, a translucent tab bar (material only on the
+   floating layer), tint-colored selected tab, tinted secondary buttons, filled fields. Colors are the skill's
+   accessible variants (every text pair checked at 4.5:1 or more). Pinch-zoom is allowed in this look. */
+:root.apple{
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#F2F2F7; --tile:#FFFFFF; --fg:#000000; --muted:#6C6C70;
+  --line:#E5E5EA; --line-2:#C6C6C8;
+  --accent:#0071EC; --accent-fg:#FFFFFF; --accent-2:#E5F0FF; --accent-ink:#0062CE;
+  --danger:#D70015; --ok:#1E7B34; --warn:#C93400; --info:#0062CE;
+  --shadow:rgba(0,0,0,.08); --hi:transparent;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Hebrew",system-ui,Roboto,"Noto Sans Hebrew",Arial,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Hebrew",system-ui,Roboto,"Noto Sans Hebrew",Arial,sans-serif;
+  --r-s:10px; --r-m:12px; --r-l:16px;
+  --elev:0 0 0 0 transparent; --elev-2:0 12px 32px -14px rgba(0,0,0,.25);
+  color-scheme:light}
+@media (prefers-color-scheme:dark){:root.apple:not([data-theme="light"]){
+  --bg:#000000; --surface:#1C1C1E; --surface-2:#2C2C2E; --tile:#1C1C1E; --fg:#FFFFFF; --muted:#98989F;
+  --line:#38383A; --line-2:#48484A;
+  --accent:#0A84FF; --accent-fg:#FFFFFF; --accent-2:#172A40; --accent-ink:#409CFF;
+  --danger:#FF453A; --ok:#30D158; --warn:#FF9F0A; --info:#409CFF;
+  --shadow:rgba(0,0,0,.6); --elev:0 0 0 0 transparent; --elev-2:0 16px 40px -14px rgba(0,0,0,.8); color-scheme:dark}}
+:root.apple[data-theme="dark"]{
+  --bg:#000000; --surface:#1C1C1E; --surface-2:#2C2C2E; --tile:#1C1C1E; --fg:#FFFFFF; --muted:#98989F;
+  --line:#38383A; --line-2:#48484A;
+  --accent:#0A84FF; --accent-fg:#FFFFFF; --accent-2:#172A40; --accent-ink:#409CFF;
+  --danger:#FF453A; --ok:#30D158; --warn:#FF9F0A; --info:#409CFF;
+  --shadow:rgba(0,0,0,.6); --elev:0 0 0 0 transparent; --elev-2:0 16px 40px -14px rgba(0,0,0,.8); color-scheme:dark}
+html.apple body{font-family:var(--body);font-size:17px;letter-spacing:-.01em}
+html.apple h1{font-family:var(--display)!important;font-weight:700!important;letter-spacing:-.02em}
+html.apple .bar{background:color-mix(in srgb,var(--bg) 78%,transparent)!important;-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-bottom:.5px solid var(--line)!important;box-shadow:none!important}
+/* tab bar: translucent material, selected tab in the tint color, no indicator bar */
+html.apple .tabbar{background:color-mix(in srgb,var(--surface) 72%,transparent)!important;-webkit-backdrop-filter:saturate(1.8) blur(22px);backdrop-filter:saturate(1.8) blur(22px);border-top:.5px solid var(--line-2)!important}
+html.apple .tabbar a,html.apple .tabbar button{color:#8E8E93;font-size:11px;font-weight:500}
+html.apple .tabbar .on{color:var(--accent)!important}
+html.apple .tabbar .on::before{display:none!important}
+html.apple .tabbar .on svg [fill="var(--accent)"]{fill-opacity:1}
+/* cells: white on grouped grey, no shadow, no border */
+html.apple .tile,html.apple .dcard,html.apple .card,html.apple .unit,html.apple .req,html.apple .corow,html.apple .cs-pl,html.apple .cs-cmp,html.apple .cokpi{background:var(--surface)!important;border:0!important;box-shadow:none!important;border-radius:var(--r-l)!important}
+html.apple ul.list{background:var(--surface);border-radius:var(--r-m);overflow:hidden;border:0!important}
+html.apple ul.list>li{border-color:var(--line)!important}
+/* buttons: filled for the key action, tinted for the rest, 50 px tall, semibold */
+html.apple .primary{background:var(--accent)!important;color:var(--accent-fg)!important;border-radius:var(--r-m)!important;min-height:50px;font-weight:600!important;font-size:17px!important;box-shadow:none!important;text-shadow:none!important}
+html.apple .ghost{background:var(--accent-2)!important;color:var(--accent-ink)!important;border:0!important;border-radius:var(--r-s)!important;font-weight:600;min-height:44px}
+html.apple .chipbtn{background:var(--surface)!important;border:0!important;box-shadow:none!important;color:var(--fg);min-height:36px}
+html.apple .chipbtn.on,html.apple .chipbtn[aria-pressed="true"]{background:var(--accent)!important;color:var(--accent-fg)!important}
+/* fields: filled, no border */
+html.apple input:not([type=checkbox]):not([type=radio]):not([type=range]),html.apple select,html.apple textarea{background:rgba(120,120,128,.12)!important;border:0!important;border-radius:var(--r-s)!important;font-size:17px!important;min-height:44px;box-shadow:none!important}
+html.apple .f{color:var(--muted)}
+/* sheets: grouped background, large top radius */
+html.apple .rscard{background:var(--bg)!important;border-radius:22px 22px 0 0!important}
+html.apple .pill{border:0!important}
 </style>
 </head>
 <body>
@@ -3723,6 +3776,6 @@ body.noweap #v-weapons .wadd,body.noweap #formW,body.noweap #editW,body.noweap #
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=3866df5eb9"></script>
+<script src="app.js?v=dcfb4b6480"></script>
 </body>
 </html>

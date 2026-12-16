@@ -7472,6 +7472,7 @@ const top=el("div","top");
       if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · לראות את האפליקציה בתור תפקיד אחר"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           {const r=asUser&&pvRole();const row=el("button","pvrow");row.type="button";
             row.append(el("span",null,"אני רוצה לראות את האפליקציה בתור:"),el("b",null,r?r[1]:asUser?(up?'מ"פ':'מ"כ'):"אני"),el("i",null,"›"));row.onclick=openPvPick;B.append(row);}
+          shTog(B,"🍎 מראה בסגנון Apple",'לפי הנחיות העיצוב של Apple: רקע אפור עם כרטיסים לבנים, גופן המערכת, טקסט 17, כחול כצבע הדגשה, סרגל תחתון שקוף. אפשר להגדיל בצביטה. רק לך, רק בטלפון הזה',(()=>{try{return localStorage.getItem("mp-apple")==="1";}catch(_){return false;}})(),v=>{try{localStorage.setItem("mp-apple",v?"1":"0");if(v)localStorage.setItem("mp-dial","0");}catch(_){}fastClear();location.reload();});
           shTog(B,"📈 מצב חוגה","כל האפליקציה בסגנון לוח הבקרה מהסרטון: רקע שחור, צבע הדגשה אחד, חוגות ופסים של שנתות, ותנועה שמאטה לקראת הסוף. רק לך, רק בטלפון הזה",dialOn(),v=>{try{localStorage.setItem("mp-dial",v?"1":"0");}catch(_){}fastClear();location.reload();});
           if(dialOn()){const row=el("div","dacc-row"),cur=document.documentElement.getAttribute("data-dacc")||"red";
             [["red","#e5484d","אדום"],["amber","#f5a524","ענבר"],["green","#46a758","ירוק"],["blue","#4c9aff","כחול"],["violet","#9d6bff","סגול"],["white","#e8e8e8","לבן"]].forEach(([k,c,n])=>{
@@ -8634,6 +8635,8 @@ const top=el("div","top");
   const HEB_D="אבגדהוש";
   // Developer-only "animated dials" mode (localStorage mp-dial, this phone only): rings become a 300° sweep of short
   // radial ticks with the gap at the bottom, mirrored so it fills right to left; ticks light up one after another on a power3-out schedule and the centre counts up.
+  // the Apple look is a developer switch: drop it on any phone where the account is not the developer
+  function appleGuard(){if(!realAdmin&&document.documentElement.classList.contains("apple")){document.documentElement.classList.remove("apple");try{localStorage.setItem("mp-apple","0");}catch(_){}}}
   let DIAL_F=null;function dialOn(){if(!realAdmin)return false;if(DIAL_F===null){try{DIAL_F=localStorage.getItem("mp-dial")==="1";}catch(_){DIAL_F=false;}}return DIAL_F;}
   function vzDial(segs,center,sub,empty){
     const N=40,R=50,r1=R-3,r0=R-13,tot=segs.reduce((a,[n])=>a+n,0);let acc=0;
@@ -9786,7 +9789,7 @@ const top=el("div","top");
       if(!v||v.ver!==1||fastDone||!v.uid||!v.me)return;
       fastUid=v.uid;authUser={uid:v.uid,email:v.email,emailVerified:v.ev};uid=v.uid;
       isAdmin=!!v.adm||adminHash(v.email,v.ev);isMaster=!!v.isMaster||isAdmin;
-      realAdmin=isAdmin;if(previewing()){isAdmin=false;isMaster=false;}asUserBanner();
+      realAdmin=isAdmin;if(previewing()){isAdmin=false;isMaster=false;}asUserBanner();try{appleGuard();}catch(_){}
       me=pvMe(v.me);units=v.units||[];soldiers=v.soldiers||[];weapons=v.weapons||[];events=v.events||[];requests=v.requests||[];soldiersLoaded=true;
       verS++;verW++;verE++;verR++;verU++;verMe++;dataVer++;fastLast=dataVer;
       ready=true;renderAll();route();
