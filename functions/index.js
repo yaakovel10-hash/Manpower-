@@ -54,21 +54,21 @@ exports.pushRequestNew = functions.firestore.document("requests/{id}").onCreate(
   const d = snap.data();
   if (d.status !== "pending") return;
   // "act": the phone shows אישור / דחייה buttons on the notification itself (one tap, Android)
-  await send("rq", 'בקש"צ חדש ממתין לאישור', join(await nameOf(d), range(d), d.reason), "reqs", d.unit, d.addedBy, { maxDepth: 4, data: { act: "rq", id: snap.id } });
+  await send("rq", 'בקש"צ חדש ממתין לאישור', join(await nameOf(d), range(d), d.reason), "reqs", d.unit, d.addedBy, { maxDepth: 4, data: { act: "rq", id: snap.id, col: "requests", doc: snap.id } });
 });
 // approved / rejected → the one who submitted it
 exports.pushRequestDecided = functions.firestore.document("requests/{id}").onUpdate(async ch => {
   const a = ch.before.data(), d = ch.after.data();
   if (a.status === d.status || d.status === "pending" || !d.addedBy || d.addedBy === "link" || d.addedBy === d.decidedBy) return;
-  await send("mine", d.status === "approved" ? '✅ הבקש"צ אושר' : '❌ הבקש"צ נדחה', join(await nameOf(d), range(d)), "reqs", d.unit, null, { onlyUid: d.addedBy });
+  await send("mine", d.status === "approved" ? '✅ הבקש"צ אושר' : '❌ הבקש"צ נדחה', join(await nameOf(d), range(d)), "reqs", d.unit, null, { onlyUid: d.addedBy, data: { col: "requests", doc: ch.after.id } });
 });
 
 exports.pushEventNew = functions.firestore.document("events/{id}").onCreate(async snap => {
   const d = snap.data();
-  if (d.kind === "med" && d.status === "pending") return send("md", "פנייה רפואית חדשה", join(await nameOf(d), d.reason || d.title), "med", d.unit, d.addedBy, { maxDepth: 4 });
-  if (d.kind === "task" && d.pri === 1) return send("tk", "משימה דחופה חדשה", join(d.title, d.who ? "באחריות " + d.who : ""), "tasks", d.unit, d.addedBy);
+  if (d.kind === "med" && d.status === "pending") return send("md", "פנייה רפואית חדשה", join(await nameOf(d), d.reason || d.title), "med", d.unit, d.addedBy, { maxDepth: 4, data: { col: "events", doc: snap.id } });
+  if (d.kind === "task" && d.pri === 1) return send("tk", "משימה דחופה חדשה", join(d.title, d.who ? "באחריות " + d.who : ""), "tasks", d.unit, d.addedBy, { data: { col: "events", doc: snap.id } });
   if (d.kind === "nudge") return send("ng", String(d.title || "התראה"), d.body || "", "", d.unit, d.addedBy);
-  if (d.kind === "wear") return send("wr", "דיווח בלאי חדש", join(await nameOf(d), d.item) + (d.via === "link" ? " (מהקישור)" : ""), "wear", d.unit, d.addedBy);
+  if (d.kind === "wear") return send("wr", "דיווח בלאי חדש", join(await nameOf(d), d.item) + (d.via === "link" ? " (מהקישור)" : ""), "wear", d.unit, d.addedBy, { data: { col: "events", doc: snap.id } });
 });
 
 const newFaults = (a, d, uid) => { const was = new Set((a.faults || []).map(f => f.id)); return (d.faults || []).filter(f => !f.fixed && !was.has(f.id)); };
@@ -78,13 +78,13 @@ exports.pushVehicleFault = functions.firestore.document("events/{id}").onUpdate(
   if (!VK[d.kind]) return;
   const nw = newFaults(a, d);
   if (!nw.length) return;
-  await send("vf", 'תקלה חדשה בכלי (נמ"ר, טנק, רכב)', VK[d.kind] + " " + (d.num || "") + ": " + nw.map(f => f.desc).join(" · "), "", d.unit, nw[0].by);
+  await send("vf", 'תקלה חדשה בכלי (נמ"ר, טנק, רכב)', VK[d.kind] + " " + (d.num || "") + ": " + nw.map(f => f.desc).join(" · "), d.kind + "-" + ch.after.id, d.unit, nw[0].by, { data: { col: "events", doc: ch.after.id } });
 });
 exports.pushWeaponFault = functions.firestore.document("weapons/{id}").onUpdate(async ch => {
   const a = ch.before.data(), d = ch.after.data();
   const nw = newFaults(a, d);
   if (!nw.length) return;
-  await send("wp", 'תקלה חדשה באמל"ח', join(d.type, d.num) + ": " + nw.map(f => f.desc).join(" · "), "weapons", d.unit, nw[0].by);
+  await send("wp", 'תקלה חדשה באמל"ח', join(d.type, d.num) + ": " + nw.map(f => f.desc).join(" · "), "weapons", d.unit, nw[0].by, { data: { col: "weapons", doc: ch.after.id } });
 });
 
 // soldiers through the links: personal details, or a פער from a report form
@@ -117,7 +117,7 @@ exports.pushChkDone = functions.firestore.document("events/{id}").onUpdate(async
   const a = ch.before.data(), d = ch.after.data();
   if (d.kind !== "chk" || allDone(a) || !allDone(d) || (d.until || 0) < Date.now()) return;
   const p = past(d.title);
-  await send("ck", p ? "✓ כולם " + p : "✓ " + (d.title || "הסימון") + ": כולם סומנו", (d.ids || []).length + " מתוך " + (d.ids || []).length + " סומנו", "", d.unit, d.lastBy || null);
+  await send("ck", p ? "✓ כולם " + p : "✓ " + (d.title || "הסימון") + ": כולם סומנו", (d.ids || []).length + " מתוך " + (d.ids || []).length + " סומנו", "attend", d.unit, d.lastBy || null, { data: { col: "events", doc: ch.after.id } });
 });
 
 // a new account joined the app → only the developer's phones. The server checks the account itself, not the flag the phone sent

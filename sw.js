@@ -118,19 +118,22 @@ self.addEventListener("push", e => {
   // a new בקש"צ: approve or reject right from the notification
   const acts = m.act === "rq" && m.id ? [{ action: "rq-ok", title: "אישור" }, { action: "rq-no", title: "דחייה" }] : undefined;
   e.waitUntil(self.registration.showNotification(title, { body, tag: "mp-" + (m.tag || "push") + (m.id ? "-" + m.id : ""), renotify: true,
-    icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", actions: acts, data: { hash: m.hash || "", id: m.id || "" } }));
+    icon: "icon-192.png", badge: "badge-96.png", lang: "he", dir: "rtl", actions: acts, data: { hash: m.hash || "", id: m.id || "", col: m.col || "", doc: m.doc || "" } }));
 });
 
 // tapping a notification opens the app on the right screen
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const hash = (e.notification.data && e.notification.data.hash) || "";
-  const id = (e.notification.data && e.notification.data.id) || "", act = /^rq-(ok|no)$/.test(e.action || "") && id ? e.action : "";
+  const nd = e.notification.data || {}, id = nd.id || "", act = /^rq-(ok|no)$/.test(e.action || "") && id ? e.action : "";
+  // the thing the notification is about: the app opens it and highlights it
+  const go = nd.col && nd.doc ? nd.col + ":" + nd.doc : "";
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const c = all.find(x => x.url.startsWith(self.registration.scope));
-    if (c) { await c.focus(); c.postMessage(act ? { type: "act", act, id } : { type: "nav", hash }); return; }
-    await self.clients.openWindow(self.registration.scope + (act ? "?act=" + act + "&id=" + encodeURIComponent(id) : "") + (hash ? "#" + hash : ""));
+    if (c) { await c.focus(); c.postMessage(act ? { type: "act", act, id } : { type: "nav", hash, go }); return; }
+    const q = act ? "?act=" + act + "&id=" + encodeURIComponent(id) : go ? "?go=" + encodeURIComponent(go) : "";
+    await self.clients.openWindow(self.registration.scope + q + (hash ? "#" + hash : ""));
   })());
 });
 

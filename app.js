@@ -9338,7 +9338,7 @@ const top=el("div","top");
     if(!pnSupported()||Notification.permission!=="granted")return;
     navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"mp-"+tag,renotify:true,icon:"icon-192.png",badge:"badge-96.png",lang:"he",dir:"rtl",data:{hash:hash||""}})).catch(e=>console.warn("pn",e));
   }
-  if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="nav")location.hash=e.data.hash||"";if(e.data&&e.data.type==="act")notifAct(e.data.act,e.data.id);});
+  if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="nav"){location.hash=e.data.hash||"";if(e.data.go)notifGo(e.data.go);}if(e.data&&e.data.type==="act")notifAct(e.data.act,e.data.id);});
   /* one tap from a notification: אישור / דחייה on a new בקש"צ. The app opens, waits for the request to load, decides it,
      says so, and shows the requests screen. Anyone who may not decide it just lands on the screen. */
   function notifAct(act,id){if(!act||!id)return;let tries=0;
@@ -9350,8 +9350,16 @@ const top=el("div","top");
       const ok=act==="rq-ok",s=r.soldierId&&soldiers.find(x=>x.id===r.soldierId),nm=s?cleanName(s.name):(r.sname||"החייל");
       decide(r,ok?"approved":"rejected").then(()=>{toast((ok?'אישרת את הבקש"צ של ':'דחית את הבקש"צ של ')+nm);haptic(true);});};
     go();}
-  {const q=new URLSearchParams(location.search),act=q.get("act"),id=q.get("id");
-    if(act&&id){try{history.replaceState(null,"",location.pathname+location.hash);}catch(_){}notifAct(act,id);}}
+  // tapping a notification: open the exact item it is about (a request, a task, a weapon, a vehicle…) and make it glow
+  function notifGo(go){const i=String(go||"").indexOf(":");if(i<0)return;const col=go.slice(0,i),doc=go.slice(i+1);let tries=0;
+    const run=()=>{const A={soldiers,weapons,events,requests}[col];const x=ready&&A&&A.find(z=>z.id===doc);
+      if(!x){if(++tries<40)setTimeout(run,500);return;}
+      if(x.kind==="chk")return; // a finished quick check: the attendance screen it opened on is the place
+      const f=alTarget({op:"edit",col,doc,kind:x.kind});if(f)f();};
+    run();}
+  {const q=new URLSearchParams(location.search),act=q.get("act"),id=q.get("id"),go=q.get("go");
+    if((act&&id)||go){try{history.replaceState(null,"",location.pathname+location.hash);}catch(_){}}
+    if(act&&id)notifAct(act,id);else if(go)notifGo(go);}
   async function pnTurnOn(){
     if(!pnSupported()){toast(/iPhone|iPad/.test(navigator.userAgent)?"באייפון התראות עובדות רק מהאפליקציה שבמסך הבית (iOS 16.4 ומעלה).":"הדפדפן הזה לא תומך בהתראות.");return false;}
     let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();
