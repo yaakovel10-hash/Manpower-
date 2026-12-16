@@ -3203,6 +3203,24 @@ const top=el("div","top");
   let roleSweepDone=false;
   function roleSweep(){if(roleSweepDone||!soldiersLoaded||!me||asUser)return;roleSweepDone=true;
     vis(soldiers).forEach(x=>{const nu=unitForRole(x.unit,x.role||roleInName(x.name));if(nu&&inScope(nu))patch("soldiers/"+x.id,{unit:nu,squad:""});});}
+  /* A מ"פ (or רס"פ, סמ"פ, משה"ד, מג"ד…) who joined with a platoon's link belongs to his company (or battalion).
+     The developer's app moves him: the member's unit becomes the company, created if it doesn't exist yet.
+     Only the developer can do it — a commander can't raise his own access. Each member once per opening. */
+  const ruDone=new Set();let ruBusy=false;
+  async function roleUnitSweep(){
+    if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
+    try{for(const m of allMembers){
+        const lv=roleLevel(m.title),u=unitById(m.unitId);
+        if(m.id===uid||!lv||!u||!u.path||u.depth<=lv||ruDone.has(m.id))continue;ruDone.add(m.id);
+        const path={};LV.forEach((k,i)=>path[k]=i<lv?(u.path[k]||""):"");
+        if(LV.slice(0,lv).some(k=>!path[k]))continue;
+        let t=units.find(x=>x.depth===lv&&sameUpTo(x.path,path,lv));
+        if(!t){const id=newId(),tok=rnd(16);
+          const ok=await write("unitTokens/"+id,{token:tok,exp:Date.now()+7*864e5})&&await write("units/"+id,{path,depth:lv,open:true,by:uid,at:Date.now(),tiles:Object.assign({},u.tiles||{}),auto:"role"});
+          if(!ok)continue;t={id};}
+        await patch("members/"+m.id,{unitId:t.id,movedFrom:u.id,movedAt:Date.now()});
+        toast((m.name||"מפקד")+" ("+m.title+") הועבר ל"+unitText(path,lv).split(" · ").pop());}}
+    finally{ruBusy=false;}}
   async function ensureLink(){
     try{roleSweep();}catch(e){console.warn("roles",e);}
     if(linkDone||!me||!soldiersLoaded)return;
@@ -9789,7 +9807,7 @@ const top=el("div","top");
     mgmtUnsubs.push(fs.collection("members").onSnapshot(s=>{allMembers=s.docs.map(d=>({id:d.id,...d.data()}));
       // "last seen" changes all the time; only the management screen shows it
       const mk=JSON.stringify(allMembers.map(m=>Object.assign({},m,{lastSeen:0,lastMode:0})));
-      if(mk!==membersKey){membersKey=mk;verM++;dataVer++;}verSeen++;renderAll();},e=>console.warn("members",e)));
+      if(mk!==membersKey){membersKey=mk;verM++;dataVer++;}verSeen++;renderAll();try{roleUnitSweep();}catch(err){console.warn("role units",err);}},e=>console.warn("members",e)));
   }
   let fbList=[],fbUnsub=null;
   function startFb(){
