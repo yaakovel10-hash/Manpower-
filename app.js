@@ -3211,7 +3211,7 @@ const top=el("div","top");
     const s=mySoldier();
     if(!s){
       // a commander who joined with the unit link and isn't on the list yet: add him (as a commander)
-      if(creatingMe||!me.unitId||!memberOk())return;
+      if(creatingMe||!me.unitId||!memberOk()||me.selfSoldier)return; // already added once: never again, on any phone
       const mt=nameToks(me.name||"");
       if(soldiers.some(x=>x.id==="m-"+uid||x.memberId===uid||(me.pid&&x.num===me.pid)||(mt.length>=2&&!x.memberId&&(()=>{const st=nameToks(x.name||"");return st.length===mt.length&&mt.every(w=>st.includes(w));})())))return;
       const u=myUnit();if(!u||!u.path)return;
@@ -3221,9 +3221,11 @@ const top=el("div","top");
       const up=unitForRole(u.path,me.title),place=up&&inScope(up)?up:Object.assign({},u.path);
       {let t=0;try{t=+localStorage.getItem("mp-mewrote:"+uid)||0;}catch(_){}if(Date.now()-t<7*864e5){linkDone=true;return;}}
       creatingMe=true;
-      try{const ex=await fs.doc("soldiers/m-"+uid).get();if(ex.exists){creatingMe=false;linkDone=true;return;}}catch(_){}
+      // it may already exist where this account cannot read it: if the check itself fails, do not write blindly
+      try{const ex=await fs.doc("soldiers/m-"+uid).get();if(ex.exists){creatingMe=false;linkDone=true;try{fs.doc("members/"+uid).update({selfSoldier:true});}catch(_){}return;}}
+      catch(_){creatingMe=false;linkDone=true;return;}
       const ok=await write("soldiers/m-"+uid,{name:me.name||"מפקד",num:me.pid||"",phone:me.phone||"",squad:"",role:me.title||"מפקד",photo:"",unit:place,memberId:uid,addedBy:uid,at:Date.now()});
-      creatingMe=false;linkDone=true;if(ok){try{localStorage.setItem("mp-mewrote:"+uid,String(Date.now()));}catch(_){}}else console.warn("could not add me to the list");
+      creatingMe=false;linkDone=true;if(ok){try{localStorage.setItem("mp-mewrote:"+uid,String(Date.now()));}catch(_){}try{fs.doc("members/"+uid).update({selfSoldier:true}).catch(()=>{});}catch(_){}}else console.warn("could not add me to the list");
       return;
     }
     linkDone=true;
