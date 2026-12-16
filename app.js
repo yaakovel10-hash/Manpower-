@@ -7893,6 +7893,8 @@ const top=el("div","top");
         {const H=Array(24).fill(0),W=Array(7).fill(0);acts.forEach(x=>{const d=new Date(x.at);H[d.getHours()]++;W[d.getDay()]++;});U.forEach(u=>{const dw=parseKey(u.day).getDay();Object.entries(u.hours||{}).forEach(([h,n])=>{H[+h]+=n;W[dw]+=n;});});
           const dn=["א","ב","ג","ד","ה","ו","ש"];L.push("","שעות (פעולות וכניסות): "+H.map((n,h)=>h+":"+n).filter(s=>!s.endsWith(":0")).join(" "),"ימים בשבוע: "+W.map((n,i)=>dn[i]+":"+n).join(" "));}
         {const app=users.filter(isInst).length,site=users.filter(m=>!isInst(m)&&m.lastMode==="site").length;L.push("","מותקן במסך הבית: "+app+" · רק דפדפן: "+site+" · לא נכנסו: "+(users.length-app-site));}
+        const byU=new Map();users.forEach(m=>{const u=unitById(m.unitId);const nm=u?unitLabel(u):"ללא מסגרת";if(!byU.has(nm))byU.set(nm,{n:nm,users:0,act:0,a7:0});const q=byU.get(nm);q.users++;if(a7.has(m.id))q.a7++;});
+        acts.forEach(x=>{const m=M.get(x.uid);const u=m&&unitById(m.unitId);const nm=u?unitLabel(u):"ללא מסגרת";if(byU.has(nm))byU.get(nm).act++;});
         L.push("","לפי מסגרת (משתמשים / פעילים 7 ימים / פעולות):");[...byU.values()].sort((x,y)=>y.act-x.act).forEach(u=>L.push("- "+u.n+": "+u.users+" / "+u.a7+" / "+u.act));
         // per user, without names
         {const P=new Map();acts.forEach(x=>{const p=P.get(x.uid)||{n:0,r:{},d:new Set()};p.n++;p.r[x.rub]=(p.r[x.rub]||0)+1;p.d.add(key(new Date(x.at)));P.set(x.uid,p);});
