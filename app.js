@@ -3207,6 +3207,7 @@ const top=el("div","top");
      The developer's app moves him: the member's unit becomes the company, created if it doesn't exist yet.
      Only the developer can do it — a commander can't raise his own access. Each member once per opening. */
   const ruDone=new Set();let ruBusy=false;
+  const ruTried=()=>{try{return JSON.parse(localStorage.getItem("mp-rutried")||"{}")||{};}catch(_){return {};}};
   async function roleUnitSweep(){
     if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
     try{for(const m of allMembers){
@@ -3215,11 +3216,16 @@ const top=el("div","top");
         const path={};LV.forEach((k,i)=>path[k]=i<lv?(u.path[k]||""):"");
         if(LV.slice(0,lv).some(k=>!path[k]))continue;
         let t=units.find(x=>x.depth===lv&&sameUpTo(x.path,path,lv));
-        if(!t){const id=newId(),tok=rnd(16);
+        // tried once on this phone already (moved, refused or undone): never again, so no repeated notices
+        const tried=ruTried();if(tried[m.id]===u.id)continue;tried[m.id]=u.id;try{localStorage.setItem("mp-rutried",JSON.stringify(tried));}catch(_){}
+        let tok="";
+        if(!t){const id=newId();tok=rnd(16);
           const ok=await write("unitTokens/"+id,{token:tok,exp:Date.now()+7*864e5})&&await write("units/"+id,{path,depth:lv,open:true,by:uid,at:Date.now(),tiles:Object.assign({},u.tiles||{}),auto:"role"});
           if(!ok)continue;t={id};}
-        await patch("members/"+m.id,{unitId:t.id,movedFrom:u.id,movedAt:Date.now()});
-        toast((m.name||"מפקד")+" ("+m.title+") הועבר ל"+unitText(path,lv).split(" · ").pop());}}
+        else{try{const d=await fs.doc("unitTokens/"+t.id).get();tok=(d.exists&&d.data().token)||"";}catch(_){}}
+        const ok=await patch("members/"+m.id,Object.assign({unitId:t.id,movedFrom:u.id,movedAt:Date.now()},tok?{token:tok}:{}));
+        if(ok)toast((m.name||"מפקד")+" ("+m.title+") הועבר ל"+unitText(path,lv).split(" · ").pop());
+        else console.warn("role move refused",m.id);}}
     finally{ruBusy=false;}}
   async function ensureLink(){
     try{roleSweep();}catch(e){console.warn("roles",e);}
