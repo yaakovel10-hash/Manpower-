@@ -4,6 +4,8 @@
 set -u
 P=soldier-management-76628
 cd "$(dirname "$0")/.."
+echo "0/3 מפעיל את שירותי גוגל הדרושים (סודות, משימות)..."
+gcloud services enable secretmanager.googleapis.com tasks.googleapis.com --project $P && sleep 20
 echo "1/3 שומר את פרטי הכניסה של גוגל כסוד בשרת"
 echo "   הדבק את ה-Client ID (מסתיים ב-.apps.googleusercontent.com) ולחץ Enter:"
 npx -y firebase-tools@13 functions:secrets:set GCAL_ID --project $P
