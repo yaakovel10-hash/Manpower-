@@ -177,7 +177,7 @@ exports.statusTick = functions.pubsub.schedule("*/15 6-23 * * *").timeZone("Asia
    ומחדש את הגישה בלי שהמשתמש יצטרך להתחבר שוב. ההגדרה: bash tools/gcal.sh ב-Cloud Shell. */
 const GC_BASE = "https://us-central1-soldier-management-76628.cloudfunctions.net";
 const GC_ORIGIN = "https://yaakovel10-hash.github.io";
-const GC_SCOPES = "openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+const GC_SCOPES = "openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/tasks";
 const gcFn = fn => functions.runWith({ secrets: ["GCAL_ID", "GCAL_SECRET"] }).https.onRequest(fn);
 const gcId = sid => "gcal/" + crypto.createHash("sha256").update("id:" + sid).digest("hex");
 const gcKey = sid => crypto.createHash("sha256").update("key:" + sid).digest();
