@@ -19,5 +19,5 @@ printf %s "$SEC" | npx -y firebase-tools@13 functions:secrets:set GCAL_SECRET --
 npm --prefix functions install --silent >/dev/null 2>&1
 npx -y firebase-tools@13 deploy --only functions:gcalStart,functions:gcalCallback,functions:gcalToken,functions:gcalLogout --project $P --force
 echo "4/4 בדיקה"
-C=$(curl -s -o /dev/null -w "%{http_code}" "https://us-central1-$P.cloudfunctions.net/gcalStart?sid=$(head -c 24 /dev/urandom | xxd -p -c 99)")
+C=$(curl -s -o /dev/null -w "%{http_code}" "https://us-central1-$P.cloudfunctions.net/gcalStart?sid=$(python3 -c "import secrets;print(secrets.token_hex(24))")")
 [ "$C" = "302" ] && echo "  ✓ הכול מוכן. אפשר להתחבר לגוגל בלוח השנה." || echo "  ! משהו לא תקין (קוד $C). שלח צילום של המסך הזה."
