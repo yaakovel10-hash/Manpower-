@@ -9587,17 +9587,41 @@ const top=el("div","top");
   $("glOldBtn").onclick=()=>{glShowOld=!glShowOld;renderGoals();};
   // goals everyone met whose date has passed: ask once whether to delete them (or keep them, and don't ask again)
   const glKeep=()=>{try{return new Set(JSON.parse(localStorage.getItem("mp-glkeep")||"[]"));}catch(_){return new Set();}};
+  // goals whose date has passed (met or not): a small line on the page, and once per visit a floating card asks whether to delete them
+  const glSaveKeep=ids=>{const k=glKeep();ids.forEach(i=>k.add(i));try{localStorage.setItem("mp-glkeep",JSON.stringify([...k].slice(-200)));}catch(_){}};
+  let glAskSig="",glFloatOn=false;
   function glDoneDraw(G,t){const box=$("glDone");if(!box)return;const K=glKeep();
-    const D=G.filter(g=>{const st=glStat(g);return g.due&&g.due<t&&st.tot&&st.n===st.tot&&!K.has(g.id);});
+    const D=G.filter(g=>g.due&&g.due<t&&!K.has(g.id)).sort((a,b)=>a.due.localeCompare(b.due));
     box.hidden=!D.length;box.textContent="";if(!D.length)return;
-    box.append(el("div","gldt",D.length===1?"הישג אחד הושלם ועבר התאריך שלו. למחוק אותו?":D.length+" הישגים הושלמו ועבר התאריך שלהם. למחוק אותם?"));
-    D.forEach(g=>{const r=el("div","gldr");r.append(el("span",null,"✅ "+g.title+" · "+shortD(g.due)));
-      const del=el("button","primary","מחיקה"),keep=el("button","ghost","להשאיר");del.type=keep.type="button";
-      del.onclick=async()=>{del.disabled=true;if(await remove("events/"+g.id))toast("נמחק: "+g.title);else del.disabled=false;};
-      keep.onclick=()=>{const k=glKeep();k.add(g.id);try{localStorage.setItem("mp-glkeep",JSON.stringify([...k].slice(-200)));}catch(_){}renderGoals();};
-      r.append(del,keep);box.append(r);});
-    if(D.length>1){const all=el("button","linkbtn","מחיקת כל "+D.length);all.type="button";let armed=false;
-      all.onclick=async()=>{if(!armed){armed=true;all.textContent="לחצו שוב למחיקת כולם";return;}all.disabled=true;for(const g of D)await remove("events/"+g.id);toast("נמחקו "+D.length+" הישגים");};box.append(all);}}
+    const b=el("button","gldline");b.type="button";b.innerHTML=GL_CLOCK;
+    b.append(el("span",null,D.length===1?"להישג אחד עבר התאריך":"ל־"+D.length+" הישגים עבר התאריך"),el("b",null,"טיפול"));
+    b.onclick=()=>glAskFloat(D);box.append(b);
+    const sig=D.map(g=>g.id).join(",");if(sig!==glAskSig){glAskSig=sig;setTimeout(()=>{if(!$("v-goals")||$("v-goals").hidden)return;glAskFloat(D);},450);}}
+  const GL_CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3.5 2.5 6M19 3.5 21.5 6"/></svg>';
+  function glAskFloat(D){if(glFloatOn||!D.length)return;glFloatOn=true;
+    const ov=el("div","ndfloat glfloat");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");const c=el("div","ndfcard");ov.append(c);
+    const ic=el("span","glfic");ic.innerHTML=GL_CLOCK;
+    const head=el("div","glfhead"),ttl=el("div");ttl.append(el("b",null,"עבר התאריך"),el("p",null,D.length===1?"להישג הזה כבר עבר התאריך. למחוק אותו?":"ל־"+D.length+" הישגים כבר עבר התאריך. למחוק אותם?"));head.append(ic,ttl);c.append(head);
+    let left=D.slice();
+    const close=()=>{ov.classList.add("out");setTimeout(()=>{ov.remove();glFloatOn=false;},220);};
+    const all=el("button","glfall");all.type="button";let armed=false;
+    const setAll=()=>{all.textContent=armed?"לחצו שוב למחיקת כל "+left.length:"מחיקת כל "+left.length;all.classList.toggle("armed",armed);all.hidden=left.length<2;};
+    all.onclick=async()=>{if(!armed){armed=true;setAll();setTimeout(()=>{armed=false;if(document.body.contains(all))setAll();},4000);return;}
+      all.disabled=true;const n=left.length;for(const g of left)await remove("events/"+g.id);toast("נמחקו "+n+" הישגים");close();};
+    setAll();c.append(all);
+    const list=el("div","glflist");c.append(list);
+    const gone=(r,g)=>{left=left.filter(x=>x!==g);setAll();
+      r.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateX(24px)"}],{duration:220,easing:M_OUT,fill:"forwards"}).onfinish=()=>{r.remove();if(!left.length)close();};};
+    D.forEach(g=>{const st=glStat(g),done=st.tot&&st.n===st.tot,r=el("div","glfrow");
+      const info=el("div","glfi");info.append(el("b",null,g.title),el("span",done?"ok":null,(done?"הושלם":st.n+"/"+st.tot)+" · עד "+shortD(g.due)));
+      const del=el("button","glfdel","מחיקה"),keep=el("button","glfkeep","להשאיר");del.type=keep.type="button";
+      del.onclick=async()=>{del.disabled=true;if(await remove("events/"+g.id))gone(r,g);else del.disabled=false;};
+      keep.onclick=()=>{glSaveKeep([g.id]);gone(r,g);};
+      r.append(info,keep,del);list.append(r);});
+    const later=el("button","ghost","אחר כך");later.type="button";later.onclick=close;c.append(later);
+    ov.onclick=e=>{if(e.target===ov)close();};
+    const esc=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",esc);}};document.addEventListener("keydown",esc);
+    document.body.append(ov);setTimeout(()=>later.focus({preventScroll:true}),50);}
   $("glBack").onclick=()=>{location.hash=glOpen?"goals":"";};
   $("glSquad").onchange=()=>renderGoals();
   let glSel=null;// null = everyone, else a Set of soldier ids

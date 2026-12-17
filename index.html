@@ -2662,6 +2662,25 @@ html.apple,html.apple body{touch-action:manipulation!important}
 .fdsrow.miss .nm{color:var(--muted);font-weight:500}
 .fdsch{font-size:12px;color:var(--muted);text-align:start;font-variant-numeric:tabular-nums;white-space:nowrap}.fdsch.up{color:var(--ok)}.fdsch.dn{color:var(--danger)}
 .fdshead{font-size:12.5px;font-weight:700;color:var(--muted);padding:14px 4px 4px}
+
+/* goals past their date: one line on the page + a floating card */
+.gldone{padding:0;border:0;background:none;margin:10px 0}
+.gldline{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line));background:color-mix(in srgb,var(--danger) 8%,var(--surface));color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.gldline svg{width:22px;height:22px;color:var(--danger);flex:none}.gldline span{flex:1;font-weight:600}.gldline b{color:var(--danger);font-size:14px}
+.glfloat .ndfcard{max-height:calc(100dvh - 60px);grid-template-rows:auto auto minmax(0,1fr) auto;border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.glfhead{display:flex;align-items:flex-start;gap:12px}.glfhead p{margin:2px 0 0}
+.glfic{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.glfic svg{width:24px;height:24px;animation:glRing 900ms var(--m-spring) 380ms 1 both;transform-origin:50% 20%}
+@keyframes glRing{0%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(11deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+.glfall{width:100%;min-height:46px;border-radius:14px;border:0;background:var(--danger);color:#fff;font:inherit;font-weight:700;cursor:pointer;transition:transform var(--m-xs) var(--m-out)}
+.glfall:active{transform:scale(.97)}.glfall.armed{animation:glArm 320ms var(--m-out)}
+@keyframes glArm{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+.glflist{overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;min-height:0;margin:0 -4px;padding:0 4px}
+.glfrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.glfi{display:grid;gap:2px;min-width:0}.glfi b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glfi span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.glfi span.ok{color:var(--ok)}
+.glfdel,.glfkeep{min-height:36px;padding:0 12px;border-radius:11px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;border:0}
+.glfdel{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}.glfkeep{background:transparent;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.glfic svg,.glfall.armed{animation:none}}
 </style>
 </head>
 <body>
@@ -3805,6 +3824,6 @@ html.apple,html.apple body{touch-action:manipulation!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=3ca2de7f6f"></script>
+<script src="app.js?v=cc61e518f3"></script>
 </body>
 </html>
