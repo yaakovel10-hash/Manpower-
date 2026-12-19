@@ -2773,7 +2773,7 @@ html.apple,html.apple body{touch-action:manipulation!important}
           <option value='מ"כ'>מ"כ</option>
           <option value="סמל">סמל</option>
           <option value='מ"מ'>מ"מ</option>
-          <option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option>
+          <option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option>
           <option value='מ"פ'>מ"פ</option>
           <option value='סמג"ד'>סמג"ד</option>
           <option value='מג"ד'>מג"ד</option>
@@ -3601,7 +3601,7 @@ html.apple,html.apple body{touch-action:manipulation!important}
         <input type="file" id="sPhoto" accept="image/*" hidden>
       </div>
       <label class="f">שם מלא<input type="text" id="sName" maxlength="50" required placeholder="לדוגמה: ישראל ישראלי"></label>
-      <label class="f">תפקיד<select id="sRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
+      <label class="f">תפקיד<select id="sRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
       <label class="f">מספר אישי<input type="tel" id="sNum" class="ltr" inputmode="numeric" maxlength="12" required placeholder="לדוגמה: 1234567"></label>
       <label class="f">פק"ל (לא חובה)<input type="text" id="sPakal" list="pakalList" maxlength="20" placeholder="לדוגמה: קלע, מאג, חובש"></label>
       <label class="f">כיתה<select id="sSquad"><option value="">ללא כיתה</option><option value="א">כיתה א</option><option value="ב">כיתה ב</option><option value="ג">כיתה ג</option></select></label>
@@ -3624,7 +3624,7 @@ html.apple,html.apple body{touch-action:manipulation!important}
     <div class="bar"><button class="back" type="button" data-go="attend">→ חיילים</button><span style="margin-inline-start:auto" id="dDel"></span><button class="pencil" type="button" id="dEdit" aria-label="עריכת החייל" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
     <form class="add" id="dEditForm" hidden>
       <strong>עריכת פרטי החייל</strong>
-      <label class="f">תפקיד<select id="deRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
+      <label class="f">תפקיד<select id="deRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
       <label class="f">שם מלא<input type="text" id="deName" maxlength="50" required placeholder="לדוגמה: ישראל ישראלי"></label>
       <label class="f">מספר אישי<input type="tel" id="deNum" class="ltr" inputmode="numeric" maxlength="12" placeholder="לדוגמה: 1234567"></label>
       <label class="f">פק"ל (לא חובה)<input type="text" id="dePakal" list="pakalList" maxlength="20" placeholder="לדוגמה: קלע, מאג, חובש"></label>
@@ -3824,6 +3824,6 @@ html.apple,html.apple body{touch-action:manipulation!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=c16fbf9fb1"></script>
+<script src="app.js?v=fc0657b584"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   // the role being previewed ("אני רוצה לראות את האפליקציה בתור"): its level decides the unit, its name becomes the title
-  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["klali","כללי","m"],["samap",'סמ"פ',"up"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["mp",'מ"פ',"up"],["samagad",'סמג"ד',"bn"],["magad",'מג"ד',"bn"]];
+  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["klali","כללי","m"],["samap",'סמ"פ',"up"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["madagit",'מדא"גית',"up"],["mp",'מ"פ',"up"],["samagad",'סמג"ד',"bn"],["magad",'מג"ד',"bn"]];
   const pvRole=()=>{let k="";try{k=localStorage.getItem("mp-asuser-role")||"";}catch(_){}return PV_ROLES.find(r=>r[0]===k)||null;};
   const pvMe=m=>{if(!(asUser&&m&&pvUnitId()))return m;const r=pvRole(),o={unitId:pvUnitId(),realUnitId:m.unitId};if(r)o.title=r[1];return Object.assign({},m,o);};
   // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
@@ -483,7 +483,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       if(!memberOk()){$("naTitle").textContent="המסגרת סגורה";$("naText").textContent="המסגרת שלך ("+(unitLabel(myUnit())||"לא נמצאה")+") סגורה כרגע. פנו למנהל המערכת, או פתחו קישור הצטרפות של מסגרת אחרת.";return show(["v-noaccess"]);}
     }
     const h=location.hash.replace("#","");
-    if(h&&rasapOnly()&&!RASAP_OK.includes(h)){location.hash="";return;}
+    if(h&&rasapOnly()&&!roleOk(h)){location.hash="";return;}
     const sm=h.match(/^soldier-(.+)$/);if(sm)sm[1]=decodeURIComponent(sm[1]); // ids can contain "-" or "_" (e.g. commanders added from the app)
     if(sm){if(curSoldier!==sm[1]){curSoldier=sm[1];setTab("tzalam");$("dEditForm").hidden=true;}show(["v-soldier"]);renderDetail();return;}
     curSoldier=null;
@@ -865,9 +865,13 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     draw();}
   // רס"פ: the app shows only בלאי and פערים (and the platoon switch, to pick whose)
   const RASAP_OK=["wear","gaps"];
-  const rasapOnly=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
+  const rasapOnly0=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
+  // מדא"גית: only the fitness of the whole company
+  const madaOnly=()=>!mgr()&&!!me&&/מדא["״'׳]?גית/.test(String(me.title||""));
+  const rasapOnly=()=>rasapOnly0()||madaOnly();
+  const roleOk=h=>madaOnly()?(h==="fit"||/^fitp-/.test(h)):RASAP_OK.includes(h);
   function rasapApply(){const on=rasapOnly();document.body.classList.toggle("rasap",on);document.body.classList.toggle("noweap",noWeapEdit());
-    document.querySelectorAll("#homeTiles > .tile").forEach(t=>t.classList.toggle("rsphide",on&&!RASAP_OK.includes((t.getAttribute("href")||"").slice(1))));}
+    document.querySelectorAll("#homeTiles > .tile").forEach(t=>t.classList.toggle("rsphide",on&&!roleOk((t.getAttribute("href")||"").slice(1))));}
   // a squad (כיתה) only makes sense for a soldier or a squad commander; every other role has no squad
   const sqNeeded=r=>{const t=String(r||"").trim();return !t||/^(חייל|מ["״׳']?כ)$/.test(t);};
   function sqSync(roleId,sqId){const r=$(roleId),s=$(sqId);if(!r||!s)return;const w=s.closest("label");if(w)w.hidden=!sqNeeded(r.value);}
@@ -1107,7 +1111,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const ROLE_TOK={"מכ":'מ"כ',"ממ":'מ"מ',"סמל":"סמל","סמח":'סמ"ח',"סמפ":'סמ"פ',"מפ":'מ"פ',"רספ":'רס"פ',"רסל":'רס"ל',"קמנ":'קמ"ן'};
   const baseToks=n=>nameToks(n).filter(t=>!ROLE_TOK[t]);
   /* a company / battalion role sits at that level, not inside a platoon: מ"פ in מחלקה 13 → פלוגה */
-  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"משהד":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
+  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"משהד":3,"מדאגית":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
   const roleLevel=r=>ROLE_LV[String(r||"").replace(/["״׳'\s]/g,"")]||0;
   function unitForRole(u,role){const lv=roleLevel(role);if(!lv||!u)return null;const K=["b","g","p","m","k"];
     if(!K.slice(lv).some(k=>u[k]))return null;const o=Object.assign({},u);K.slice(lv).forEach(k=>{o[k]="";});return o;}
@@ -5209,7 +5213,7 @@ const top=el("div","top");
     let cur=D.length-1;const b=sheet(act);
     const chips=el("div","fdsdates"),list=el("ul","fdslist"),sum=el("div","fdssum");b.append(chips,sum,list);
     const has=v=>v!=null&&v!==""&&isFinite(+v);
-    const go=s=>{closeSheet();location.hash="soldier-"+encodeURIComponent(s.id);};
+    const go=s=>{closeSheet();location.hash=(madaOnly()?"fitp-":"soldier-")+encodeURIComponent(s.id);};
     const draw=()=>{chips.textContent="";if(D.length>1)D.slice(-6).forEach(x=>{const i=D.indexOf(x),c=el("button","chip"+(i===cur?" on":""),fmtG(x.date).slice(0,-5));c.type="button";c.onclick=()=>{cur=i;draw();};chips.append(c);});
       const x=D[cur]||{},res=x.results||{};
       const prevOf=sid=>{for(let i=cur-1;i>=0;i--){const v=(D[i].results||{})[sid];if(has(v))return +v;}return null;};
@@ -5235,7 +5239,7 @@ const top=el("div","top");
     const R_=S.map(s=>{let n=0,m=0;T.forEach(x=>{if(trEx(x)[s.id])return;n++;if(trDid(x)[s.id])m++;});return {s,n,m};}).filter(r=>r.n)
       .sort((a,b)=>b.m/b.n-a.m/a.n||b.m-a.m||(a.s.name||"").localeCompare(b.s.name||"","he"));
     R_.forEach(r=>{const li=el("li","fdsrow tap"),p=Math.round(r.m/r.n*100);li.append(el("span","rk"),el("span","nm",cleanName(r.s.name)),el("b","rv",r.m+"/"+r.n),el("span","fdsch"+(p>=80?" up":p<50?" dn":""),p+"%"));
-      li.onclick=()=>{closeSheet();location.hash="soldier-"+encodeURIComponent(r.s.id);};list.append(li);});
+      li.onclick=()=>{closeSheet();location.hash=(madaOnly()?"fitp-":"soldier-")+encodeURIComponent(r.s.id);};list.append(li);});
     if(!R_.length)list.append(el("li","mini","אין אימונים בתקופה הזאת."));}
   // the best result gets a small gold first-place cup
   const CUP_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cupg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D365"/><stop offset="1" stop-color="#D49A1E"/></linearGradient></defs><path d="M7 3.5h10v4.2a5 5 0 0 1-10 0z" fill="url(#cupg)"/><path d="M7 5H4.2v1.6A3.4 3.4 0 0 0 7.6 10M17 5h2.8v1.6a3.4 3.4 0 0 1-3.4 3.4" fill="none" stroke="#D49A1E" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 12.4h2.8l.5 4h-3.8z" fill="#D49A1E"/><rect x="7.8" y="16.2" width="8.4" height="3.4" rx="1" fill="url(#cupg)"/><text x="12" y="8.6" font-size="5.6" font-weight="800" text-anchor="middle" fill="#7A5408" font-family="system-ui,sans-serif">1</text></svg>';
