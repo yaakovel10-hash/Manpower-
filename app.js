@@ -3212,6 +3212,41 @@ const top=el("div","top");
      Only the developer can do it — a commander can't raise his own access. Each member once per opening. */
   const ruDone=new Set();let ruBusy=false;
   const ruTried=()=>{try{return JSON.parse(localStorage.getItem("mp-rutried")||"{}")||{};}catch(_){return {};}};
+  // developer: find anyone (soldier or commander) in every unit by any detail, and open his card
+  const dsFlat=(o,out=[])=>{if(o==null)return out;if(typeof o==="string"||typeof o==="number")out.push(String(o));else if(Array.isArray(o))o.forEach(x=>dsFlat(x,out));else if(typeof o==="object")Object.values(o).forEach(x=>dsFlat(x,out));return out;};
+  const dsNorm=s=>String(s||"").toLowerCase().replace(/["״'׳\-\s]/g,"");
+  const dsUnitOf=p=>{p=p||{};let best=null;units.forEach(u=>{if(u.path&&sameUpTo(p,u.path,u.depth)&&(!best||u.depth>best.depth))best=u;});return best;};
+  function openDevSearch(){if(!realAdmin)return;
+    const b=sheet("חיפוש בכל המסגרות");
+    const q=el("input");q.type="search";q.placeholder="שם, מספר אישי, טלפון, כתובת, תפקיד…";q.setAttribute("aria-label","חיפוש");q.className="dsq";
+    const info=el("div","fdssum"),list=el("ul","fdslist");b.append(q,info,list);
+    const SOL=soldiers.map(s=>({k:"s",s,txt:dsNorm(dsFlat(Object.assign({},s,{at:null,id:null})).join(" "))}));
+    const linked=new Set(soldiers.map(s=>s.memberId).filter(Boolean).concat(soldiers.filter(s=>/^m-/.test(s.id)).map(s=>s.id.slice(2))));
+    const MEM=allMembers.filter(m=>!linked.has(m.id)).map(m=>({k:"m",m,txt:dsNorm([m.name,m.pid,m.title,m.email,m.phone].join(" "))}));
+    const ALL=SOL.concat(MEM);
+    const field=(o,qs)=>{for(const [k,v] of Object.entries(o)){if(/^(id|at|by|addedBy|memberId|unit|lastSeen|movedAt|keepAt)$/.test(k))continue;const s=dsFlat(v).join(" ");if(s&&dsNorm(s).includes(qs))return s.length>40?s.slice(0,40)+"…":s;}return "";};
+    const draw=()=>{const qs=dsNorm(q.value);list.textContent="";
+      if(qs.length<2){info.textContent=soldiers.length+" חיילים ומפקדים ו־"+allMembers.length+" משתמשים · כותבים לפחות 2 תווים";return;}
+      const R_=ALL.filter(x=>x.txt.includes(qs)).slice(0,60);
+      info.textContent=R_.length?R_.length+(R_.length===60?"+":"")+" תוצאות":"";
+      R_.forEach(x=>{const li=el("li","dsrow tap");
+        if(x.k==="s"){const s=x.s,u=dsUnitOf(s.unit),cmd=isCmdSoldier(s);
+          const t=el("div","dsi");t.append(el("b",null,cleanName(s.name||"ללא שם")),el("span",null,[s.role||(cmd?"מפקד":"חייל"),s.pid,u?unitLabel(u):""].filter(Boolean).join(" · ")));
+          const f=field(s,qs);if(f&&!dsNorm(s.name).includes(qs))t.append(el("small",null,f));
+          li.append(t,el("i","dstag"+(cmd?" c":""),cmd?"מפקד":"חייל"));
+          li.onclick=()=>{closeSheet();if(u&&!vis([s]).length)setViewSel(u.id);setTimeout(()=>{location.hash="soldier-"+encodeURIComponent(s.id);},60);};}
+        else{const m=x.m,u=unitById(m.unitId);
+          const t=el("div","dsi");t.append(el("b",null,m.name||m.email||"משתמש"),el("span",null,[m.title,m.pid,u?unitLabel(u):"בלי מסגרת"].filter(Boolean).join(" · ")));
+          li.append(t,el("i","dstag c","משתמש"));
+          li.onclick=()=>dsMember(m);}
+        list.append(li);});
+      if(!R_.length)list.append(el("li","mini","לא נמצא."));};
+    q.oninput=draw;draw();setTimeout(()=>q.focus(),80);}
+  function dsMember(m){const u=unitById(m.unitId),b=sheet(m.name||"משתמש");
+    const rows=[["תפקיד",m.title],["מספר אישי",m.pid],["מסגרת",u?unitText(u.path,u.depth):"בלי מסגרת"],["אימייל",m.email],["כניסה אחרונה",m.lastSeen?new Date(m.lastSeen.toMillis?m.lastSeen.toMillis():m.lastSeen).toLocaleString("he-IL"):""]];
+    const ul=el("ul","fdslist");rows.filter(r=>r[1]).forEach(([k,v])=>{const li=el("li","dsrow");const t=el("div","dsi");t.append(el("span",null,k),el("b",null,String(v)));li.append(t);ul.append(li);});
+    b.append(ul);
+    if(u){const go=el("button","primary","מעבר למסגרת שלו");go.type="button";go.onclick=()=>{closeSheet();setViewSel(u.id);location.hash="";};b.append(go);}}
   async function roleUnitSweep(){
     if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
     try{for(const m of allMembers){
@@ -7574,7 +7609,7 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · לראות את האפליקציה בתור תפקיד אחר"),B=g.body;shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · לראות את האפליקציה בתור תפקיד אחר"),B=g.body;shAct(B,"🔎 חיפוש חייל או מפקד בכל המסגרות",()=>{closeSheet();setTimeout(openDevSearch,250);});shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           {const r=asUser&&pvRole();const row=el("button","pvrow");row.type="button";
             row.append(el("span",null,"אני רוצה לראות את האפליקציה בתור:"),el("b",null,r?r[1]:asUser?(up?'מ"פ':'מ"כ'):"אני"),el("i",null,"›"));row.onclick=openPvPick;B.append(row);}
           shTog(B,"🍎 מראה בסגנון Apple",'לפי הנחיות העיצוב של Apple: רקע אפור עם כרטיסים לבנים, גופן המערכת, טקסט 17, כחול כצבע הדגשה, סרגל תחתון שקוף. אפשר להגדיל בצביטה. רק לך, רק בטלפון הזה',(()=>{try{return localStorage.getItem("mp-apple")==="1";}catch(_){return false;}})(),v=>{try{localStorage.setItem("mp-apple",v?"1":"0");if(v)localStorage.setItem("mp-dial","0");}catch(_){}fastClear();location.reload();});

@@ -2681,6 +2681,16 @@ html.apple,html.apple body{touch-action:manipulation!important}
 .glfdel,.glfkeep{min-height:36px;padding:0 12px;border-radius:11px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;border:0}
 .glfdel{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}.glfkeep{background:transparent;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.glfic svg,.glfall.armed{animation:none}}
+
+/* developer search */
+.dsq{width:100%;margin:0 0 8px}
+.dsrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.dsrow.tap{cursor:pointer}.dsrow.tap:active{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.dsi{flex:1;min-width:0;display:grid;gap:2px}.dsi b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsi span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dsi small{font-size:12px;color:var(--accent)}
+.dstag{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--muted);flex:none}
+.dstag.c{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -3824,6 +3834,6 @@ html.apple,html.apple body{touch-action:manipulation!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=0b5ec50ec0"></script>
+<script src="app.js?v=d05f3a8d4b"></script>
 </body>
 </html>
