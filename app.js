@@ -579,7 +579,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the developer disconnected this user: sign out once (every device signed in before that moment); signing in again works as usual
   function kickCheck(){try{if(!me||!me.kickAt||!authUser||realAdmin)return false;
       const t=Date.parse(authUser.metadata&&authUser.metadata.lastSignInTime||"")||0;if(!t||me.kickAt<=t)return false;
-      auth.signOut();setTimeout(()=>toast("נותקת מהאפליקציה. אפשר להתחבר שוב עם Google."),400);return true;}catch(e){console.warn("kick",e);return false;}}
+      auth.signOut();setTimeout(()=>toast("נותקת מהאפליקציה. כדי לחזור, מתחברים עם Google ומצטרפים בקישור הצטרפות."),400);return true;}catch(e){console.warn("kick",e);return false;}}
   $("logout").onclick=logout;$("naOut").onclick=logout;
 
   /* ---------- master key ---------- */
@@ -3254,9 +3254,9 @@ const top=el("div","top");
     b.append(ul);
     if(u){const go=el("button","primary","מעבר למסגרת שלו");go.type="button";go.onclick=()=>{closeSheet();setViewSel(u.id);location.hash="";};b.append(go);}
     if(m.id!==uid){const k=el("button","dskick","ניתוק מהאפליקציה");k.type="button";let armed=false;
-      b.append(k,el("div","fdmore","מנתק אותו בכל הטלפונים. הוא נשאר במסגרת, ויכול להתחבר שוב עם Google."));
+      b.append(k,el("div","fdmore","מנתק אותו בכל הטלפונים ומוציא אותו מהמסגרת ומהתפקיד. כדי לחזור הוא יתחבר שוב עם Google ויצטרף מחדש בקישור הצטרפות."));
       k.onclick=async()=>{if(!armed){armed=true;k.textContent="לחצו שוב לניתוק "+(m.name||"");setTimeout(()=>{armed=false;k.textContent="ניתוק מהאפליקציה";},4000);return;}
-        k.disabled=true;if(await patch("members/"+m.id,{kickAt:Date.now(),kickBy:uid})){toast((m.name||"המשתמש")+" נותק. הוא יוצא בפעם הבאה שהאפליקציה שלו מתחברת");closeSheet();}else k.disabled=false;};}}
+        k.disabled=true;if(await patch("members/"+m.id,{kickAt:Date.now(),kickBy:uid,unitId:"",token:"",title:"",kickedFrom:m.unitId||"",kickedTitle:m.title||""})){toast((m.name||"המשתמש")+" נותק והוצא מהמסגרת");closeSheet();}else k.disabled=false;};}}
   async function roleUnitSweep(){
     if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
     try{for(const m of allMembers){
