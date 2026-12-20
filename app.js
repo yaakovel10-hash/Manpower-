@@ -576,6 +576,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("mlForgot").onclick=async()=>{const m=$("mlEmail").value.trim();if(!m){$("mlEmail").focus();return showErr("mlErr","כתבו את המייל ואז לחצו \"שכחתי סיסמה\".");}
     try{await auth.sendPasswordResetEmail(m);showErr("mlErr","נשלח מייל לאיפוס הסיסמה ל-"+m+".");}catch(err){showErr("mlErr",authErr(err));}};
   const logout=()=>auth.signOut();
+  // the developer disconnected this user: sign out once (every device signed in before that moment); signing in again works as usual
+  function kickCheck(){try{if(!me||!me.kickAt||!authUser||realAdmin)return false;
+      const t=Date.parse(authUser.metadata&&authUser.metadata.lastSignInTime||"")||0;if(!t||me.kickAt<=t)return false;
+      auth.signOut();setTimeout(()=>toast("נותקת מהאפליקציה. אפשר להתחבר שוב עם Google."),400);return true;}catch(e){console.warn("kick",e);return false;}}
   $("logout").onclick=logout;$("naOut").onclick=logout;
 
   /* ---------- master key ---------- */
@@ -3234,7 +3238,9 @@ const top=el("div","top");
           const t=el("div","dsi");t.append(el("b",null,cleanName(s.name||"ללא שם")),el("span",null,[s.role||(cmd?"מפקד":"חייל"),s.pid,u?unitLabel(u):""].filter(Boolean).join(" · ")));
           const f=field(s,qs);if(f&&!dsNorm(s.name).includes(qs))t.append(el("small",null,f));
           li.append(t,el("i","dstag"+(cmd?" c":""),cmd?"מפקד":"חייל"));
-          li.onclick=()=>{closeSheet();if(u&&!vis([s]).length)setViewSel(u.id);setTimeout(()=>{location.hash="soldier-"+encodeURIComponent(s.id);},60);};}
+          li.onclick=e=>{if(e.target.closest(".dsmore"))return;closeSheet();if(u&&!vis([s]).length)setViewSel(u.id);setTimeout(()=>{location.hash="soldier-"+encodeURIComponent(s.id);},60);};
+          const mem=allMembers.find(m=>m.id===s.memberId||"m-"+m.id===s.id);
+          if(mem){const mb=el("button","dsmore","משתמש ›");mb.type="button";mb.setAttribute("aria-label","פרטי המשתמש של "+(s.name||""));mb.onclick=()=>dsMember(mem);li.append(mb);}}
         else{const m=x.m,u=unitById(m.unitId);
           const t=el("div","dsi");t.append(el("b",null,m.name||m.email||"משתמש"),el("span",null,[m.title,m.pid,u?unitLabel(u):"בלי מסגרת"].filter(Boolean).join(" · ")));
           li.append(t,el("i","dstag c","משתמש"));
@@ -3246,7 +3252,11 @@ const top=el("div","top");
     const rows=[["תפקיד",m.title],["מספר אישי",m.pid],["מסגרת",u?unitText(u.path,u.depth):"בלי מסגרת"],["אימייל",m.email],["כניסה אחרונה",m.lastSeen?new Date(m.lastSeen.toMillis?m.lastSeen.toMillis():m.lastSeen).toLocaleString("he-IL"):""]];
     const ul=el("ul","fdslist");rows.filter(r=>r[1]).forEach(([k,v])=>{const li=el("li","dsrow");const t=el("div","dsi");t.append(el("span",null,k),el("b",null,String(v)));li.append(t);ul.append(li);});
     b.append(ul);
-    if(u){const go=el("button","primary","מעבר למסגרת שלו");go.type="button";go.onclick=()=>{closeSheet();setViewSel(u.id);location.hash="";};b.append(go);}}
+    if(u){const go=el("button","primary","מעבר למסגרת שלו");go.type="button";go.onclick=()=>{closeSheet();setViewSel(u.id);location.hash="";};b.append(go);}
+    if(m.id!==uid){const k=el("button","dskick","ניתוק מהאפליקציה");k.type="button";let armed=false;
+      b.append(k,el("div","fdmore","מנתק אותו בכל הטלפונים. הוא נשאר במסגרת, ויכול להתחבר שוב עם Google."));
+      k.onclick=async()=>{if(!armed){armed=true;k.textContent="לחצו שוב לניתוק "+(m.name||"");setTimeout(()=>{armed=false;k.textContent="ניתוק מהאפליקציה";},4000);return;}
+        k.disabled=true;if(await patch("members/"+m.id,{kickAt:Date.now(),kickBy:uid})){toast((m.name||"המשתמש")+" נותק. הוא יוצא בפעם הבאה שהאפליקציה שלו מתחברת");closeSheet();}else k.disabled=false;};}}
   async function roleUnitSweep(){
     if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
     try{for(const m of allMembers){
@@ -10076,7 +10086,7 @@ const top=el("div","top");
       const k=[!!me,me&&me.unitId,me&&me.name,pendingJoin&&pendingJoin.id,editingMe].join("|");
       if(k!==routedKey){routedKey=k;route();}};
     unitsUnsub=fs.collection("units").onSnapshot(s=>{units=s.docs.map(d=>({id:d.id,...d.data()}));verU++;dataVer++;gotUnits=true;step();},e=>{console.warn("units",e);gotUnits=true;step();});
-    meUnsub=fs.doc("members/"+uid).onSnapshot(s=>{me=pvMe(s.exists?{id:uid,...s.data()}:null);{const k=JSON.stringify(me&&Object.assign({},me,{lastSeen:0,lastMode:0}));if(k!==meKey){meKey=k;verMe++;}}gotMe=true;step();markSeen();},e=>{gotMe=true;step();});
+    meUnsub=fs.doc("members/"+uid).onSnapshot(s=>{me=pvMe(s.exists?{id:uid,...s.data()}:null);{const k=JSON.stringify(me&&Object.assign({},me,{lastSeen:0,lastMode:0}));if(k!==meKey){meKey=k;verMe++;}}gotMe=true;if(kickCheck())return;step();markSeen();},e=>{gotMe=true;step();});
   });
   }
   if(window.firebase)bootFirebase();else document.addEventListener("DOMContentLoaded",bootFirebase,{once:true});
