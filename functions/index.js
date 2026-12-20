@@ -313,3 +313,29 @@ exports.luachDayTick = functions.pubsub.schedule("*/5 15-20 * * *").timeZone("As
 
 // רשימת קניות (kniyot): מחירים מהרשתות ותזכורות – ראו shop.js
 Object.assign(exports, require("./shop"));
+
+
+// the developer disconnects a commander: he is signed out on every device (his sign-ins are revoked)
+// and taken out of his unit and role; to come back he signs in and joins again with an invite link
+exports.kickMember = functions.https.onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).send("method");
+  try {
+    const tok = String(req.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = await admin.auth().verifyIdToken(tok);
+    const dev = me.email_verified && me.email && crypto.createHash("sha256").update(me.email.toLowerCase()).digest("hex") === DEV_HASH;
+    if (!dev) return res.status(403).json({ error: "not allowed" });
+    const id = String((req.body && req.body.uid) || "");
+    if (!id || id === me.uid || !/^[A-Za-z0-9_-]{6,128}$/.test(id)) return res.status(400).json({ error: "bad uid" });
+    const ref = db.doc("members/" + id), snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: "no member" });
+    const m = snap.data();
+    await ref.update({ kickAt: Date.now(), kickBy: me.uid, unitId: "", token: "", title: "",
+      kickedFrom: m.unitId || "", kickedTitle: m.title || "" });
+    try { await admin.auth().revokeRefreshTokens(id); } catch (e) { console.warn("revoke", e.message); }
+    return res.json({ ok: true });
+  } catch (e) { console.error("kickMember", e); return res.status(500).json({ error: "failed" }); }
+});

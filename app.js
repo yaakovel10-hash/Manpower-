@@ -3256,7 +3256,13 @@ const top=el("div","top");
     if(m.id!==uid){const k=el("button","dskick","ניתוק מהאפליקציה");k.type="button";let armed=false;
       b.append(k,el("div","fdmore","מנתק אותו בכל הטלפונים ומוציא אותו מהמסגרת ומהתפקיד. כדי לחזור הוא יתחבר שוב עם Google ויצטרף מחדש בקישור הצטרפות."));
       k.onclick=async()=>{if(!armed){armed=true;k.textContent="לחצו שוב לניתוק "+(m.name||"");setTimeout(()=>{armed=false;k.textContent="ניתוק מהאפליקציה";},4000);return;}
-        k.disabled=true;if(await patch("members/"+m.id,{kickAt:Date.now(),kickBy:uid,unitId:"",token:"",title:"",kickedFrom:m.unitId||"",kickedTitle:m.title||""})){toast((m.name||"המשתמש")+" נותק והוצא מהמסגרת");closeSheet();}else k.disabled=false;};}}
+        k.disabled=true;k.textContent="מנתק…";
+        try{const t=await auth.currentUser.getIdToken();
+          const r=await fetch("https://us-central1-soldier-management-76628.cloudfunctions.net/kickMember",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({uid:m.id})});
+          if(!r.ok)throw new Error("http "+r.status);
+          toast((m.name||"המשתמש")+" נותק מכל הטלפונים והוצא מהמסגרת");closeSheet();}
+        catch(e){console.warn("kick",e);k.disabled=false;armed=false;k.textContent="ניתוק מהאפליקציה";
+          toast("הניתוק לא הצליח. אם עוד לא הרצת את עדכון השרת, צריך להריץ אותו ב-Cloud Shell");}};}}
   async function roleUnitSweep(){
     if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
     try{for(const m of allMembers){
