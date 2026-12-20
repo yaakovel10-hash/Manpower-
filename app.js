@@ -9601,7 +9601,7 @@ const top=el("div","top");
   const glSaveKeep=ids=>{const k=glKeep();ids.forEach(i=>k.add(i));try{localStorage.setItem("mp-glkeep",JSON.stringify([...k].slice(-200)));}catch(_){}};
   let glAskSig="",glFloatOn=false;
   function glDoneDraw(G,t){const box=$("glDone");if(!box)return;const K=glKeep();
-    const D=G.filter(g=>g.due&&g.due<t&&!K.has(g.id)).sort((a,b)=>a.due.localeCompare(b.due));
+    const D=G.filter(g=>g.due&&g.due<t&&!g.keepPast&&!K.has(g.id)).sort((a,b)=>a.due.localeCompare(b.due));
     box.hidden=!D.length;box.textContent="";if(!D.length)return;
     const b=el("button","gldline");b.type="button";b.innerHTML=GL_CLOCK;
     b.append(el("span",null,D.length===1?"להישג אחד עבר התאריך":"ל־"+D.length+" הישגים עבר התאריך"),el("b",null,"טיפול"));
@@ -9626,7 +9626,8 @@ const top=el("div","top");
       const info=el("div","glfi");info.append(el("b",null,g.title),el("span",done?"ok":null,(done?"הושלם":st.n+"/"+st.tot)+" · עד "+shortD(g.due)));
       const del=el("button","glfdel","מחיקה"),keep=el("button","glfkeep","להשאיר");del.type=keep.type="button";
       del.onclick=async()=>{del.disabled=true;if(await remove("events/"+g.id))gone(r,g);else del.disabled=false;};
-      keep.onclick=()=>{glSaveKeep([g.id]);gone(r,g);};
+      // "keep" is saved on the goal itself, so it stops asking every commander in the unit
+      keep.onclick=async()=>{keep.disabled=true;glSaveKeep([g.id]);await patch("events/"+g.id,{keepPast:true,keepBy:uid,keepAt:Date.now()});gone(r,g);};
       r.append(info,keep,del);list.append(r);});
     const later=el("button","ghost","אחר כך");later.type="button";later.onclick=close;c.append(later);
     ov.onclick=e=>{if(e.target===ov)close();};
