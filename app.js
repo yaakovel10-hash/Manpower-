@@ -5244,8 +5244,8 @@ const top=el("div","top");
       const row=el("div","fdrow");
       if(t==="pass"){const ok=cv.filter(([,v])=>v===1).length;row.append(fdStat(cv.length?Math.round(ok/cv.length*100)+"%":"—","עברו"),fdStat(String(ok),"עברו"),fdStat(String(cv.length-ok),"לא עברו"));}
       else{const best=cv.slice().sort((a,b)=>low?a[1]-b[1]:b[1]-a[1])[0],bs=best&&S.find(s=>s.id===best[0]);
-        const ch=prev!=null&&ca!=null?ca-prev:null,better=ch!=null&&(low?ch<0:ch>0),chTxt=ch==null||Math.abs(ch)<1e-9?"—":(better?"▲ ":"▼ ")+fmtFit(Math.abs(ch),t);
-        row.append(fdStat(ca!=null?fmtFit(ca,t):"—","ממוצע"),fdBest(best?fmtFit(best[1],t):"—","הכי טוב"+(bs?" · "+cleanName(bs.name).split(" ")[0]:"")),fdStat(chTxt,"מהמדידה הקודמת",ch==null?"":better?"up":"dn"));}
+        const ch=prev!=null&&ca!=null?ca-prev:null,better=ch!=null&&(low?ch<0:ch>0),dl=fitDelta(ch,t,act),chTxt=ch==null||Math.abs(ch)<1e-9?"—":(better?"▲ ":"▼ ")+dl.v;
+        row.append(fdStat(ca!=null?fmtFit(ca,t):"—","ממוצע"),fdBest(best?fmtFit(best[1],t):"—","הכי טוב"+(bs?" · "+cleanName(bs.name).split(" ")[0]:"")),fdStat(chTxt,ch==null||Math.abs(ch)<1e-9?"מהמדידה הקודמת":dl.l+" מהמדידה הקודמת",ch==null?"":better?"up":"dn"));}
       c.append(row);
       if(t!=="pass"){const ch=el("div","fdcharts"),l=el("div"),r=el("div");
         l.append(fdLine(pts,t,low,anim,ci),el("div","fdcap",pts.length>1?"ממוצע לאורך זמן"+(low?" (נמוך = טוב)":""):"עוד מדידה אחת ונראה מגמה"));
@@ -5278,7 +5278,7 @@ const top=el("div","top");
       R_.forEach((r,i)=>{const li=el("li","fdsrow tap");li.append(el("span","rk",t==="pass"?"":String(i+1)),el("span","nm",cleanName(r.s.name)));
         if(t==="pass")li.append(el("span","ftpass "+(r.v?"ok":"no"),r.v?"עבר":"לא עבר"),el("span"));
         else{li.append(el("b","rv",fmtFit(r.v,t)));const d=r.p==null?null:r.v-r.p,up=d!=null&&(low?d<0:d>0);
-          li.append(el("span","fdsch"+(d==null||Math.abs(d)<1e-9?"":up?" up":" dn"),d==null?"":Math.abs(d)<1e-9?"=":(up?"▲ ":"▼ ")+fmtFit(Math.abs(d),t)));}
+          li.append(el("span","fdsch"+(d==null||Math.abs(d)<1e-9?"":up?" up":" dn"),d==null?"":Math.abs(d)<1e-9?"=":(up?"▲ ":"▼ ")+fitDelta(d,t,act).s));}
         li.onclick=()=>go(r.s);list.append(li);});
       if(miss.length){list.append(el("li","fdshead","לא נמדדו ("+miss.length+")"));miss.forEach(s=>{const li=el("li","fdsrow miss tap");li.append(el("span","rk"),el("span","nm",cleanName(s.name)),el("b","rv","—"),el("span"));li.onclick=()=>go(s);list.append(li);});}
       if(!R_.length&&!miss.length)list.append(el("li","mini","אין תוצאות."));};
@@ -5292,6 +5292,11 @@ const top=el("div","top");
     R_.forEach(r=>{const li=el("li","fdsrow tap"),p=Math.round(r.m/r.n*100);li.append(el("span","rk"),el("span","nm",cleanName(r.s.name)),el("b","rv",r.m+"/"+r.n),el("span","fdsch"+(p>=80?" up":p<50?" dn":""),p+"%"));
       li.onclick=()=>{closeSheet();location.hash=(madaOnly()?"fitp-":"soldier-")+encodeURIComponent(r.s.id);};list.append(li);});
     if(!R_.length)list.append(el("li","mini","אין אימונים בתקופה הזאת."));}
+  // a change between two measurements, with what it counts: seconds/minutes faster or slower, more or fewer reps, points
+  function fitDelta(d,t,act){if(d==null)return {v:"",l:"",s:""};const x=Math.abs(d);
+    if(t==="time"){const fast=d<0;if(x<60){const v=String(+x.toFixed(1));return {v,l:"שניות "+(fast?"מהר יותר":"לאט יותר"),s:v+" שנ׳"};}
+      const v=fmtFit(x,t);return {v,l:"דקות "+(fast?"מהר יותר":"לאט יותר"),s:v+" דק׳"};}
+    const v=String(+x.toFixed(2)),u=/ציון/.test(act||"")?"נקודות":"חזרות";return {v,l:u+" "+(d>0?"יותר":"פחות"),s:v+" "+(u==="חזרות"?"חז׳":"נק׳")};}
   // the best result gets a small gold first-place cup
   const CUP_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cupg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D365"/><stop offset="1" stop-color="#D49A1E"/></linearGradient></defs><path d="M7 3.5h10v4.2a5 5 0 0 1-10 0z" fill="url(#cupg)"/><path d="M7 5H4.2v1.6A3.4 3.4 0 0 0 7.6 10M17 5h2.8v1.6a3.4 3.4 0 0 1-3.4 3.4" fill="none" stroke="#D49A1E" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 12.4h2.8l.5 4h-3.8z" fill="#D49A1E"/><rect x="7.8" y="16.2" width="8.4" height="3.4" rx="1" fill="url(#cupg)"/><text x="12" y="8.6" font-size="5.6" font-weight="800" text-anchor="middle" fill="#7A5408" font-family="system-ui,sans-serif">1</text></svg>';
   const fdBest=(v,l)=>{const d=el("div","fdbest");const b=el("b");const cup=el("span","fdcup");cup.innerHTML=CUP_SVG;b.append(cup,v);d.append(b,el("span",null,l));return d;};
