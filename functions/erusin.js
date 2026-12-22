@@ -5,7 +5,7 @@ const admin = require("firebase-admin");
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 
-const P = { me: "אני", wife: "חושן", herParents: "ההורים שלה", myParents: "ההורים שלי" };
+const P = { me: "יעקב", wife: "חושן", herParents: "ההורים של חושן", myParents: "ההורים של יעקב" };
 const TZ = "Asia/Jerusalem";
 const ilNow = () => {
   const p = {}; for (const { type, value } of new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date())) p[type] = value;
