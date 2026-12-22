@@ -3,6 +3,7 @@
 #   cd ~/mp && git pull && bash tools/erusin.sh
 # 1. מוסיף לחוקי מסד הנתונים את ההרשאות של אפליקציית האירוסין (בלי לגעת בשאר החוקים)
 # 2. מעלה את פונקציית השרת ששולחת תזכורות וסיכום בוקר
+# בדיקה בלבד, בלי לשנות כלום: bash tools/erusin.sh check
 set -u
 P=soldier-management-76628
 cd "$(dirname "$0")/.."
@@ -22,6 +23,40 @@ if ! npx -y firebase-tools@13 projects:list >/dev/null 2>&1; then
   npx -y firebase-tools@13 login --reauth --no-localhost || { warn "ההתחברות לא הצליחה. מריצים שוב את הפקודה."; exit 1; }
 fi
 ok "מחובר"
+
+if [ "${1:-}" = "check" ]; then
+echo "בדיקה: מה שמור בשרת (בלי לשנות כלום)"
+python3 - "$P" "$TOK" <<'PY'
+import sys, json, urllib.request
+P, TOK = sys.argv[1], sys.argv[2]
+H = {"Authorization": "Bearer " + TOK, "x-goog-user-project": P}
+get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers=H)))
+B = f"https://firestore.googleapis.com/v1/projects/{P}/databases/(default)/documents"
+val = lambda v: next(iter(v.values())) if isinstance(v, dict) and v else v
+try:
+    rel = get(f"https://firebaserules.googleapis.com/v1/projects/{P}/releases/cloud.firestore")
+    src = get("https://firebaserules.googleapis.com/v1/" + rel["rulesetName"])["source"]["files"][0]["content"]
+    print("  חוקים: " + ("✓ ההרשאות של האפליקציה קיימות" if "erusin begin" in src else "✗ ההרשאות של האפליקציה חסרות"))
+except Exception as e: print("  ! לא הצלחתי לקרוא את החוקים:", e)
+boards = get(B + "/erusinBoards?pageSize=50").get("documents", [])
+joins = get(B + "/erusinJoin?pageSize=100").get("documents", [])
+jb = {}
+for j in joins: jb.setdefault(val(j["fields"].get("board", {})), []).append(j["name"].split("/")[-1][:4] + "…")
+print(f"  רשימות: {len(boards)}")
+for b in boards:
+    f = b["fields"]; bid = b["name"].split("/")[-1]
+    mem = [val(x) for x in (f.get("members", {}).get("arrayValue", {}).get("values", []))]
+    info = f.get("memberInfo", {}).get("mapValue", {}).get("fields", {})
+    names = [val(info.get(u, {}).get("mapValue", {}).get("fields", {}).get("n", {})) or "?" for u in mem]
+    tok = val(f.get("tok", {})) or ""
+    try: n = len(get(B + f"/erusinBoards/{bid}/items?pageSize=300").get("documents", []))
+    except Exception: n = "?"
+    print(f"  • רשימה {bid[:6]}…  חברים: {', '.join(names)}  משימות: {n}  קישור הזמנה: {'✓ קיים' if tok and bid in jb and any(t.startswith(tok[:4]) for t in jb[bid]) else '✗ חסר'}")
+pushes = get(B + "/erusinPush?pageSize=100").get("documents", [])
+print(f"  טלפונים עם התראות: {len(pushes)}")
+PY
+exit 0
+fi
 
 echo "1/2 חוקי מסד הנתונים"
 python3 - "$P" "$TOK" <<'PY'
