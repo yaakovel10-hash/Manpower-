@@ -11,6 +11,7 @@ const ilNow = () => {
   const p = {}; for (const { type, value } of new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date())) p[type] = value;
   return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
 };
+const names = i => (Array.isArray(i.people) && i.people.length ? i.people : [i.person]).map(k => P[k] || P.me).join(", ");
 const minOf = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : 7 * 60 + 45; };
 
 async function tokensOf(members) {
@@ -40,7 +41,7 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
     if (dueRem) {
       for (const i of items) {
         if (i.done || i.remSent || !i.remAt || i.remAt > now) continue;
-        if (i.remAt > now - 36e5 * 24) await push(toks, i.kind === "reminder" ? "תזכורת" : "הגיע הזמן", (i.title || "") + " · " + (P[i.person] || P.me), "i-" + i.ref.id);
+        if (i.remAt > now - 36e5 * 24) await push(toks, i.kind === "reminder" ? "תזכורת" : "הגיע הזמן", (i.title || "") + " · " + names(i), "i-" + i.ref.id);
         await i.ref.update({ remSent: true });
         i.remSent = true;
       }
@@ -53,7 +54,7 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
       if (!open.length) continue;
       const late = open.filter(i => i.due && i.due < il.day), today = open.filter(i => i.due === il.day);
       const soon = open.filter(i => i.due && i.due > il.day).sort((x, y) => (x.due < y.due ? -1 : 1));
-      const top = [...late, ...today].slice(0, 4).map(i => "• " + i.title + (i.time ? " " + i.time : "") + " · " + (P[i.person] || P.me));
+      const top = [...late, ...today].slice(0, 4).map(i => "• " + i.title + (i.time ? " " + i.time : "") + " · " + names(i));
       const head = today.length || late.length
         ? [today.length ? `היום ${today.length}` : "", late.length ? `באיחור ${late.length}` : ""].filter(Boolean).join(" · ")
         : "היום פנוי" + (soon.length ? ". הבא: " + soon[0].title : "");
