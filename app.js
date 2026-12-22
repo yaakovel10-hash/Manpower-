@@ -5914,7 +5914,16 @@ const top=el("div","top");
   async function pdfWords(file){const pages=await readPdf(file);const W=[];let off=0;
     pages.forEach(pg=>{let mx=0;pg.forEach(i=>{W.push({s:i.s,x:i.x,y:off-i.y-i.h,w:i.w,h:i.h});mx=Math.max(mx,i.y);});off+=mx+200;});return W;}
   let ftI=null; // {cols,rows,map:[act|""],types:{},sids:[]}
-  const FT_GUESS=[[/מתח/,"מתח"],[/שכיב/,"שכיבות סמיכה"],[/בטן/,"כפיפות בטן"],[/מקביל/,"מקבילים"],[/ספרינט/,"ספרינטים"],[/3\s*ק|ריצ/,"ריצת 3 ק\"מ"],[/2\s*ק/,"ריצת 2 ק\"מ"]];
+  const FT_GUESS=[[/מתח/,"מתח"],[/שכיב/,"שכיבות סמיכה"],[/בטן/,"כפיפות בטן"],[/מקביל/,"מקבילים"],[/טראפ|trap/i,"טראפ בר"],[/זריז/,"זריזות"],[/150|ספרינט/,"ספרינטים"],[/2\s*ק/,"ריצת 2 ק\"מ"],[/1\s*ק/,"ריצת 1 ק\"מ"],[/3\s*ק|ריצ/,"ריצת 3 ק\"מ"]];
+  // a column header against the unit's categories: exact, then a cut-off header ("טראפ ב", "מקבילי"), then the usual names
+  const ftNorm=s=>String(s||"").replace(/["'׳״]/g,"").replace(/[×xX*]/g,"x").replace(/\s+/g," ").trim();
+  function ftActFor(head){const nh=ftNorm(head),keys=[...fitActs().keys()];if(!nh)return "";
+    const ex=keys.find(k=>ftNorm(k)===nh);if(ex)return ex;
+    if(nh.length>=3){const pf=keys.filter(k=>{const nk=ftNorm(k);return nk.startsWith(nh)||nh.startsWith(nk)&&nk.length>=3;});if(pf.length===1)return pf[0];}
+    // "150x2" / "2x150": a category of the unit that has the same numbers in its name
+    const nums=(nh.match(/\d+/g)||[]).sort().join(",");if(nums){const nk=keys.find(k=>((ftNorm(k).match(/\d+/g)||[]).sort().join(","))===nums&&/\d/.test(k));if(nk)return nk;}
+    for(const [re,act] of FT_GUESS)if(re.test(nh)){const k=keys.find(x=>ftNorm(x)===ftNorm(act))||keys.find(x=>re.test(ftNorm(x)));return k||act;}
+    return "";}
   function guessAct(c){
     if(c.kind==="other"&&c.samples.length&&c.samples.every(v=>passVal(v)!=null))return FIT_PASS;
     if(/ציון/.test(c.head)&&c.kind==="num")return FIT_SCORE;
@@ -5924,8 +5933,7 @@ const top=el("div","top");
     if(/ציון/.test(c.head))return FIT_SCORE;
     if(/הערכ|הער|קבוצ|שימוש|מס"?ד|מחלקה|^שם|תאריך|אישי|^מ\.?א/.test(c.head))return "";
     // whatever is written at the top of the column is the category
-    {const nh=c.head.replace(/["'׳״]/g,"").trim();if(/[\u0590-\u05ff]{2,}/.test(nh)){
-      const ex=[...fitActs().keys()].find(a=>a.replace(/["'׳״]/g,"").trim()===nh);return ex||"new:"+c.head.trim();}}
+    {const f=ftActFor(c.head);if(f)return f;const nh=c.head.replace(/["'׳״]/g,"").trim();if(/[\u0590-\u05ff]{2,}/.test(nh))return "new:"+c.head.trim();}
     for(const [re,a] of FT_GUESS)if(re.test(c.head))return a;
     if(c.kind==="time"){const v=c.samples.map(x=>parseFit(x,"time")).filter(x=>x!=null);const avg=v.reduce((a,b)=>a+b,0)/(v.length||1);if(avg>=480)return "ריצת 3 ק\"מ";}
     return "";}
@@ -5984,6 +5992,9 @@ const top=el("div","top");
       if(T)T.cols.forEach((c,i)=>{const heb=h=>(String(h||"").match(/[\u0590-\u05ff]/g)||[]).length;
         Ts.forEach(t=>{const h=t&&t.cols.length===T.cols.length&&t.cols[i].head;if(heb(h)>heb(c.head))c.head=h;});});
       if(!T||!T.rows.length){st.textContent="לא מצאתי טבלה עם תוצאות. נסו תמונה ישרה וחדה יותר, שבה רואים את כל השורות.";return;}
+      // summary rows under the table ("ממוצע", "סה\"כ") are not soldiers
+      T.rows=T.rows.filter(r=>!r.some(v=>/^\s*(ממוצע(ים)?|סה["״]?כ|סיכום|average)\s*$/i.test(String(v||""))));
+      if(!T.rows.length){st.textContent="לא מצאתי טבלה עם תוצאות. נסו תמונה ישרה וחדה יותר, שבה רואים את כל השורות.";return;}
       ftI={cols:T.cols,rows:T.rows,map:[],types:{},sids:[],skipped:[]};
       T.cols.forEach((c,ci)=>{const g=guessAct(c);ftI.map[ci]=g;});
       const pc=T.cols.findIndex(c=>c.kind==="pid");
