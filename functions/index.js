@@ -339,3 +339,5 @@ exports.kickMember = functions.https.onRequest(async (req, res) => {
     return res.json({ ok: true });
   } catch (e) { console.error("kickMember", e); return res.status(500).json({ error: "failed" }); }
 });
+// לקראת האירוסין (erusin): תזכורות וסיכום בוקר – ראו erusin.js
+Object.assign(exports, require("./erusin"));
