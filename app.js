@@ -5299,6 +5299,38 @@ const top=el("div","top");
     const v=String(+x.toFixed(2)),u=/ציון/.test(act||"")?"נקודות":"חזרות";return {v,u,w:d>0?"יותר":"פחות",s:v+" "+(u==="חזרות"?"חז׳":"נק׳")};}
   // the change stat: number and its unit on one line in one colour, the rest of the sentence under it
   const fdDelta=(v,u,l,cls)=>{const d=el("div"),b=el("b",cls||null,v);if(u)b.append(el("small","fdu"," "+u));d.append(b,el("span",null,l));return d;};
+  // categories that are really the same (ריצה / ריצת 3 ק"מ): pick them, give one name, every measurement moves to it;
+  // two of them on the same day become one measurement with everyone's results
+  function fitMergeOpen(pre){
+    const E=fitEv().filter(x=>x.act&&x.act!==FIT_PASS),A=fitActs(),cnt=n=>E.filter(x=>x.act===n).length,ty=n=>A.get(n)||"count";
+    const names=[...new Set(E.map(x=>x.act))].sort((x,y)=>cnt(y)-cnt(x)||x.localeCompare(y,"he"));
+    const sel=new Set(pre),b=sheet("איחוד קטגוריות");
+    b.append(el("div","mini","מסמנים קטגוריות שהן בעצם אותו מבדק, למשל \"ריצה\" ו\"ריצת 3 ק\"מ\", ובוחרים להן שם אחד. כל המדידות שלהן יעברו לשם הזה."));
+    const box=el("div","vfmerge");b.append(box);
+    const Lb=el("label","f","השם המאוחד");const inp=el("input");inp.type="text";inp.maxLength=40;inp.setAttribute("list","ftMrgL");Lb.append(inp);
+    const dl=el("datalist");dl.id="ftMrgL";names.forEach(t=>{const o=el("option");o.value=t;dl.append(o);});
+    let typed=false;inp.oninput=()=>{typed=true;upd();};
+    const sum=el("div","mini");sum.style.fontWeight="600";const er=el("p","err");er.hidden=true;
+    const tName=t=>t==="time"?"זמן":t==="pass"?"עבר/לא עבר":"מספר";
+    const upd=()=>{if(!typed){inp.value=[...sel].sort((x,y)=>cnt(y)-cnt(x)||y.length-x.length)[0]||"";}
+      const T=new Set([...sel].map(ty)),n=[...sel].reduce((s,t)=>s+cnt(t),0);
+      er.hidden=T.size<2;if(T.size>1)er.textContent="אי אפשר לאחד קטגוריה של זמן עם קטגוריה של מספר.";
+      sum.textContent=sel.size>1?"יאוחדו "+sel.size+" קטגוריות · "+n+" מדידות":"סמנו לפחות שתי קטגוריות.";sv.disabled=sel.size<2||T.size>1;};
+    const draw=()=>{box.textContent="";names.forEach(t=>{const on=sel.has(t),r=el("button","vfmr"+(on?" on":""));r.type="button";
+      r.append(el("span","vfmck",on?"✓":""),el("b",null,t),el("span","mini",tName(ty(t))+" · "+cnt(t)+" מדידות"));
+      r.onclick=()=>{on?sel.delete(t):sel.add(t);draw();upd();};box.append(r);});};
+    const sv=el("button","primary","איחוד");sv.type="button";
+    sv.onclick=async()=>{const n=inp.value.trim().replace(/\s+/g," ");if(!n){er.hidden=false;er.textContent="כתבו שם.";return;}
+      const t=ty([...sel][0]),L=E.filter(x=>sel.has(x.act));sv.disabled=true;
+      // one measurement per day: the one already called by the new name (or the first) keeps everyone's results
+      const byDay=new Map();L.forEach(x=>{const k=x.date||x.id;if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(x);});
+      const ops=[];byDay.forEach(G=>{G.sort((p,q)=>(q.act===n)-(p.act===n)||(p.at||0)-(q.at||0));const keep=G[0],res=Object.assign({},...G.slice(1).reverse().map(x=>x.results||{}),keep.results||{});
+        ops.push(["u",keep.id,{act:n,mtype:t,results:res}]);G.slice(1).forEach(x=>ops.push(["d",x.id]));});
+      try{for(let i=0;i<ops.length;i+=400){const bt=fs.batch();ops.slice(i,i+400).forEach(([k,id,d])=>k==="u"?bt.update(fs.doc("events/"+id),d):bt.delete(fs.doc("events/"+id)));await qc(bt.commit());}
+        closeSheet();toast("אוחדו "+sel.size+" קטגוריות ל\""+n+"\"");ftDashSig="";renderFit();}
+      catch(e){console.warn(e);sv.disabled=false;er.hidden=false;er.textContent="השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
+    const cn=el("button","ghost","ביטול");cn.type="button";cn.onclick=closeSheet;
+    b.append(Lb,dl,sum,er,sv,cn);draw();upd();}
   // the best result gets a small gold first-place cup
   const CUP_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cupg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D365"/><stop offset="1" stop-color="#D49A1E"/></linearGradient></defs><path d="M7 3.5h10v4.2a5 5 0 0 1-10 0z" fill="url(#cupg)"/><path d="M7 5H4.2v1.6A3.4 3.4 0 0 0 7.6 10M17 5h2.8v1.6a3.4 3.4 0 0 1-3.4 3.4" fill="none" stroke="#D49A1E" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 12.4h2.8l.5 4h-3.8z" fill="#D49A1E"/><rect x="7.8" y="16.2" width="8.4" height="3.4" rx="1" fill="url(#cupg)"/><text x="12" y="8.6" font-size="5.6" font-weight="800" text-anchor="middle" fill="#7A5408" font-family="system-ui,sans-serif">1</text></svg>';
   const fdBest=(v,l)=>{const d=el("div","fdbest");const b=el("b");const cup=el("span","fdcup");cup.innerHTML=CUP_SVG;b.append(cup,v);d.append(b,el("span",null,l));return d;};
@@ -5596,6 +5628,7 @@ const top=el("div","top");
     // tapping a category shows everyone's result in it; tap again (or ✕) to go back to the soldier cards
     acts.forEach(x=>{const b=el("button","chip"+(ftDayAct===x.id?" on":""),x.act===FIT_PASS?"עבר/לא עבר":x.act);b.type="button";b.onclick=()=>{ftDayAct=ftDayAct===x.id?null:x.id;renderFitRes();};ch.append(b);});
     const add=el("button","chip add","+ קטגוריה");add.type="button";add.onclick=()=>{$("ftNew").click();$("ftDate").value=d;};ch.append(add);
+    const mg=el("button","chip add","⧉ איחוד קטגוריות");mg.type="button";mg.onclick=()=>fitMergeOpen([]);ch.append(mg);
     const sids=new Set();X.forEach(x=>Object.keys(x.results||{}).forEach(k=>sids.add(k)));
     const pass=X.find(x=>x.act===FIT_PASS),score=X.find(x=>x.act===FIT_SCORE);
     const q=$("ftDQ").value.trim();
@@ -5638,6 +5671,7 @@ const top=el("div","top");
       ul.append(li);});
     if(!S.length)ul.append(el("li","mini",q?"לא נמצא.":"אין תוצאות ביום הזה."));
   }
+  $("ftMerge").onclick=()=>fitMergeOpen([]);
   $("ftDBack").onclick=()=>{ftDay=null;ftDayAct=null;renderFit();};
   $("ftDQ").oninput=()=>renderFitRes();
   function renderFitSess(x){
