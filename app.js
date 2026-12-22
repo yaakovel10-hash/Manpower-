@@ -5944,7 +5944,7 @@ const top=el("div","top");
       if(/\.(xlsx|xls|csv)$/i.test(f.name)||/sheet|excel|csv/i.test(f.type)){st.textContent="קורא את הגיליון…";T0=await sheetTable(f);W=[];}
       else if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){st.textContent="קורא את ה־PDF…";W=await pdfWords(f);
         if(W.length<10){st.textContent="ה־PDF סרוק כתמונה, מזהה טקסט…";throw new Error("scanned");}}
-      else if(RECAPTCHA_SITE_KEY&&await (async()=>{st.textContent="קורא את הטבלה (AI)…";try{T0=await aiTable(f);W=[];return !!T0;}catch(e){console.warn("ai table",e);T0=null;aiErr=String(e&&(e.message||e.code)||e).replace(/Error fetching from \S+?:\s*/i,"").replace(/https?:\/\/\S+/g,"").trim().slice(0,160);return false;}})()){}
+      else if(RECAPTCHA_SITE_KEY&&await (async()=>{st.textContent="קורא את הטבלה (AI)…";try{T0=await aiTable(f);W=[];return !!T0;}catch(e){console.warn("ai table",e);T0=null;aiErr=String(e&&(e.message||e.code)||e).replace(/Error fetching from \S+:\s+/i,"").replace(/https?:\/\/\S+/g,"").trim().slice(0,160);return false;}})()){}
       else{st.textContent="מזהה את הטבלה בתמונה… (בפעם הראשונה זה לוקח קצת יותר)";W=await ocrWords(f,p=>{st.textContent="מזהה את הטבלה בתמונה… "+p+"%";});}
       const Ws=Array.isArray(W[0])?W:[W],Ts=T0?[T0]:Ws.map(fitTable),T=Ts[0];
       if(T)T.cols.forEach((c,i)=>{const heb=h=>(String(h||"").match(/[\u0590-\u05ff]/g)||[]).length;
