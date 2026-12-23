@@ -89,6 +89,7 @@ BLOCK = r'''
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
       match /items/{i} { allow read, write: if eMember(); }
       match /ideas/{x} { allow read, write: if eMember(); }
+      match /vendors/{v} { allow read, write: if eMember(); }
     }
     match /erusinJoin/{t} {
       allow get: if request.auth != null;

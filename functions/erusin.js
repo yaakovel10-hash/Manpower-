@@ -35,7 +35,8 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
     const b = B.data(), mo = b.morning || { on: true, at: "07:45" };
     const dueRem = b.remNext && b.remNext <= now;
     const at = minOf(mo.at), dueMorning = mo.on !== false && b.lastMorning !== il.day && il.min >= at && il.min < at + 180;
-    if (!dueRem && !dueMorning) continue;
+    const duePay = b.lastPay !== il.day && il.min >= at && il.min < at + 180; // payment reminders come even with the morning summary off
+    if (!dueRem && !dueMorning && !duePay) continue;
     const items = (await B.ref.collection("items").get()).docs.map(d => ({ ref: d.ref, ...d.data() }));
     const toks = await tokensOf((b.members || []).slice(0, 20));
     if (dueRem) {
@@ -51,14 +52,30 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
     if (dueMorning) {
       await B.ref.update({ lastMorning: il.day });
       const open = items.filter(i => !i.done);
-      if (!open.length) continue;
       const late = open.filter(i => i.due && i.due < il.day), today = open.filter(i => i.due === il.day);
       const soon = open.filter(i => i.due && i.due > il.day).sort((x, y) => (x.due < y.due ? -1 : 1));
       const top = [...late, ...today].slice(0, 4).map(i => "• " + i.title + (i.time ? " " + i.time : "") + " · " + names(i));
       const head = today.length || late.length
         ? [today.length ? `היום ${today.length}` : "", late.length ? `באיחור ${late.length}` : ""].filter(Boolean).join(" · ")
         : "היום פנוי" + (soon.length ? ". הבא: " + soon[0].title : "");
-      await push(toks, "בוקר טוב. מה יש היום", [head, ...top].join("\n"), "morning");
+      if (open.length) await push(toks, "בוקר טוב. מה יש היום", [head, ...top].join("\n"), "morning");
+    }
+    if (duePay) {
+      await B.ref.update({ lastPay: il.day });
+      // payments: a reminder the day before, and on the day, for each payment not marked as paid
+      const tomorrow = new Date(Date.parse(il.day + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+      const vs = (await B.ref.collection("vendors").get()).docs;
+      for (const d of vs) {
+        const v = d.data(); let changed = false;
+        const pays = (Array.isArray(v.payments) ? v.payments : []).map(p => {
+          if (!p || p.paid || !p.due || !p.amount) return p;
+          const when = p.due === tomorrow ? "מחר" : p.due === il.day ? "היום" : null;
+          if (!when || p.told === p.due + when) return p;
+          changed = true; return Object.assign({}, p, { told: p.due + when, _send: when });
+        });
+        for (const p of pays) if (p && p._send) await push(toks, `תשלום ${p._send}: ₪${Number(p.amount).toLocaleString("he-IL")}`, (v.name || "") + (p.label ? " · " + p.label : ""), "pay-" + d.id + "-" + p.id);
+        if (changed) await d.ref.update({ payments: pays.map(p => { if (p && p._send) { const q = Object.assign({}, p); delete q._send; return q; } return p; }) });
+      }
     }
   }
 });

@@ -12,6 +12,23 @@ const P = { me: "יעקב", wife: "חושן", herParents: "ההורים של ח�
 const K = { task: "משימה", request: "בקשה", reminder: "תזכורת" };
 const PRI = { 1: "דחוף", 2: "רגיל", 3: "יכול לחכות" };
 const ST = { todo: "לא התחיל", doing: "בתהליך", waiting: "ממתין לתשובה", decide: "להחליט יחד", done: "בוצע" };
+const VS = { contacted: "פנינו", quote: "קיבלנו הצעה", met: "נפגשנו", closed: "סגרנו", dropped: "ירד מהפרק" };
+const CLOSE_BY_SEC = { venue: "t-v4", photo: "t-p3", music: "t-m2" };
+const num = v => typeof v === "number" && isFinite(v) ? v : null;
+const rid = () => crypto.randomBytes(4).toString("hex");
+const vview = v => ({ id: v.id, name: v.name, section: SEC[v.section] || SEC.other, status: v.status || "quote", status_he: VS[v.status] || VS.quote, price: num(v.price), phone: v.phone || undefined, email: v.email || undefined, included: v.incl || undefined, note: v.note || undefined,
+  payments: (Array.isArray(v.payments) ? v.payments : []).map(p => ({ id: p.id, label: p.label || undefined, amount: num(p.amount), due: p.due || undefined, paid: !!p.paid })) });
+async function money(bref, b, L) {
+  const V = (await bref.collection("vendors").get()).docs.map(d => ({ id: d.id, ...d.data() }));
+  const closed = V.filter(v => v.status === "closed"), secClosed = new Set(closed.map(v => v.section));
+  let committed = closed.reduce((s, v) => s + (num(v.price) || 0), 0);
+  L.forEach(i => { const p = i.ans && num(i.ans.price); if (p && i.id !== "t-o1" && !secClosed.has(i.section)) committed += p; });
+  const pays = V.flatMap(v => (Array.isArray(v.payments) ? v.payments : []).map(p => ({ v, p })));
+  const paid = pays.filter(x => x.p.paid).reduce((s, x) => s + (num(x.p.amount) || 0), 0);
+  const upcoming = pays.filter(x => !x.p.paid && num(x.p.amount)).sort((x, y) => (x.p.due || "9") < (y.p.due || "9") ? -1 : 1).slice(0, 10).map(x => ({ vendor: x.v.name, vendor_id: x.v.id, payment_id: x.p.id, label: x.p.label, amount: x.p.amount, due: x.p.due || null }));
+  const budget = num(b.budget);
+  return { V, money: { budget, committed, paid, left_to_pay: committed - paid, left_in_budget: budget != null ? budget - committed : null, upcoming_payments: upcoming } };
+}
 const stOf = i => i.done ? "done" : ST[i.st] ? i.st : "todo";
 const SEC = { venue: "אולם ותאריך", photo: "צלם", dress: "שמלה, איפור ושיער", music: "להקה ומוזיקה", chuppah: "חופה וקידושין", rabbanut: "רבנות", shop: "קניות", invite: "הזמנות ומיתוג", clothes: "ביגוד ואביזרים", health: "בדיקה לפני החתונה", home: "הבית החדש", roles: "תפקידים וספקים", day: "יום החתונה", pics: "צילומים", mikveh: "מקווה", car: "רכב", after: "אחרי החתונה", sheva: "שבע ברכות", shabbat: "שבת חתן", other: "שונות" };
 
@@ -65,6 +82,17 @@ const TOOLS = [
     inputSchema: { type: "object", required: ["idea"], properties: {
       idea: { type: "string", description: "הרעיון, בעברית, משפט או שניים: מה כדאי להוסיף או לשנות באפליקציה" },
       why: { type: "string", description: "למה זה יעזור (לא חובה)" } } } },
+  { name: "list_vendors", description: "רשימת הספקים: סטטוס (פנינו, קיבלנו הצעה, נפגשנו, סגרנו, ירד מהפרק), מחיר, מה כלול, טלפון, מייל ותשלומים. אפשר לסנן לפי נושא. Lists vendors and quotes.",
+    inputSchema: { type: "object", properties: { section: { type: "string", enum: Object.keys(SEC) } } } },
+  { name: "add_vendor_quote", description: "רישום ספק או הצעת מחיר שהגיעה (למשל במייל). אם יש כבר ספק באותו שם ובאותו נושא, הוא מתעדכן. Records a vendor quote.",
+    inputSchema: { type: "object", required: ["name", "section"], properties: {
+      name: { type: "string" }, section: { type: "string", enum: Object.keys(SEC), description: "venue אולם, photo צלם, music להקה, dress שמלה ואיפור, other שונות..." },
+      price: { type: "number", description: "בשקלים" }, included: { type: "string", description: "מה כלול בהצעה" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" },
+      status: { type: "string", enum: Object.keys(VS), description: "ברירת מחדל: quote (קיבלנו הצעה)" } } } },
+  { name: "update_vendor", description: "עדכון ספק: סטטוס, מחיר, מה כלול, טלפון, מייל, הערה. סטטוס closed (סגרנו) ממלא גם את משימת הסגירה במחברת. Updates a vendor by id.",
+    inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, status: { type: "string", enum: Object.keys(VS) }, price: { type: "number" }, included: { type: "string" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" } } } },
+  { name: "record_payment", description: "רישום תשלום לספק: מקדמה או תשלום עתידי עם תאריך, או סימון תשלום קיים כשולם. יום לפני תשלום שלא שולם נשלחת התראה. Adds a payment to a vendor, or marks one as paid.",
+    inputSchema: { type: "object", required: ["vendor_id"], properties: { vendor_id: { type: "string" }, payment_id: { type: "string", description: "לסימון תשלום קיים" }, amount: { type: "number" }, due: { type: "string", description: "YYYY-MM-DD" }, label: { type: "string", description: "למשל: מקדמה, יתרה" }, paid: { type: "boolean" } } } },
   { name: "get_wedding_details", description: "פרטי החתונה שמולאו: תאריך, ספקים ואנשי קשר (רב, אולם, צלם...), מחירים וטבלאות השוואה. Wedding date, vendors, contacts, prices and comparisons.",
     inputSchema: { type: "object", properties: {} } }
 ];
@@ -135,7 +163,7 @@ async function call(name, a, bref, by) {
     return { today, wedding_date: b.wedding || null, days_left: b.wedding ? Math.round((Date.parse(b.wedding) - Date.parse(today)) / 864e5) : null,
       late: pick(i => i.due && i.due < today), due_today: pick(i => i.due === today), urgent: pick(i => i.pri === 1),
       waiting_for_answer: pick(i => stOf(i) === "waiting"), decide_together: pick(i => stOf(i) === "decide"), in_progress: pick(i => stOf(i) === "doing"),
-      next_7_days: pick(i => i.due && i.due > today && i.due <= w, 10), progress: { done: L.length - open.length, total: L.length } };
+      next_7_days: pick(i => i.due && i.due > today && i.due <= w, 10), progress: { done: L.length - open.length, total: L.length }, money: (await money(bref, b, L)).money };
   }
   if (name === "suggest_improvement") {
     const idea = clean(a.idea, 600); if (!idea) throw new Error("idea is required");
@@ -144,11 +172,61 @@ async function call(name, a, bref, by) {
     const ref = await bref.collection("ideas").add({ text: idea, why: clean(a.why, 400) || null, at: Date.now(), by, from: "Muse", status: "new" });
     return { saved: true, id: ref.id, note: "הרעיון נשמר באפליקציה, בהגדרות תחת 'רעיונות לשיפור'. בני הזוג יחליטו אם להעביר אותו לפיתוח." };
   }
+  if (name === "list_vendors") {
+    let V = (await bref.collection("vendors").get()).docs.map(d => ({ id: d.id, ...d.data() }));
+    if (a.section && SEC[a.section]) V = V.filter(v => v.section === a.section);
+    return { vendors: V.map(vview) };
+  }
+  if (name === "add_vendor_quote" || name === "update_vendor") {
+    let ref, cur = null;
+    if (name === "update_vendor") { ref = bref.collection("vendors").doc(String(a.id || "")); const s0 = await ref.get(); if (!s0.exists) throw new Error("no vendor with id " + a.id + ". Use list_vendors"); cur = s0.data(); }
+    else {
+      const nm = clean(a.name, 120); if (!nm) throw new Error("name is required"); const sec = SEC[a.section] ? a.section : "other";
+      const same = (await bref.collection("vendors").get()).docs.find(d => (d.data().name || "").trim() === nm && d.data().section === sec);
+      if (same) { ref = same.ref; cur = same.data(); } else { ref = bref.collection("vendors").doc(); }
+    }
+    const p = {};
+    if (name === "add_vendor_quote") { p.name = clean(a.name, 120); p.section = SEC[a.section] ? a.section : "other"; if (!cur) { p.status = VS[a.status] ? a.status : "quote"; p.payments = []; p.at = Date.now(); p.by = by; p.via = "agent"; } }
+    if (VS[a.status]) p.status = a.status;
+    if (typeof a.price === "number" && isFinite(a.price) && a.price >= 0) p.price = a.price;
+    if (typeof a.included === "string") p.incl = clean(a.included, 600);
+    if (typeof a.phone === "string") p.phone = clean(a.phone, 40);
+    if (typeof a.email === "string") p.email = clean(a.email, 120);
+    if (typeof a.note === "string") p.note = clean(a.note, 800);
+    if (cur) await ref.update(p); else await ref.set(p);
+    const v = { id: ref.id, ...(cur || {}), ...p };
+    if (p.status === "closed" && (!cur || cur.status !== "closed")) {
+      const cl = bref.collection("items").doc(CLOSE_BY_SEC[v.section] || "-"); const cs = await cl.get();
+      if (cs.exists) { const ans = Object.assign({}, cs.data().ans || {}, { name: v.name }, v.phone ? { phone: v.phone } : {}, num(v.price) != null ? { price: v.price } : {}); await cl.update({ ans, done: true, doneAt: cs.data().doneAt || Date.now(), remAt: null }); }
+      if (v.task) { const t = bref.collection("items").doc(v.task); if ((await t.get()).exists) await t.update({ done: true, doneAt: Date.now(), remAt: null }); }
+    }
+    return { vendor: vview(v), updated_existing: !!cur };
+  }
+  if (name === "record_payment") {
+    const ref = bref.collection("vendors").doc(String(a.vendor_id || "")); const s0 = await ref.get();
+    if (!s0.exists) throw new Error("no vendor with id " + a.vendor_id + ". Use list_vendors");
+    const pays = Array.isArray(s0.data().payments) ? s0.data().payments.slice() : [];
+    if (a.payment_id) {
+      const k = pays.findIndex(p => p && p.id === a.payment_id); if (k < 0) throw new Error("no payment with id " + a.payment_id);
+      const p = Object.assign({}, pays[k]);
+      if (typeof a.paid === "boolean") { p.paid = a.paid; p.paidAt = a.paid ? Date.now() : null; }
+      if (typeof a.amount === "number" && a.amount > 0) p.amount = a.amount;
+      if (okDay(a.due)) p.due = a.due;
+      if (typeof a.label === "string") p.label = clean(a.label, 60);
+      pays[k] = p;
+    } else {
+      if (!(typeof a.amount === "number" && a.amount > 0)) throw new Error("amount is required");
+      if (pays.length >= 30) throw new Error("too many payments");
+      pays.push({ id: rid(), label: clean(a.label, 60) || (pays.length ? "" : "מקדמה"), amount: a.amount, due: okDay(a.due) ? a.due : null, paid: !!a.paid, paidAt: a.paid ? Date.now() : null });
+    }
+    await ref.update({ payments: pays });
+    return { vendor: vview({ id: ref.id, ...s0.data(), payments: pays }) };
+  }
   if (name === "get_wedding_details") {
     const b = (await bref.get()).data() || {}, L = await items();
     const filled = L.filter(i => (i.ans && Object.keys(i.ans).length) || (Array.isArray(i.opts) && i.opts.length)).map(view);
-    const total = L.reduce((s, i) => s + (i.ans && typeof i.ans.price === "number" ? i.ans.price : 0), 0);
-    return { wedding_date: b.wedding || null, days_left: b.wedding ? Math.round((Date.parse(b.wedding) - Date.parse(today)) / 864e5) : null, total_expenses_filled: total, details: filled,
+    const M = await money(bref, b, L);
+    return { wedding_date: b.wedding || null, days_left: b.wedding ? Math.round((Date.parse(b.wedding) - Date.parse(today)) / 864e5) : null, money: M.money, vendors: M.V.map(vview), details: filled,
       progress: { done: L.filter(i => i.done).length, total: L.length } };
   }
   throw new Error("unknown tool " + name);
@@ -179,7 +257,7 @@ exports.erusinMcp = functions.https.onRequest(async (req, res) => {
     try {
       if (method === "initialize") return rpc(id, { protocolVersion: (params && params.protocolVersion) || "2025-06-18", capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "chatuna-wedding", version: "1.0.0" },
-        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
+        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. הצעת מחיר שהגיעה: add_vendor_quote. תשלום: record_payment. סכומים בשקלים. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
       if (method === "ping") return rpc(id, {});
       if (method === "tools/list") return rpc(id, { tools: TOOLS });
       if (method === "tools/call") {
