@@ -3608,14 +3608,14 @@ const top=el("div","top");
     $("atCmdN").textContent=cHere.length?cHere.filter(s=>marks.has(s.id)).length+"/"+cHere.length:"";
     const uc=$("atCmd");uc.textContent="";uc.hidden=!showC;
     if(showC)cHere.forEach(s=>uc.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s,null,true));appMark(info.firstChild,s);
+      const info=el("div","info");info.append(nameWithNote(s));appMark(info.firstChild,s);
       info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s),showPk&&s.pakal?s.pakal:""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
     $("atSolH").hidden=true;
     const ul=$("atList");ul.textContent="";
     here.forEach(s=>ul.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s,null,true));appMark(info.firstChild,s);
+      const info=el("div","info");info.append(nameWithNote(s));appMark(info.firstChild,s);
       info.append(el("div","n3",[sqName(s),showPk&&s.pakal?s.pakal:"",multiView()?"":s.num||""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
@@ -3624,9 +3624,9 @@ const top=el("div","top");
     $("atEmpty").hidden=S.length>0;
     const ua=$("atAway");ua.textContent="";$("atAwayH").hidden=!away.length;
     if(L){away.forEach(({s,r})=>ua.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s,null,true),el("div","n3",r.text));inner.append(info,el("span","awaytag",r.tag));})));return;}
+      const info=el("div","info");info.append(nameWithNote(s),el("div","n3",r.text));inner.append(info,el("span","awaytag",r.tag));})));return;}
     away.forEach(({s,r})=>{const li=el("li","rollrow off");const inner=el("div","rolltrack");const body=el("div","rollbody");
-      const info=el("div","info");info.append(nameWithNote(s,null,true),el("div","n3",r.text));
+      const info=el("div","info");info.append(nameWithNote(s),el("div","n3",r.text));
       body.append(info,el("span","awaytag",r.tag),el("span","mini","‹"));inner.append(body);li.append(inner);
       li.classList.add("tap");li.onclick=()=>{location.hash="soldier-"+s.id;};ua.append(li);});
   }
@@ -5444,7 +5444,7 @@ const top=el("div","top");
       const act=S.filter(s=>!ex[s.id]),cnt=()=>{const n=act.filter(s=>marks.has(s.id)).length;progress($("trBar"),$("trCnt"),n,act.length);$("trCnt").textContent=n+" מתוך "+act.length+" עשו";};
       const ul=$("trRows");ul.textContent="";
       act.forEach(s=>{const row=rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["did."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(withPk(el("div","n1",nickOf(s)===String(s.nick||"").trim()&&s.nick?s.nick:s.name),s),el("div","n3",[s.nick?s.name:"",sqName(s)].filter(Boolean).join(" · ")));b.append(i);});ul.append(row);});
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",sqName(s)));b.append(i);});ul.append(row);});
       cnt();
       const ue=$("trEx");ue.textContent="";const E2=S.filter(s=>ex[s.id]);$("trExH").hidden=!E2.length;
       E2.forEach(s=>{const li=el("li");const i=el("div","info");i.append(el("div","n1",s.name),el("div","n3","פטור · "+ex[s.id]));
@@ -8528,7 +8528,7 @@ const top=el("div","top");
       c.append(el("div","mini","מסמנים מי ש"+chkPast(x.title)+" · נשאר "+chkLeft(x)+(x.addedByName?' · פתח: '+x.addedByName:"")));
       const g=el("div","chkgrid");
       ids.map(id=>soldierById(id)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{
-        const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,shortName(so.name)));
+        const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,String(so.nick||"").trim()||shortName(so.name)));
         b.onclick=async()=>{b.classList.toggle("on");b.firstChild.textContent=b.classList.contains("on")?"✓":"";
           const o={lastBy:uid};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))re();};
         g.append(b);});
@@ -9691,7 +9691,7 @@ const top=el("div","top");
       const cnt=()=>{const n=S.filter(s=>marks.has(s.id)).length;progress($("glBar"),$("glCnt"),n,S.length);$("glCnt").textContent=n+" מתוך "+S.length+" עומדים · "+(S.length-n)+" עוד לא";$("glCount").textContent=n+"/"+S.length;};
       const ul=$("glRows");ul.textContent="";
       S.forEach(s=>ul.append(rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["ok."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(withPk(el("div","n1",nickOf(s)===String(s.nick||"").trim()&&s.nick?s.nick:s.name),s),el("div","n3",[s.nick?s.name:"",sqName(s)].filter(Boolean).join(" · ")));b.append(i);})));
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",sqName(s)));b.append(i);})));
       cnt();
       const dd=$("glDel");dd.textContent="";dd.append(delBtn(async()=>{if(await remove("events/"+cur.id))location.hash="goals";},"מחיקת ההישג"));
       return;
