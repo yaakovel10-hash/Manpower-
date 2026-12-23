@@ -11,6 +11,8 @@ const TZ = "Asia/Jerusalem";
 const P = { me: "יעקב", wife: "חושן", herParents: "ההורים של חושן", myParents: "ההורים של יעקב" };
 const K = { task: "משימה", request: "בקשה", reminder: "תזכורת" };
 const PRI = { 1: "דחוף", 2: "רגיל", 3: "יכול לחכות" };
+const ST = { todo: "לא התחיל", doing: "בתהליך", waiting: "ממתין לתשובה", decide: "להחליט יחד", done: "בוצע" };
+const stOf = i => i.done ? "done" : ST[i.st] ? i.st : "todo";
 const SEC = { venue: "אולם ותאריך", photo: "צלם", dress: "שמלה, איפור ושיער", music: "להקה ומוזיקה", chuppah: "חופה וקידושין", rabbanut: "רבנות", shop: "קניות", invite: "הזמנות ומיתוג", clothes: "ביגוד ואביזרים", health: "בדיקה לפני החתונה", home: "הבית החדש", roles: "תפקידים וספקים", day: "יום החתונה", pics: "צילומים", mikveh: "מקווה", car: "רכב", after: "אחרי החתונה", sheva: "שבע ברכות", shabbat: "שבת חתן", other: "שונות" };
 
 const ilDay = (d = new Date()) => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d)) p[type] = value; return `${p.year}-${p.month}-${p.day}`; };
@@ -24,13 +26,18 @@ const okTime = s => typeof s === "string" && /^\d\d:\d\d$/.test(s);
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 
 function view(i) {
-  const o = { id: i.id, title: i.title, kind: K[i.kind] || K.task, people: ppl(i).map(k => P[k]), section: SEC[i.section] || SEC.other, urgency: PRI[i.pri] || PRI[2], done: !!i.done };
+  const o = { id: i.id, title: i.title, status: stOf(i), status_he: ST[stOf(i)], kind: K[i.kind] || K.task, people: ppl(i).map(k => P[k]), section: SEC[i.section] || SEC.other, urgency: PRI[i.pri] || PRI[2], done: !!i.done };
+  if (i.wait && stOf(i) === "waiting") o.waiting_for = i.wait;
+  if (Array.isArray(i.notes) && i.notes.length) o.notes = i.notes.slice(-5).map(n => ({ text: n.t, at: new Date(n.at).toISOString().slice(0, 16) }));
   if (i.due) o.due = i.due; if (i.time) o.time = i.time;
   if (i.ans && Object.keys(i.ans).length) o.details = i.ans;
   if (Array.isArray(i.opts) && i.opts.length) o.options = i.opts.map(x => ({ name: x.name, phone: x.phone, price: x.price, note: x.note, chosen: !!x.chosen }));
   return o;
 }
 
+const CHANGE_PROPS = { id: { type: "string" }, status: { type: "string", enum: Object.keys(ST), description: "todo לא התחיל, doing בתהליך, waiting ממתין לתשובה, decide להחליט יחד, done בוצע" },
+  waiting_for: { type: "string", description: "ממה מחכים, למשל: הצעת מחיר מאביתר" }, done: { type: "boolean" }, title: { type: "string" },
+  due: { type: ["string", "null"] }, time: { type: ["string", "null"] }, people: { type: "array", items: { type: "string", enum: Object.keys(P) } }, urgency: { type: "integer", enum: [1, 2, 3] } };
 const TOOLS = [
   { name: "list_tasks", description: "רשימת המשימות בהכנות לחתונה של יעקב וחושן. אפשר לסנן לפי טווח זמן, אדם, נושא או מילת חיפוש. Lists the couple's wedding-planning tasks (Hebrew).",
     inputSchema: { type: "object", properties: {
@@ -46,10 +53,14 @@ const TOOLS = [
       due: { type: "string", description: "תאריך YYYY-MM-DD" }, time: { type: "string", description: "שעה HH:MM, שעון ישראל. עם תאריך ושעה נשלחת התראה לטלפונים" },
       section: { type: "string", enum: Object.keys(SEC), description: "נושא מהמחברת" },
       urgency: { type: "integer", enum: [1, 2, 3], description: "1 דחוף, 2 רגיל, 3 יכול לחכות" } } } },
-  { name: "update_task", description: "עדכון משימה קיימת: סימון כבוצעה או לא, תאריך, שעה, כותרת, אנשים, דחיפות. Updates or completes a task by id (from list_tasks).",
-    inputSchema: { type: "object", required: ["id"], properties: {
-      id: { type: "string" }, done: { type: "boolean" }, title: { type: "string" }, due: { type: ["string", "null"] }, time: { type: ["string", "null"] },
-      people: { type: "array", items: { type: "string", enum: Object.keys(P) } }, urgency: { type: "integer", enum: [1, 2, 3] } } } },
+  { name: "update_task", description: "עדכון משימה קיימת: סטטוס (לא התחיל, בתהליך, ממתין לתשובה, להחליט יחד, בוצע), ממה מחכים, תאריך, שעה, כותרת, אנשים, דחיפות. Updates a task by id (from list_tasks). Keep the title short: history goes in add_note.",
+    inputSchema: { type: "object", required: ["id"], properties: CHANGE_PROPS } },
+  { name: "update_tasks", description: "כמה עדכונים בקריאה אחת, עם תוצאה לכל משימה. Several task updates in one call; returns a result per task.",
+    inputSchema: { type: "object", required: ["changes"], properties: { changes: { type: "array", maxItems: 50, items: { type: "object", required: ["id"], properties: CHANGE_PROPS } } } } },
+  { name: "add_note", description: "הוספת הערה להיסטוריה של משימה, למשל 'נשלח מייל לאביתר'. לא משנה את הכותרת. Adds a dated note to a task's history.",
+    inputSchema: { type: "object", required: ["id", "note"], properties: { id: { type: "string" }, note: { type: "string" } } } },
+  { name: "get_summary", description: "סיכום אחד: ימים לחתונה, באיחור, היום, דחופות, ממתינות לתשובה, להחליט יחד, הבאות בתור והתקדמות. One-call summary for a quick answer.",
+    inputSchema: { type: "object", properties: {} } },
   { name: "suggest_improvement", description: "רישום רעיון לשיפור אפליקציית החתונה עצמה (יכולת חדשה, משהו שחסר או לא נוח). הרעיון מופיע לבני הזוג באפליקציה, והם מחליטים אם להעביר אותו לפיתוח. Saves an idea for improving the wedding app itself; the couple reviews it.",
     inputSchema: { type: "object", required: ["idea"], properties: {
       idea: { type: "string", description: "הרעיון, בעברית, משפט או שניים: מה כדאי להוסיף או לשנות באפליקציה" },
@@ -58,6 +69,24 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {} } }
 ];
 
+// one change to one task (used by update_task and update_tasks)
+async function change(bref, a) {
+  const ref = bref.collection("items").doc(String(a.id || "")); const snap = await ref.get();
+  if (!snap.exists) throw new Error("no task with id " + a.id + ". Use list_tasks to get ids");
+  const cur = snap.data(), p = {};
+  if (typeof a.title === "string" && clean(a.title, 300)) p.title = clean(a.title, 300);
+  if (a.due === null || okDay(a.due)) { p.due = a.due; p.dueAuto = false; }
+  if (a.time === null || okTime(a.time)) p.time = a.time;
+  if (Array.isArray(a.people)) { const pp = [...new Set(a.people.filter(k => P[k]))]; if (pp.length) { p.people = pp; p.person = pp[0]; } }
+  if ([1, 2, 3].includes(a.urgency)) p.pri = a.urgency;
+  if (typeof a.done === "boolean") { p.done = a.done; p.doneAt = a.done ? Date.now() : null; }
+  if (ST[a.status]) { if (a.status === "done") { p.done = true; p.doneAt = Date.now(); } else { p.st = a.status; if (cur.done) { p.done = false; p.doneAt = null; } } }
+  if (typeof a.waiting_for === "string") { p.wait = clean(a.waiting_for, 200) || null; if (p.wait && !p.done) { p.st = "waiting"; } }
+  const n = { ...cur, ...p }; p.remAt = remAtOf(n); if (p.remAt !== cur.remAt) p.remSent = false;
+  await ref.update(p);
+  if (p.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || p.remAt < b.remNext) t.update(bref, { remNext: p.remAt }); });
+  return view({ id: ref.id, ...n, ...p });
+}
 async function call(name, a, bref, by) {
   const today = ilDay();
   const items = async () => (await bref.collection("items").get()).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -84,20 +113,29 @@ async function call(name, a, bref, by) {
     if (i.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || i.remAt < b.remNext) t.update(bref, { remNext: i.remAt }); });
     return { added: view({ id: ref.id, ...i }) };
   }
-  if (name === "update_task") {
+  if (name === "update_task") return { updated: await change(bref, a) };
+  if (name === "update_tasks") {
+    const ch = Array.isArray(a.changes) ? a.changes.slice(0, 50) : [], results = [];
+    for (const c of ch) { try { results.push({ id: c.id, ok: true, task: await change(bref, c) }); } catch (e) { results.push({ id: c.id, ok: false, error: String(e.message || e) }); } }
+    return { results };
+  }
+  if (name === "add_note") {
     const ref = bref.collection("items").doc(String(a.id || "")); const snap = await ref.get();
-    if (!snap.exists) throw new Error("no task with this id. Use list_tasks to get ids");
-    const cur = snap.data(), p = {};
-    if (typeof a.title === "string" && clean(a.title, 300)) p.title = clean(a.title, 300);
-    if (a.due === null || okDay(a.due)) { p.due = a.due; p.dueAuto = false; }
-    if (a.time === null || okTime(a.time)) p.time = a.time;
-    if (Array.isArray(a.people)) { const pp = [...new Set(a.people.filter(k => P[k]))]; if (pp.length) { p.people = pp; p.person = pp[0]; } }
-    if ([1, 2, 3].includes(a.urgency)) p.pri = a.urgency;
-    if (typeof a.done === "boolean") { p.done = a.done; p.doneAt = a.done ? Date.now() : null; }
-    const n = { ...cur, ...p }; p.remAt = remAtOf(n); if (p.remAt !== cur.remAt) p.remSent = false;
-    await ref.update(p);
-    if (p.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || p.remAt < b.remNext) t.update(bref, { remNext: p.remAt }); });
-    return { updated: view({ id: ref.id, ...n, ...p }) };
+    if (!snap.exists) throw new Error("no task with id " + a.id);
+    const t = clean(a.note, 600); if (!t) throw new Error("note is required");
+    const notes = [...(Array.isArray(snap.data().notes) ? snap.data().notes : []), { t, by: "agent", at: Date.now() }].slice(-60);
+    await ref.update({ notes });
+    return { added: true, notes: notes.length };
+  }
+  if (name === "get_summary") {
+    const b = (await bref.get()).data() || {}, L = await items(), open = L.filter(i => !i.done), w = addDays(today, 7);
+    const pick = (f, n = 15) => open.filter(f).slice(0, n).map(view);
+    const byDue = (x, y) => (x.due || "9") < (y.due || "9") ? -1 : 1;
+    open.sort(byDue);
+    return { today, wedding_date: b.wedding || null, days_left: b.wedding ? Math.round((Date.parse(b.wedding) - Date.parse(today)) / 864e5) : null,
+      late: pick(i => i.due && i.due < today), due_today: pick(i => i.due === today), urgent: pick(i => i.pri === 1),
+      waiting_for_answer: pick(i => stOf(i) === "waiting"), decide_together: pick(i => stOf(i) === "decide"), in_progress: pick(i => stOf(i) === "doing"),
+      next_7_days: pick(i => i.due && i.due > today && i.due <= w, 10), progress: { done: L.length - open.length, total: L.length } };
   }
   if (name === "suggest_improvement") {
     const idea = clean(a.idea, 600); if (!idea) throw new Error("idea is required");
@@ -141,7 +179,7 @@ exports.erusinMcp = functions.https.onRequest(async (req, res) => {
     try {
       if (method === "initialize") return rpc(id, { protocolVersion: (params && params.protocolVersion) || "2025-06-18", capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "chatuna-wedding", version: "1.0.0" },
-        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). להוספה: add_task. לסימון כבוצע או עדכון: קודם list_tasks לקבלת id ואז update_task. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
+        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
       if (method === "ping") return rpc(id, {});
       if (method === "tools/list") return rpc(id, { tools: TOOLS });
       if (method === "tools/call") {
