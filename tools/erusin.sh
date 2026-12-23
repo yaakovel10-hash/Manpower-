@@ -94,6 +94,11 @@ BLOCK = r'''
       allow create: if request.auth != null && request.auth.uid in getAfter(/databases/$(database)/documents/erusinBoards/$(request.resource.data.board)).data.members;
       allow delete: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/erusinBoards/$(resource.data.board)).data.members;
     }
+    match /erusinKeys/{k} {
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.auth.uid in get(/databases/$(database)/documents/erusinBoards/$(request.resource.data.board)).data.members;
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
     match /erusinPush/{t} {
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
@@ -118,8 +123,8 @@ else
   npx -y firebase-tools@13 deploy --only firestore:rules --project $P --force >/tmp/e1.log 2>&1 && ok "החוקים עלו" || { tail -20 /tmp/e1.log; warn "החוקים לא עלו. שלח צילום של המסך הזה."; exit 1; }
 fi
 
-echo "2/2 תזכורות וסיכום בוקר"
+echo "2/2 תזכורות, סיכום בוקר וחיבור ל-Muse"
 npm --prefix functions install --silent >/dev/null 2>&1
-npx -y firebase-tools@13 deploy --only functions:erusinTick --project $P --force >/tmp/e2.log 2>&1 && ok "הפונקציה עלתה" || { tail -25 /tmp/e2.log; warn "הפונקציה לא עלתה. שלח צילום של המסך הזה."; exit 1; }
+npx -y firebase-tools@13 deploy --only functions:erusinTick,functions:erusinMcp --project $P --force >/tmp/e2.log 2>&1 && ok "הפונקציה עלתה" || { tail -25 /tmp/e2.log; warn "הפונקציה לא עלתה. שלח צילום של המסך הזה."; exit 1; }
 echo ""
 echo "סיימנו. אפשר לפתוח את האפליקציה: https://yaakovel10-hash.github.io/erusin/"

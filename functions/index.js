@@ -363,3 +363,5 @@ exports.moveMember = functions.https.onRequest(async (req, res) => {
     return res.json({ ok: true });
   } catch (e) { console.error("moveMember", e); return res.status(500).json({ error: "failed" }); }
 });
+// חתונה: חיבור ל-Muse ולסוכנים אחרים (MCP) – ראו erusin_mcp.js
+Object.assign(exports, require("./erusin_mcp"));
