@@ -40,6 +40,7 @@ const remAtOf = i => { if (i.done || !i.due) return null; const t = i.time || (i
 const ppl = i => (Array.isArray(i.people) && i.people.length ? i.people : [i.person || "me"]).filter(k => P[k]);
 const okDay = s => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s);
 const okTime = s => typeof s === "string" && /^\d\d:\d\d$/.test(s);
+const RSVP = { pending: "לא ענו", yes: "מגיעים", maybe: "אולי", no: "לא מגיעים" };
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 
 function view(i) {
@@ -93,9 +94,24 @@ const TOOLS = [
     inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, status: { type: "string", enum: Object.keys(VS) }, price: { type: "number" }, included: { type: "string" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" } } } },
   { name: "record_payment", description: "רישום תשלום לספק: מקדמה או תשלום עתידי עם תאריך, או סימון תשלום קיים כשולם. יום לפני תשלום שלא שולם נשלחת התראה. Adds a payment to a vendor, or marks one as paid.",
     inputSchema: { type: "object", required: ["vendor_id"], properties: { vendor_id: { type: "string" }, payment_id: { type: "string", description: "לסימון תשלום קיים" }, amount: { type: "number" }, due: { type: "string", description: "YYYY-MM-DD" }, label: { type: "string", description: "למשל: מקדמה, יתרה" }, paid: { type: "boolean" } } } },
+  { name: "list_guests", description: "רשימת האורחים וסיכום: כמה הוזמנו, אישרו, לא ענו, לא מגיעים, לפי צד וקבוצה, והתחייבות לאולם. אפשר לסנן לפי סטטוס הגעה או לחפש שם. Lists guests and RSVP counts.",
+    inputSchema: { type: "object", properties: { rsvp: { type: "string", enum: Object.keys(RSVP) }, search: { type: "string" } } } },
+  { name: "add_guests", description: "הוספת אורחים (עד 200 בבת אחת). כל אורח: שם, כמה איש, טלפון, צד (me צד יעקב, wife צד חושן, both משותף) וקבוצה. Adds guests.",
+    inputSchema: { type: "object", required: ["guests"], properties: { guests: { type: "array", maxItems: 200, items: { type: "object", required: ["name"], properties: {
+      name: { type: "string" }, count: { type: "number" }, phone: { type: "string" }, side: { type: "string", enum: ["me", "wife", "both"] }, group: { type: "string" }, food: { type: "string", description: "רגישות באוכל" }, shuttle: { type: "boolean" } } } } } } },
+  { name: "set_guest_rsvp", description: "עדכון אישור הגעה של אורח לפי id (מ-list_guests): yes מגיעים, no לא מגיעים, maybe אולי, pending לא ענו. אפשר לעדכן גם כמה איש. Sets a guest's RSVP.",
+    inputSchema: { type: "object", required: ["id", "rsvp"], properties: { id: { type: "string" }, rsvp: { type: "string", enum: Object.keys(RSVP) }, count: { type: "number" }, food: { type: "string" }, shuttle: { type: "boolean" } } } },
   { name: "get_wedding_details", description: "פרטי החתונה שמולאו: תאריך, ספקים ואנשי קשר (רב, אולם, צלם...), מחירים וטבלאות השוואה. Wedding date, vendors, contacts, prices and comparisons.",
     inputSchema: { type: "object", properties: {} } }
 ];
+
+const gN = g => Math.max(1, Math.min(50, Math.round(Number(g.count) || 1)));
+async function guestStats(bref, b) {
+  const G = (await bref.collection("guests").get()).docs.map(d => ({ id: d.id, ...d.data() })), sum = f => G.filter(f).reduce((s, g) => s + gN(g), 0);
+  return { G, stats: { invited: sum(() => true), yes: sum(g => g.rsvp === "yes"), maybe: sum(g => g.rsvp === "maybe"), no: sum(g => g.rsvp === "no"), pending: sum(g => !RSVP[g.rsvp] || g.rsvp === "pending"),
+    venue_commitment: Number(b.guestCommit) || null, families: G.length, side_jacob: sum(g => g.side === "me"), side_hoshen: sum(g => g.side === "wife"), shared: sum(g => !g.side || g.side === "both") } };
+}
+const gview = g => ({ id: g.id, name: g.name, count: gN(g), rsvp: RSVP[g.rsvp] ? g.rsvp : "pending", side: g.side || "both", group: g.group || null, phone: g.phone || null, food: g.food || null, shuttle: !!g.shuttle });
 
 // one change to one task (used by update_task and update_tasks)
 async function change(bref, a) {
@@ -166,7 +182,26 @@ async function call(name, a, bref, by) {
     return { today, wedding_date: b.wedding || null, days_left: b.wedding ? Math.round((Date.parse(b.wedding) - Date.parse(today)) / 864e5) : null,
       late: pick(i => i.due && i.due < today), due_today: pick(i => i.due === today), urgent: pick(i => i.pri === 1),
       waiting_for_answer: pick(i => stOf(i) === "waiting"), decide_together: pick(i => stOf(i) === "decide"), in_progress: pick(i => stOf(i) === "doing"),
-      next_7_days: pick(i => i.due && i.due > today && i.due <= w, 10), progress: { done: L.length - open.length, total: L.length }, money: (await money(bref, b, L)).money };
+      next_7_days: pick(i => i.due && i.due > today && i.due <= w, 10), progress: { done: L.length - open.length, total: L.length }, money: (await money(bref, b, L)).money, guests: (await guestStats(bref, b)).stats };
+  }
+  if (name === "list_guests") {
+    const b = (await bref.get()).data() || {}, { G, stats } = await guestStats(bref, b), q = clean(a.search, 60);
+    let L = G; if (RSVP[a.rsvp]) L = L.filter(g => (RSVP[g.rsvp] ? g.rsvp : "pending") === a.rsvp); if (q) L = L.filter(g => (g.name || "").includes(q) || (g.group || "").includes(q));
+    return { stats, guests: L.slice(0, 300).map(gview), more: Math.max(0, L.length - 300) };
+  }
+  if (name === "add_guests") {
+    const list = (Array.isArray(a.guests) ? a.guests : []).slice(0, 200).map(g => ({ name: clean(g && g.name, 80), count: gN(g || {}), phone: clean(g && g.phone, 30) || "", side: ["me", "wife", "both"].includes(g && g.side) ? g.side : "both",
+      group: clean(g && g.group, 40) || "", food: clean(g && g.food, 60) || "", shuttle: !!(g && g.shuttle), rsvp: "pending", table: null, note: "", at: Date.now(), by })).filter(g => g.name);
+    if (!list.length) throw new Error("guests is empty");
+    const have = (await bref.collection("guests").get()).size; if (have + list.length > 1500) throw new Error("יותר מ-1500 שורות אורחים");
+    const batch = db.batch(), ids = []; list.forEach(g => { const r = bref.collection("guests").doc(); ids.push(r.id); batch.set(r, g); }); await batch.commit();
+    return { added: list.length, ids };
+  }
+  if (name === "set_guest_rsvp") {
+    const ref = bref.collection("guests").doc(String(a.id || "")), s0 = await ref.get(); if (!s0.exists) throw new Error("no guest with id " + a.id + ". Use list_guests");
+    if (!RSVP[a.rsvp]) throw new Error("rsvp must be one of " + Object.keys(RSVP).join(", "));
+    const p = { rsvp: a.rsvp }; if (a.count != null) p.count = gN(a); if (typeof a.food === "string") p.food = clean(a.food, 60) || ""; if (typeof a.shuttle === "boolean") p.shuttle = a.shuttle; if (a.rsvp === "no") p.table = null;
+    await ref.update(p); return gview({ id: ref.id, ...s0.data(), ...p });
   }
   if (name === "suggest_improvement") {
     const idea = clean(a.idea, 600); if (!idea) throw new Error("idea is required");
@@ -261,7 +296,7 @@ exports.erusinMcp = functions.https.onRequest(async (req, res) => {
     try {
       if (method === "initialize") return rpc(id, { protocolVersion: (params && params.protocolVersion) || "2025-06-18", capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "chatuna-wedding", version: "1.0.0" },
-        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. הצעת מחיר שהגיעה: add_vendor_quote. תשלום: record_payment. סכומים בשקלים. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
+        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. הצעת מחיר שהגיעה: add_vendor_quote. תשלום: record_payment. אורחים: list_guests, add_guests, set_guest_rsvp. סכומים בשקלים. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
       if (method === "ping") return rpc(id, {});
       if (method === "tools/list") return rpc(id, { tools: TOOLS });
       if (method === "tools/call") {

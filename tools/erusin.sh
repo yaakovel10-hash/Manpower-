@@ -90,6 +90,14 @@ BLOCK = r'''
       match /items/{i} { allow read, write: if eMember(); }
       match /ideas/{x} { allow read, write: if eMember(); }
       match /vendors/{v} { allow read, write: if eMember(); }
+      match /guests/{g} { allow read, write: if eMember(); }
+      match /docs/{d} {
+        allow read, write: if eMember();
+        match /parts/{p} {
+          allow read, delete: if eMember();
+          allow create, update: if eMember() && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string && request.resource.data.d.size() <= 900000;
+        }
+      }
     }
     match /erusinJoin/{t} {
       allow get: if request.auth != null;
@@ -127,6 +135,6 @@ fi
 
 echo "2/2 תזכורות, סיכום בוקר וחיבור ל-Muse"
 npm --prefix functions install --silent >/dev/null 2>&1
-npx -y firebase-tools@13 deploy --only functions:erusinTick,functions:erusinMcp --project $P --force >/tmp/e2.log 2>&1 && ok "הפונקציה עלתה" || { tail -25 /tmp/e2.log; warn "הפונקציה לא עלתה. שלח צילום של המסך הזה."; exit 1; }
+npx -y firebase-tools@13 deploy --only functions:erusinTick,functions:erusinMcp,functions:erusinDay --project $P --force >/tmp/e2.log 2>&1 && ok "הפונקציה עלתה" || { tail -25 /tmp/e2.log; warn "הפונקציה לא עלתה. שלח צילום של המסך הזה."; exit 1; }
 echo ""
 echo "סיימנו. אפשר לפתוח את האפליקציה: https://yaakovel10-hash.github.io/erusin/"
