@@ -7663,6 +7663,7 @@ const top=el("div","top");
           shTog(B,"סטטוס קבוע על מסך הנעילה","התראה אחת שקטה שמתעדכנת: מה עכשיו בלו\"ז, כמה בבסיס, ממתינים ומשימות. בלי צליל, מתחלפת במקום",stOn(),v=>{stSet(v).then(ok=>{if(ok)toast(v?"הסטטוס יופיע על מסך הנעילה":"הסטטוס כובה");});});}}
       {const FN={mil:"צבאי",clean:"נקי",plex:"קודם"},fsum=()=>"גופן "+FN[["mil","clean","plex"].find(k=>document.documentElement.classList.contains("f-"+k))||"mil"]+(showPk?' · פק"לים מוצגים':"");
         const g=shGroup(b,"🎨 תצוגה",fsum()),B=g.body;
+      shTog(B,"טקסט דק יותר","כל הטקסט באפליקציה פחות מודגש. רק בטלפון הזה",(()=>{try{return localStorage.getItem("mp-thin")==="1";}catch(_){return false;}})(),v=>{try{localStorage.setItem("mp-thin",v?"1":"0");}catch(_){}document.documentElement.classList.toggle("thin",v);});
       {const F=window.__FONTS||{},cur=["mil","clean","plex"].find(k=>document.documentElement.classList.contains("f-"+k))||"mil";
         // load all three once so each button shows its own font
         Object.keys(F).forEach(k=>{if(document.getElementById("fontpv-"+k)||document.documentElement.classList.contains("f-"+k))return;const l=document.createElement("link");l.rel="stylesheet";l.id="fontpv-"+k;l.href="https://fonts.googleapis.com/css2?"+F[k]+"&display=swap";document.head.append(l);});
