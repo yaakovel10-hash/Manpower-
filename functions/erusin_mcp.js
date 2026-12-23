@@ -50,6 +50,10 @@ const TOOLS = [
     inputSchema: { type: "object", required: ["id"], properties: {
       id: { type: "string" }, done: { type: "boolean" }, title: { type: "string" }, due: { type: ["string", "null"] }, time: { type: ["string", "null"] },
       people: { type: "array", items: { type: "string", enum: Object.keys(P) } }, urgency: { type: "integer", enum: [1, 2, 3] } } } },
+  { name: "suggest_improvement", description: "רישום רעיון לשיפור אפליקציית החתונה עצמה (יכולת חדשה, משהו שחסר או לא נוח). הרעיון מופיע לבני הזוג באפליקציה, והם מחליטים אם להעביר אותו לפיתוח. Saves an idea for improving the wedding app itself; the couple reviews it.",
+    inputSchema: { type: "object", required: ["idea"], properties: {
+      idea: { type: "string", description: "הרעיון, בעברית, משפט או שניים: מה כדאי להוסיף או לשנות באפליקציה" },
+      why: { type: "string", description: "למה זה יעזור (לא חובה)" } } } },
   { name: "get_wedding_details", description: "פרטי החתונה שמולאו: תאריך, ספקים ואנשי קשר (רב, אולם, צלם...), מחירים וטבלאות השוואה. Wedding date, vendors, contacts, prices and comparisons.",
     inputSchema: { type: "object", properties: {} } }
 ];
@@ -95,6 +99,13 @@ async function call(name, a, bref, by) {
     if (p.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || p.remAt < b.remNext) t.update(bref, { remNext: p.remAt }); });
     return { updated: view({ id: ref.id, ...n, ...p }) };
   }
+  if (name === "suggest_improvement") {
+    const idea = clean(a.idea, 600); if (!idea) throw new Error("idea is required");
+    const open = (await bref.collection("ideas").get()).docs.filter(d => d.data().status !== "done").length;
+    if (open >= 50) throw new Error("יש כבר 50 רעיונות פתוחים. בני הזוג צריכים לעבור עליהם קודם");
+    const ref = await bref.collection("ideas").add({ text: idea, why: clean(a.why, 400) || null, at: Date.now(), by, from: "Muse", status: "new" });
+    return { saved: true, id: ref.id, note: "הרעיון נשמר באפליקציה, בהגדרות תחת 'רעיונות לשיפור'. בני הזוג יחליטו אם להעביר אותו לפיתוח." };
+  }
   if (name === "get_wedding_details") {
     const b = (await bref.get()).data() || {}, L = await items();
     const filled = L.filter(i => (i.ans && Object.keys(i.ans).length) || (Array.isArray(i.opts) && i.opts.length)).map(view);
@@ -130,7 +141,7 @@ exports.erusinMcp = functions.https.onRequest(async (req, res) => {
     try {
       if (method === "initialize") return rpc(id, { protocolVersion: (params && params.protocolVersion) || "2025-06-18", capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "chatuna-wedding", version: "1.0.0" },
-        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). להוספה: add_task. לסימון כבוצע או עדכון: קודם list_tasks לקבלת id ואז update_task. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
+        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). להוספה: add_task. לסימון כבוצע או עדכון: קודם list_tasks לקבלת id ואז update_task. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
       if (method === "ping") return rpc(id, {});
       if (method === "tools/list") return rpc(id, { tools: TOOLS });
       if (method === "tools/call") {

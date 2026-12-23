@@ -88,6 +88,7 @@ BLOCK = r'''
             && get(/databases/$(database)/documents/erusinJoin/$(request.resource.data.via)).data.board == b));
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
       match /items/{i} { allow read, write: if eMember(); }
+      match /ideas/{x} { allow read, write: if eMember(); }
     }
     match /erusinJoin/{t} {
       allow get: if request.auth != null;
