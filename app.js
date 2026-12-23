@@ -2474,8 +2474,11 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   }
   let pendC={a:null,m:null};
   function pendOf(sid){const a=visRO(requests);if(pendC.a!==a){const m=new Map();a.forEach(r=>{if(r.status!=="pending")return;if(!m.has(r.soldierId))m.set(r.soldierId,[]);m.get(r.soldierId).push(r);});pendC={a,m};}return pendC.m.get(sid)||[];}
-  function nameWithNote(s,cls){
-    const d=el("div",(cls||"n1")+" nwn");d.append(el("span","nwt",s.name||""));{const p=pkSpan(s);if(p){d.append(p);d.classList.add("haspk");}}
+  // a soldier's nickname, for places with no room for the whole name (else his first name)
+  const nickOf=s=>String(s&&s.nick||"").trim()||cleanName(String(s&&s.name||"")).split(" ")[0];
+  function nameWithNote(s,cls,short){
+    const nk=short&&String(s.nick||"").trim();
+    const d=el("div",(cls||"n1")+" nwn");d.append(el("span","nwt",nk||s.name||""));if(nk){d.title=s.name||"";d.append(el("span","nwfull",s.name||""));}{const p=pkSpan(s);if(p){d.append(p);d.classList.add("haspk");}}
     const N=sNotes(s);
     if(N.length){const b=el("button","ndot");b.type="button";const t=N.map(g=>g.text).join(" · ");b.title=t;b.setAttribute("aria-label","הערות: "+t);
       if(N.length>1)b.dataset.n=N.length;
@@ -2498,7 +2501,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const mk="dl:"+s.id,marks=new Set(L.filter(x=>listItems(x).some(i=>i.sid===s.id)).map(x=>x.id));setMarks(mk,marks);
     {// send him, on WhatsApp, the lists he isn't marked on yet
       const li=el("li","dlsend");const b=el("button","dlsendbtn");b.type="button";
-      const upd=()=>{const n=L.filter(x=>!getMarks(mk).has(x.id)).length;b.textContent=n?"📤 לשלוח ל"+(String(s.name||"").split(" ")[0]||"חייל")+" במה הוא לא מסומן ("+n+")":"✓ מסומן בכל הרשימות";b.disabled=!n;};
+      const upd=()=>{const n=L.filter(x=>!getMarks(mk).has(x.id)).length;b.textContent=n?"📤 לשלוח ל"+(nickOf(s)||"חייל")+" במה הוא לא מסומן ("+n+")":"✓ מסומן בכל הרשימות";b.disabled=!n;};
       b.onclick=()=>{const miss=L.filter(x=>!getMarks(mk).has(x.id)).sort((a,c)=>(a.at||0)-(c.at||0));if(!miss.length)return;
         const txt=miss.map((x,i)=>(i+1)+". "+(x.title||"רשימה")).join("\n");
         const ph=String(s.phone||"").replace(/\D/g,"").replace(/^0/,"972");
@@ -2698,7 +2701,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("dEdit").onclick=()=>{
     const s=soldierById(curSoldier);if(!s)return;
     const f=$("dEditForm");if(!f.hidden){f.hidden=true;return;}
-    $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";sqSync("deRole","deSquad");$("dePhone").value=s.phone||"";$("dePakal").value=s.pakal||"";
+    $("deRole").value=s.role||"חייל";$("deName").value=s.name||"";$("deNick").value=s.nick||"";$("deNum").value=s.num||"";$("deSquad").value=s.squad||"";sqSync("deRole","deSquad");$("dePhone").value=s.phone||"";$("dePakal").value=s.pakal||"";
     dePhotoData=null;const pv=$("dePrev");pv.innerHTML="";pv.style.backgroundImage=s.photo?"url("+s.photo+")":"";pv.style.backgroundSize="cover";if(!s.photo)pv.innerHTML=personSvg;
     showErr("deErr","");f.hidden=false;f.scrollIntoView({block:"nearest"});
     const dd=$("deDup");dd.textContent="";
@@ -2730,7 +2733,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     const s=soldierById(curSoldier);if(!s)return;
     const num=$("deNum").value.trim();
     if(num&&vis(soldiers).some(x=>x.id!==s.id&&x.num===num))return showErr("deErr","כבר קיים חייל עם המספר האישי הזה.");
-    const data={role:$("deRole").value,name:$("deName").value.trim(),num,squad:sqNeeded($("deRole").value)?$("deSquad").value:"",phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
+    const data={role:$("deRole").value,name:$("deName").value.trim(),nick:$("deNick").value.trim(),num,squad:sqNeeded($("deRole").value)?$("deSquad").value:"",phone:$("dePhone").value.trim(),pakal:$("dePakal").value.trim()};
     {const nu=unitForRole(s.unit,data.role);if(nu){data.unit=nu;data.squad="";setTimeout(()=>toast(data.role+" – הועבר מהמחלקה לרמת "+(roleLevel(data.role)===3?"הפלוגה":roleLevel(data.role)===2?"הגדוד":"החטיבה")),400);}}
     if(dePhotoData)data.photo=dePhotoData;
     const b=$("deSave");b.disabled=true;const ok=await patch("soldiers/"+s.id,data,"deErr");b.disabled=false;
@@ -3593,14 +3596,14 @@ const top=el("div","top");
     $("atCmdN").textContent=cHere.length?cHere.filter(s=>marks.has(s.id)).length+"/"+cHere.length:"";
     const uc=$("atCmd");uc.textContent="";uc.hidden=!showC;
     if(showC)cHere.forEach(s=>uc.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s));appMark(info.firstChild,s);
+      const info=el("div","info");info.append(nameWithNote(s,null,true));appMark(info.firstChild,s);
       info.append(el("div","n3",[s.role&&s.role!=="חייל"?s.role:"מפקד",sqName(s),showPk&&s.pakal?s.pakal:""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
     $("atSolH").hidden=true;
     const ul=$("atList");ul.textContent="";
     here.forEach(s=>ul.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s));appMark(info.firstChild,s);
+      const info=el("div","info");info.append(nameWithNote(s,null,true));appMark(info.firstChild,s);
       info.append(el("div","n3",[sqName(s),showPk&&s.pakal?s.pakal:"",multiView()?"":s.num||""].filter(Boolean).join(" · ")));
       inner.append(info,profBtn(s.id));
     })));
@@ -3609,9 +3612,9 @@ const top=el("div","top");
     $("atEmpty").hidden=S.length>0;
     const ua=$("atAway");ua.textContent="";$("atAwayH").hidden=!away.length;
     if(L){away.forEach(({s,r})=>ua.append(rollRow(s.id,marks,mk,onCh,inner=>{
-      const info=el("div","info");info.append(nameWithNote(s),el("div","n3",r.text));inner.append(info,el("span","awaytag",r.tag));})));return;}
+      const info=el("div","info");info.append(nameWithNote(s,null,true),el("div","n3",r.text));inner.append(info,el("span","awaytag",r.tag));})));return;}
     away.forEach(({s,r})=>{const li=el("li","rollrow off");const inner=el("div","rolltrack");const body=el("div","rollbody");
-      const info=el("div","info");info.append(nameWithNote(s),el("div","n3",r.text));
+      const info=el("div","info");info.append(nameWithNote(s,null,true),el("div","n3",r.text));
       body.append(info,el("span","awaytag",r.tag),el("span","mini","‹"));inner.append(body);li.append(inner);
       li.classList.add("tap");li.onclick=()=>{location.hash="soldier-"+s.id;};ua.append(li);});
   }
@@ -5245,7 +5248,7 @@ const top=el("div","top");
       if(t==="pass"){const ok=cv.filter(([,v])=>v===1).length;row.append(fdStat(cv.length?Math.round(ok/cv.length*100)+"%":"—","עברו"),fdStat(String(ok),"עברו"),fdStat(String(cv.length-ok),"לא עברו"));}
       else{const best=cv.slice().sort((a,b)=>low?a[1]-b[1]:b[1]-a[1])[0],bs=best&&S.find(s=>s.id===best[0]);
         const ch=prev!=null&&ca!=null?ca-prev:null,better=ch!=null&&(low?ch<0:ch>0),dl=fitDelta(ch,t,act),chTxt=ch==null||Math.abs(ch)<1e-9?"—":(better?"▲ ":"▼ ")+dl.v;
-        row.append(fdStat(ca!=null?fmtFit(ca,t):"—","ממוצע"),fdBest(best?fmtFit(best[1],t):"—","הכי טוב"+(bs?" · "+cleanName(bs.name).split(" ")[0]:"")),fdDelta(chTxt,ch==null||Math.abs(ch)<1e-9?"":dl.u,ch==null||Math.abs(ch)<1e-9?"מהמדידה הקודמת":dl.w+" מהמדידה הקודמת",ch==null?"":better?"up":"dn"));}
+        row.append(fdStat(ca!=null?fmtFit(ca,t):"—","ממוצע"),fdBest(best?fmtFit(best[1],t):"—","הכי טוב"+(bs?" · "+nickOf(bs):"")),fdDelta(chTxt,ch==null||Math.abs(ch)<1e-9?"":dl.u,ch==null||Math.abs(ch)<1e-9?"מהמדידה הקודמת":dl.w+" מהמדידה הקודמת",ch==null?"":better?"up":"dn"));}
       c.append(row);
       if(t!=="pass"){const ch=el("div","fdcharts"),l=el("div"),r=el("div");
         l.append(fdLine(pts,t,low,anim,ci),el("div","fdcap",pts.length>1?"ממוצע לאורך זמן"+(low?" (נמוך = טוב)":""):"עוד מדידה אחת ונראה מגמה"));
@@ -5429,7 +5432,7 @@ const top=el("div","top");
       const act=S.filter(s=>!ex[s.id]),cnt=()=>{const n=act.filter(s=>marks.has(s.id)).length;progress($("trBar"),$("trCnt"),n,act.length);$("trCnt").textContent=n+" מתוך "+act.length+" עשו";};
       const ul=$("trRows");ul.textContent="";
       act.forEach(s=>{const row=rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["did."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",sqName(s)));b.append(i);});ul.append(row);});
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",nickOf(s)===String(s.nick||"").trim()&&s.nick?s.nick:s.name),s),el("div","n3",[s.nick?s.name:"",sqName(s)].filter(Boolean).join(" · ")));b.append(i);});ul.append(row);});
       cnt();
       const ue=$("trEx");ue.textContent="";const E2=S.filter(s=>ex[s.id]);$("trExH").hidden=!E2.length;
       E2.forEach(s=>{const li=el("li");const i=el("div","info");i.append(el("div","n1",s.name),el("div","n3","פטור · "+ex[s.id]));
@@ -9676,7 +9679,7 @@ const top=el("div","top");
       const cnt=()=>{const n=S.filter(s=>marks.has(s.id)).length;progress($("glBar"),$("glCnt"),n,S.length);$("glCnt").textContent=n+" מתוך "+S.length+" עומדים · "+(S.length-n)+" עוד לא";$("glCount").textContent=n+"/"+S.length;};
       const ul=$("glRows");ul.textContent="";
       S.forEach(s=>ul.append(rollRow(s.id,marks,mk,()=>{const on=marks.has(s.id);patch("events/"+cur.id,{["ok."+s.id]:on?1:firebase.firestore.FieldValue.delete()});cnt();},
-        b=>{const i=el("div","info");i.append(withPk(el("div","n1",s.name),s),el("div","n3",sqName(s)));b.append(i);})));
+        b=>{const i=el("div","info");i.append(withPk(el("div","n1",nickOf(s)===String(s.nick||"").trim()&&s.nick?s.nick:s.name),s),el("div","n3",[s.nick?s.name:"",sqName(s)].filter(Boolean).join(" · ")));b.append(i);})));
       cnt();
       const dd=$("glDel");dd.textContent="";dd.append(delBtn(async()=>{if(await remove("events/"+cur.id))location.hash="goals";},"מחיקת ההישג"));
       return;
