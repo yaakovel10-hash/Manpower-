@@ -106,12 +106,14 @@ async function change(bref, a) {
   if (a.due === null || okDay(a.due)) { p.due = a.due; p.dueAuto = false; }
   if (a.time === null || okTime(a.time)) p.time = a.time;
   if (Array.isArray(a.people)) { const pp = [...new Set(a.people.filter(k => P[k]))]; if (pp.length) { p.people = pp; p.person = pp[0]; } }
-  if ([1, 2, 3].includes(a.urgency)) p.pri = a.urgency;
+  if ([1, 2, 3].includes(a.urgency)) { p.pri = a.urgency; if (a.urgency === 1 && cur.pri !== 1) { p.urgentTold = false; p.urgBy = "agent"; } }
   if (typeof a.done === "boolean") { p.done = a.done; p.doneAt = a.done ? Date.now() : null; }
   if (ST[a.status]) { if (a.status === "done") { p.done = true; p.doneAt = Date.now(); } else { p.st = a.status; if (cur.done) { p.done = false; p.doneAt = null; } } }
   if (typeof a.waiting_for === "string") { p.wait = clean(a.waiting_for, 200) || null; if (p.wait && !p.done) { p.st = "waiting"; } }
+  if (p.st === "waiting" && stOf(cur) !== "waiting") p.waitSince = Date.now();
   const n = { ...cur, ...p }; p.remAt = remAtOf(n); if (p.remAt !== cur.remAt) p.remSent = false;
   await ref.update(p);
+  if (p.urgentTold === false) await bref.update({ ping: Date.now() });
   if (p.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || p.remAt < b.remNext) t.update(bref, { remNext: p.remAt }); });
   return view({ id: ref.id, ...n, ...p });
 }
@@ -134,10 +136,11 @@ async function call(name, a, bref, by) {
   if (name === "add_task") {
     const title = clean(a.title, 300); if (!title) throw new Error("title is required");
     const people = Array.isArray(a.people) ? [...new Set(a.people.filter(k => P[k]))] : []; if (!people.length) people.push("me");
-    const i = { title, kind: K[a.kind] ? a.kind : "task", people, person: people[0], event: "wedding", section: SEC[a.section] ? a.section : "other", pri: [1, 2, 3].includes(a.urgency) ? a.urgency : 2,
+    const i = { ...(a.urgency === 1 ? { urgentTold: false, urgBy: "agent" } : {}), title, kind: K[a.kind] ? a.kind : "task", people, person: people[0], event: "wedding", section: SEC[a.section] ? a.section : "other", pri: [1, 2, 3].includes(a.urgency) ? a.urgency : 2,
       due: okDay(a.due) ? a.due : null, time: okTime(a.time) ? a.time : null, done: false, at: Date.now(), by, via: "agent", raw: title };
     i.remAt = remAtOf(i); i.remSent = false;
     const ref = await bref.collection("items").add(i);
+    if (i.urgentTold === false) await bref.update({ ping: Date.now() });
     if (i.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || i.remAt < b.remNext) t.update(bref, { remNext: i.remAt }); });
     return { added: view({ id: ref.id, ...i }) };
   }
@@ -188,6 +191,7 @@ async function call(name, a, bref, by) {
     const p = {};
     if (name === "add_vendor_quote") { p.name = clean(a.name, 120); p.section = SEC[a.section] ? a.section : "other"; if (!cur) { p.status = VS[a.status] ? a.status : "quote"; p.payments = []; p.at = Date.now(); p.by = by; p.via = "agent"; } }
     if (VS[a.status]) p.status = a.status;
+    if (p.status && (!cur || cur.status !== p.status)) p.statusAt = Date.now();
     if (typeof a.price === "number" && isFinite(a.price) && a.price >= 0) p.price = a.price;
     if (typeof a.included === "string") p.incl = clean(a.included, 600);
     if (typeof a.phone === "string") p.phone = clean(a.phone, 40);

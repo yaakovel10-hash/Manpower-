@@ -36,9 +36,20 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
     const dueRem = b.remNext && b.remNext <= now;
     const at = minOf(mo.at), dueMorning = mo.on !== false && b.lastMorning !== il.day && il.min >= at && il.min < at + 180;
     const duePay = b.lastPay !== il.day && il.min >= at && il.min < at + 180; // payment reminders come even with the morning summary off
-    if (!dueRem && !dueMorning && !duePay) continue;
+    const smart = b.smart !== false, duePing = smart && b.ping && b.ping > (b.pingDone || 0);
+    if (!dueRem && !dueMorning && !duePay && !duePing) continue;
     const items = (await B.ref.collection("items").get()).docs.map(d => ({ ref: d.ref, ...d.data() }));
     const toks = await tokensOf((b.members || []).slice(0, 20));
+    if (duePing) {
+      // something became urgent: tell the others right away
+      await B.ref.update({ pingDone: b.ping });
+      for (const i of items) {
+        if (i.done || i.pri !== 1 || i.urgentTold !== false) continue;
+        const others = await tokensOf((b.members || []).filter(u => u !== i.urgBy).slice(0, 20));
+        await push(others.length ? others : toks, "נהיה דחוף", (i.title || "") + " · " + names(i), "u-" + i.ref.id);
+        await i.ref.update({ urgentTold: true });
+      }
+    }
     if (dueRem) {
       for (const i of items) {
         if (i.done || i.remSent || !i.remAt || i.remAt > now) continue;
@@ -58,7 +69,25 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
       const head = today.length || late.length
         ? [today.length ? `היום ${today.length}` : "", late.length ? `באיחור ${late.length}` : ""].filter(Boolean).join(" · ")
         : "היום פנוי" + (soon.length ? ". הבא: " + soon[0].title : "");
-      if (open.length) await push(toks, "בוקר טוב. מה יש היום", [head, ...top].join("\n"), "morning");
+      const waiting = open.filter(i => i.st === "waiting").length;
+      const vs0 = (await B.ref.collection("vendors").get()).docs.map(d => d.data());
+      const nextPay = vs0.flatMap(v => (Array.isArray(v.payments) ? v.payments : []).filter(p => p && !p.paid && p.due && p.amount).map(p => ({ v, p }))).sort((x, y) => x.p.due < y.p.due ? -1 : 1)[0];
+      const extra = [waiting ? `ממתין לתשובה ${waiting}` : "", nextPay ? `התשלום הבא: ₪${Number(nextPay.p.amount).toLocaleString("he-IL")} ל${nextPay.v.name || "ספק"}, ${nextPay.p.due.split("-").reverse().slice(0, 2).join(".")}` : ""].filter(Boolean);
+      if (open.length) await push(toks, "בוקר טוב. מה יש היום", [head, ...top, ...extra].join("\n"), "morning");
+    }
+    if (duePay && smart) {
+      for (const i of items) {
+        if (i.done || i.st !== "waiting" || !i.waitSince || i.waitTold === i.waitSince) continue;
+        const days = Math.floor((now - i.waitSince) / 864e5); if (days < 3) continue;
+        await push(toks, `עדיין מחכים · ${days} ימים`, (i.wait || i.title || "") + (i.wait ? " · " + i.title : ""), "w-" + i.ref.id);
+        await i.ref.update({ waitTold: i.waitSince });
+      }
+      for (const d of (await B.ref.collection("vendors").get()).docs) {
+        const v = d.data(); if (v.status !== "contacted" || !v.statusAt || v.nudged === v.statusAt) continue;
+        const days = Math.floor((now - v.statusAt) / 864e5); if (days < 4) continue;
+        await push(toks, `${v.name || "ספק"} לא חזרו אליכם`, `${days} ימים מאז שפניתם. אולי כדאי להתקשר שוב`, "n-" + d.id);
+        await d.ref.update({ nudged: v.statusAt });
+      }
     }
     if (duePay) {
       await B.ref.update({ lastPay: il.day });
