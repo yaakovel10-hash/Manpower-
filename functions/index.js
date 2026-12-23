@@ -341,3 +341,25 @@ exports.kickMember = functions.https.onRequest(async (req, res) => {
 });
 // לקראת האירוסין (erusin): תזכורות וסיכום בוקר – ראו erusin.js
 Object.assign(exports, require("./erusin"));
+
+
+// the developer's app moves a commander's account to the unit of his role (company for מ"פ, his platoon for מ"מ…)
+exports.moveMember = functions.https.onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).send("method");
+  try {
+    const tok = String(req.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = await admin.auth().verifyIdToken(tok);
+    const dev = me.email_verified && me.email && crypto.createHash("sha256").update(me.email.toLowerCase()).digest("hex") === DEV_HASH;
+    if (!dev) return res.status(403).json({ error: "not allowed" });
+    const id = String((req.body && req.body.uid) || ""), unitId = String((req.body && req.body.unitId) || "");
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(id) || !/^[A-Za-z0-9_-]{1,128}$/.test(unitId)) return res.status(400).json({ error: "bad input" });
+    const [m, u, t] = await Promise.all([db.doc("members/" + id).get(), db.doc("units/" + unitId).get(), db.doc("unitTokens/" + unitId).get()]);
+    if (!m.exists || !u.exists) return res.status(404).json({ error: "missing" });
+    await m.ref.update({ unitId, token: (t.exists && t.data().token) || "", movedFrom: m.data().unitId || "", movedAt: Date.now() });
+    return res.json({ ok: true });
+  } catch (e) { console.error("moveMember", e); return res.status(500).json({ error: "failed" }); }
+});

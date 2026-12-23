@@ -3266,24 +3266,36 @@ const top=el("div","top");
           toast((m.name||"המשתמש")+" נותק מכל הטלפונים והוצא מהמסגרת");closeSheet();}
         catch(e){console.warn("kick",e);k.disabled=false;armed=false;k.textContent="ניתוק מהאפליקציה";
           toast("הניתוק לא הצליח. אם עוד לא הרצת את עדכון השרת, צריך להריץ אותו ב-Cloud Shell");}};}}
+  // every commander's account sits at his role's level: מ"פ/רס"פ… at the company, מג"ד at the battalion,
+  // מ"מ/סמל/מ"כ at his own platoon (the one his card is in) even if he joined with the company's link
+  const PLT_ROLE=/^(מ["״']?מ|סמל|מ["״']?כ|כללי|מפקד מחלקה|מפקד כיתה)$/;
+  async function moveMemberSrv(id,unitId){
+    try{const t=await auth.currentUser.getIdToken();
+      const r=await fetch("https://us-central1-soldier-management-76628.cloudfunctions.net/moveMember",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({uid:id,unitId})});
+      if(r.ok)return true;}catch(e){console.warn("move srv",e);}
+    return false;}
   async function roleUnitSweep(){
     if(!realAdmin||previewing()||ruBusy||!units.length)return;ruBusy=true;
     try{for(const m of allMembers){
-        const lv=roleLevel(m.title),u=unitById(m.unitId);
-        if(m.id===uid||!lv||!u||!u.path||u.depth<=lv||ruDone.has(m.id))continue;ruDone.add(m.id);
-        const path={};LV.forEach((k,i)=>path[k]=i<lv?(u.path[k]||""):"");
-        if(LV.slice(0,lv).some(k=>!path[k]))continue;
-        let t=units.find(x=>x.depth===lv&&sameUpTo(x.path,path,lv));
+        const u=unitById(m.unitId);if(m.id===uid||!u||!u.path||ruDone.has(m.id))continue;
+        const lvS=roleLevel(m.title),plt=!lvS&&PLT_ROLE.test(String(m.title||"").trim());
+        let t=null,path=null,lv=0;
+        if(lvS){if(u.depth<=lvS)continue;lv=lvS;path={};LV.forEach((k,i)=>path[k]=i<lv?(u.path[k]||""):"");
+          if(LV.slice(0,lv).some(k=>!path[k]))continue;t=units.find(x=>x.depth===lv&&sameUpTo(x.path,path,lv));}
+        else if(plt){if(u.depth>=4)continue;lv=4;
+          const card=soldiers.find(s=>s.memberId===m.id||s.id==="m-"+m.id)||(m.pid?soldiers.find(s=>s.num&&String(s.num)===String(m.pid)):null);
+          if(!card||!card.unit||!card.unit.m||!sameUpTo(card.unit,u.path,u.depth))continue;
+          path=card.unit;t=units.find(x=>x.depth===4&&sameUpTo(x.path,card.unit,4));if(!t)continue;}
+        else continue;
+        ruDone.add(m.id);
         // tried once on this phone already (moved, refused or undone): never again, so no repeated notices
         const tried=ruTried();if(tried[m.id]===u.id)continue;tried[m.id]=u.id;try{localStorage.setItem("mp-rutried",JSON.stringify(tried));}catch(_){}
-        let tok="";
-        if(!t){const id=newId();tok=rnd(16);
+        if(!t){const id=newId(),tok=rnd(16);
           const ok=await write("unitTokens/"+id,{token:tok,exp:Date.now()+7*864e5})&&await write("units/"+id,{path,depth:lv,open:true,by:uid,at:Date.now(),tiles:Object.assign({},u.tiles||{}),auto:"role"});
           if(!ok)continue;t={id};}
-        else{try{const d=await fs.doc("unitTokens/"+t.id).get();tok=(d.exists&&d.data().token)||"";}catch(_){}}
-        const ok=await patch("members/"+m.id,Object.assign({unitId:t.id,movedFrom:u.id,movedAt:Date.now()},tok?{token:tok}:{}));
+        const ok=await moveMemberSrv(m.id,t.id);
         if(ok)toast((m.name||"מפקד")+" ("+m.title+") הועבר ל"+unitText(path,lv).split(" · ").pop());
-        else console.warn("role move refused",m.id);}}
+        else{console.warn("role move refused",m.id);delete tried[m.id];try{localStorage.setItem("mp-rutried",JSON.stringify(tried));}catch(_){}}}}
     finally{ruBusy=false;}}
   async function ensureLink(){
     try{roleSweep();}catch(e){console.warn("roles",e);}
