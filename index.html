@@ -2700,6 +2700,10 @@ html.apple,html.apple body{touch-action:manipulation!important}
 .fdrow b .fdu{font-size:13px;font-weight:700;color:inherit}
 
 .nwn .nwfull{font-size:12px;font-weight:500;color:var(--muted);margin-inline-start:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.chkdiv{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:6px 0 2px;color:var(--muted);font-size:12px;font-weight:600}
+.chkdiv::after{content:"";flex:1;height:1px;background:var(--line)}
+.chkgrid>.chkdiv:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -3845,6 +3849,6 @@ html.apple,html.apple body{touch-action:manipulation!important}
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=d11897c9ff"></script>
+<script src="app.js?v=775934633f"></script>
 </body>
 </html>

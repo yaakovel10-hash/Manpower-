@@ -8527,7 +8527,14 @@ const top=el("div","top");
       const bar=el("div","chkbar"),f=el("i");f.style.width=(ids.length?n/ids.length*100:0).toFixed(1)+"%";bar.append(f);c.append(bar);
       c.append(el("div","mini","מסמנים מי ש"+chkPast(x.title)+" · נשאר "+chkLeft(x)+(x.addedByName?' · פתח: '+x.addedByName:"")));
       const g=el("div","chkgrid");
-      ids.map(id=>soldierById(id)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","he")).forEach(so=>{
+      // soldiers first, commanders at the end; a big platoon puts the viewer's own squad on top, the rest under a grey line
+      const P=ids.map(id=>soldierById(id)).filter(Boolean),byName=(a,b)=>(a.name||"").localeCompare(b.name||"","he");
+      const sol=P.filter(s=>!isCmdSoldier(s)),cmd=P.filter(isCmdSoldier).sort(byName),ms=mySoldier(),mySq=ms&&ms.squad||"";
+      const mine=mySq&&sol.length>7?sol.filter(s=>s.squad===mySq).sort(byName):[],rest=sol.filter(s=>!mine.includes(s)).sort((a,b)=>(a.squad||"ת").localeCompare(b.squad||"ת","he")||byName(a,b));
+      const div=t=>{const d=el("div","chkdiv");if(t)d.append(el("span",null,t));g.append(d);};
+      const order=[];if(mine.length){order.push(["h","כיתה "+mySq]);mine.forEach(s=>order.push(s));order.push(["h","שאר המחלקה"]);}
+      rest.forEach(s=>order.push(s));if(cmd.length){order.push(["h","מפקדים"]);cmd.forEach(s=>order.push(s));}
+      order.forEach(so=>{if(Array.isArray(so)){if(so[0]==="h")div(so[1]);return;}
         const on=!!done[so.id],b=el("button","chkp"+(on?" on":""));b.type="button";b.append(el("span","chki",on?"✓":""),el("span",null,String(so.nick||"").trim()||shortName(so.name)));
         b.onclick=async()=>{b.classList.toggle("on");b.firstChild.textContent=b.classList.contains("on")?"✓":"";
           const o={lastBy:uid};o["done."+so.id]=on?0:Date.now();if(!(await patch("events/"+x.id,o)))re();};
