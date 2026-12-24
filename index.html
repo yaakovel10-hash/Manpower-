@@ -2718,6 +2718,13 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 .sevch.on.high{background:color-mix(in srgb,var(--danger) 18%,transparent);border-color:color-mix(in srgb,var(--danger) 55%,transparent);color:var(--danger)}
 .sevch.mab.on{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
 .mabat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-inline-start:4px}
+
+.fmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 10px}
+.fmbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--fg);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.fmbtn svg{width:18px;height:18px;color:var(--accent)}.fmbtn[hidden]{display:none}
+.fmsec{display:grid;gap:2px;padding:10px 0;border-bottom:1px solid var(--line)}.fmsec b{font-size:15px}.fmsec .fmmain{font-size:14.5px;font-variant-numeric:tabular-nums}
+
+.cfbbox{margin-top:12px}.cfbit{cursor:pointer}.cfbit .nltext{display:grid;gap:2px}
 </style>
 </head>
 <body>
@@ -3863,6 +3870,6 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=5dcce70763"></script>
+<script src="app.js?v=9825157a9f"></script>
 </body>
 </html>

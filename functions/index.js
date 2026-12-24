@@ -365,3 +365,47 @@ exports.moveMember = functions.https.onRequest(async (req, res) => {
 });
 // חתונה: חיבור ל-Muse ולסוכנים אחרים (MCP) – ראו erusin_mcp.js
 Object.assign(exports, require("./erusin_mcp"));
+
+
+// a מ"מ's read-only picture of his company: counts per platoon, no names
+exports.coSnapshot = functions.https.onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).send("method");
+  try {
+    const tok = String(req.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = await admin.auth().verifyIdToken(tok);
+    const mem = await db.doc("members/" + me.uid).get();
+    if (!mem.exists) return res.status(403).json({ error: "not a member" });
+    const m = mem.data(), title = String(m.title || "").trim();
+    const dev = me.email_verified && me.email && crypto.createHash("sha256").update(me.email.toLowerCase()).digest("hex") === DEV_HASH;
+    if (!dev && !/^מ["״'׳]?מ$/.test(title)) return res.status(403).json({ error: "role" });
+    const us = m.unitId ? await db.doc("units/" + m.unitId).get() : null;
+    if (!us || !us.exists) return res.status(403).json({ error: "no unit" });
+    const P = us.data().path || {};
+    if (!P.b || !P.g || !P.p) return res.status(400).json({ error: "no company" });
+    const eq = q => q.where("unit.b", "==", P.b).where("unit.g", "==", P.g).where("unit.p", "==", P.p);
+    const now = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Jerusalem" }), T = now.slice(0, 10);
+    const [uSnap, sSnap, eSnap, rSnap] = await Promise.all([
+      db.collection("units").where("path.b", "==", P.b).where("path.g", "==", P.g).where("path.p", "==", P.p).get(),
+      eq(db.collection("soldiers")).get(),
+      eq(db.collection("events")).where("kind", "in", ["abs", "med", "wear", "task"]).get(),
+      eq(db.collection("requests")).where("status", "in", ["pending", "approved"]).get()]);
+    const plts = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.depth === 4 && u.path && u.path.m);
+    const out = new Set();
+    eSnap.docs.forEach(d => { const x = d.data();
+      if (x.kind === "abs" && x.date && x.date <= T && (x.to || x.date) >= T) out.add(x.soldierId);
+      if (x.kind === "med" && x.status === "approved" && x.from && x.from <= T && (x.to || x.from) >= T) out.add(x.soldierId); });
+    rSnap.docs.forEach(d => { const r = d.data(); if (r.status === "approved" && r.from && r.from <= T && (r.to || r.from) >= T) out.add(r.soldierId); });
+    const S = sSnap.docs.map(d => ({ id: d.id, unit: d.data().unit || {} })), E = eSnap.docs.map(d => d.data()), R = rSnap.docs.map(d => d.data());
+    const one = mm => { const inU = x => !mm || (x.unit && x.unit.m === mm); const s = S.filter(inU), o = s.filter(x => out.has(x.id)).length;
+      const tk = E.filter(x => x.kind === "task" && !x.done && inU(x));
+      return { n: s.length, out: o, in: s.length - o, rq: R.filter(r => r.status === "pending" && inU(r)).length,
+        wr: E.filter(x => x.kind === "wear" && x.status !== "done" && inU(x)).length, tk: tk.length, tl: tk.filter(x => x.due && x.due < T).length }; };
+    const rows = plts.sort((a, b) => String(a.path.m).localeCompare(String(b.path.m), "he", { numeric: true }))
+      .map(u => Object.assign({ name: /מחלק/.test(u.path.m) ? u.path.m : "מחלקה " + u.path.m, mine: u.id === m.unitId }, one(u.path.m)));
+    return res.json({ all: one(null), rows });
+  } catch (e) { console.error("coSnapshot", e); return res.status(500).json({ error: "failed" }); }
+});
