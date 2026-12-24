@@ -16,7 +16,22 @@ const VS = { contacted: "פנינו", quote: "קיבלנו הצעה", met: "נפ
 const CLOSE_BY_SEC = { venue: "t-v4", photo: "t-p3", music: "t-m2" };
 const num = v => typeof v === "number" && isFinite(v) ? v : null;
 const rid = () => crypto.randomBytes(4).toString("hex");
-const vview = v => ({ id: v.id, name: v.name, section: SEC[v.section] || SEC.other, status: v.status || "quote", status_he: VS[v.status] || VS.quote, price: num(v.price), phone: v.phone || undefined, email: v.email || undefined, included: v.incl || undefined, note: v.note || undefined,
+const AV = { available: "פנויים בתאריך", booked: "תפוסים בתאריך", checking: "בודקים", unknown: "לא ידוע" };
+const normName = t => String(t || "").toLowerCase().replace(/[\u0591-\u05C7"'׳״`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// a section given as its key ("music") or as its Hebrew name ("להקה ומוזיקה", also loosely "להקה"); anything else is an error with the list
+function secOf(x) {
+  if (x == null || x === "") return null;
+  const k = String(x).trim(); if (SEC[k]) return k;
+  const n = normName(k); const hit = Object.keys(SEC).find(key => normName(SEC[key]) === n) || Object.keys(SEC).find(key => n.length >= 2 && normName(SEC[key]).split(" ").some(w => w.length >= 2 && (w === n || n.split(" ").includes(w))));
+  if (hit) return hit;
+  throw new Error(`unknown section "${k}". Valid sections: ` + Object.entries(SEC).map(([key, he]) => `${key} (${he})`).join(", "));
+}
+const linksOf = L => (Array.isArray(L) ? L : []).slice(0, 20).map(l => ({ label: clean(l && l.label, 60) || "קישור", url: String((l && l.url) || "").trim().slice(0, 500) })).filter(l => /^https:\/\/[^\s<>"]+$/i.test(l.url));
+const vview = v => ({ ...vview0(v), contact_name: v.contact || undefined, phone2: v.phone2 || undefined, availability: v.avail || "unknown", availability_he: AV[v.avail] || AV.unknown, availability_note: v.availNote || undefined,
+  links: (v.links || []).length ? v.links : undefined, lineup: v.lineup || undefined, sound_included: typeof v.sound === "boolean" ? v.sound : undefined, duration_hours: num(v.hours) != null ? num(v.hours) : undefined,
+  price_includes_vat: typeof v.vat === "boolean" ? v.vat : undefined, distance_fee: num(v.distFee) != null ? num(v.distFee) : undefined,
+  final_price: num(v.price) != null ? num(v.price) + (num(v.distFee) || 0) : undefined });
+const vview0 = v => ({ id: v.id, name: v.name, section: SEC[v.section] || SEC.other, status: v.status || "quote", status_he: VS[v.status] || VS.quote, price: num(v.price), phone: v.phone || undefined, email: v.email || undefined, included: v.incl || undefined, note: v.note || undefined,
   payments: (Array.isArray(v.payments) ? v.payments : []).map(p => ({ id: p.id, label: p.label || undefined, amount: num(p.amount), due: p.due || undefined, paid: !!p.paid })) });
 async function money(bref, b, L) {
   const V = (await bref.collection("vendors").get()).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -84,14 +99,24 @@ const TOOLS = [
       idea: { type: "string", description: "הרעיון, בעברית, משפט או שניים: מה כדאי להוסיף או לשנות באפליקציה" },
       why: { type: "string", description: "למה זה יעזור (לא חובה)" } } } },
   { name: "list_vendors", description: "רשימת הספקים: סטטוס (פנינו, קיבלנו הצעה, נפגשנו, סגרנו, ירד מהפרק), מחיר, מה כלול, טלפון, מייל ותשלומים. אפשר לסנן לפי נושא. Lists vendors and quotes.",
-    inputSchema: { type: "object", properties: { section: { type: "string", enum: Object.keys(SEC) } } } },
-  { name: "add_vendor_quote", description: "רישום ספק או הצעת מחיר שהגיעה (למשל במייל). אם יש כבר ספק באותו שם ובאותו נושא, הוא מתעדכן. Records a vendor quote.",
+    inputSchema: { type: "object", properties: { section: { type: "string", description: "מפתח או שם בעברית" } } } },
+  { name: "add_vendor_quote", description: "רישום ספק או הצעת מחיר שהגיעה (למשל במייל). אם יש כבר ספק באותו שם (בכל נושא), הוא מתעדכן ולא נוצרת כפילות. section: המפתח או השם בעברית; נושא לא מוכר מחזיר שגיאה עם הרשימה. Records a vendor quote.",
     inputSchema: { type: "object", required: ["name", "section"], properties: {
-      name: { type: "string" }, section: { type: "string", enum: Object.keys(SEC), description: "venue אולם, photo צלם, music להקה, dress שמלה ואיפור, other שונות..." },
+      name: { type: "string" }, section: { type: "string", description: "מפתח או שם בעברית: " + Object.entries(SEC).map(([k, v]) => k + " " + v).join(", ") }, contact_name: { type: "string", description: "שם איש הקשר" }, phone2: { type: "string", description: "טלפון נוסף" }, main_phone: { type: "number", enum: [1, 2], description: "איזה מספר הראשי, שאליו כדאי לפנות" },
+      availability: { type: "string", enum: Object.keys(AV), description: "available פנויים, booked תפוסים, checking בודקים, unknown" }, availability_note: { type: "string" },
+      links: { type: "array", items: { type: "object", required: ["url"], properties: { label: { type: "string" }, url: { type: "string", description: "https בלבד" } } }, description: "קטלוג, גלריה, סרטון. מחליף את הרשימה" },
+      lineup: { type: "string", description: "הרכב" }, sound_included: { type: "boolean", description: "מגיעים עם הגברה" }, duration_hours: { type: "number" }, price_includes_vat: { type: "boolean" }, distance_fee: { type: "number", description: "תוספת מרחק בשקלים" }, 
       price: { type: "number", description: "בשקלים" }, included: { type: "string", description: "מה כלול בהצעה" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" },
       status: { type: "string", enum: Object.keys(VS), description: "ברירת מחדל: quote (קיבלנו הצעה)" } } } },
-  { name: "update_vendor", description: "עדכון ספק: סטטוס, מחיר, מה כלול, טלפון, מייל, הערה. סטטוס closed (סגרנו) ממלא גם את משימת הסגירה במחברת. Updates a vendor by id.",
-    inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, status: { type: "string", enum: Object.keys(VS) }, price: { type: "number" }, included: { type: "string" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" } } } },
+  { name: "update_vendor", description: "עדכון ספק: סטטוס, מחיר, מה כלול, טלפונים ואיש קשר, זמינות בתאריך, קישורים, פרטי הצעה, מייל, הערה. סטטוס closed (סגרנו) ממלא גם את משימת הסגירה במחברת. Updates a vendor by id.",
+    inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, name: { type: "string" }, section: { type: "string", description: "מפתח או שם בעברית" }, status: { type: "string", enum: Object.keys(VS) }, price: { type: "number" }, included: { type: "string" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" },
+      contact_name: { type: "string", description: "שם איש הקשר" }, phone2: { type: "string", description: "טלפון נוסף" }, main_phone: { type: "number", enum: [1, 2], description: "איזה מספר הראשי, שאליו כדאי לפנות" },
+      availability: { type: "string", enum: Object.keys(AV), description: "available פנויים, booked תפוסים, checking בודקים, unknown" }, availability_note: { type: "string" },
+      links: { type: "array", items: { type: "object", required: ["url"], properties: { label: { type: "string" }, url: { type: "string", description: "https בלבד" } } }, description: "קטלוג, גלריה, סרטון. מחליף את הרשימה" },
+      lineup: { type: "string", description: "הרכב" }, sound_included: { type: "boolean", description: "מגיעים עם הגברה" }, duration_hours: { type: "number" }, price_includes_vat: { type: "boolean" }, distance_fee: { type: "number", description: "תוספת מרחק בשקלים" },  } } },
+  { name: "delete_vendor", description: "מחיקת ספק לפי id (למשל כפילות). Deletes a vendor.", inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" } } } },
+  { name: "merge_vendors", description: "איחוד כפילות: מעביר מ-from_id ל-into_id כל שדה שחסר שם, את התשלומים, הקישורים וההערות, ומוחק את from_id. Merges a duplicate vendor into another.",
+    inputSchema: { type: "object", required: ["from_id", "into_id"], properties: { from_id: { type: "string" }, into_id: { type: "string" } } } },
   { name: "record_payment", description: "רישום תשלום לספק: מקדמה או תשלום עתידי עם תאריך, או סימון תשלום קיים כשולם. יום לפני תשלום שלא שולם נשלחת התראה. Adds a payment to a vendor, or marks one as paid.",
     inputSchema: { type: "object", required: ["vendor_id"], properties: { vendor_id: { type: "string" }, payment_id: { type: "string", description: "לסימון תשלום קיים" }, amount: { type: "number" }, due: { type: "string", description: "YYYY-MM-DD" }, label: { type: "string", description: "למשל: מקדמה, יתרה" }, paid: { type: "boolean" } } } },
   { name: "list_guests", description: "רשימת האורחים וסיכום: כמה הוזמנו, אישרו, לא ענו, לא מגיעים, לפי צד וקבוצה, והתחייבות לאולם. אפשר לסנן לפי סטטוס הגעה או לחפש שם. Lists guests and RSVP counts.",
@@ -212,24 +237,38 @@ async function call(name, a, bref, by) {
   }
   if (name === "list_vendors") {
     let V = (await bref.collection("vendors").get()).docs.map(d => ({ id: d.id, ...d.data() }));
-    if (a.section && SEC[a.section]) V = V.filter(v => v.section === a.section);
-    return { vendors: V.map(vview) };
+    const sk = secOf(a.section); if (sk) V = V.filter(v => v.section === sk);
+    return { vendors: V.map(vview), sections: Object.entries(SEC).map(([key, name]) => ({ key, name })), availability_values: AV };
   }
   if (name === "add_vendor_quote" || name === "update_vendor") {
     let ref, cur = null;
     if (name === "update_vendor") { ref = bref.collection("vendors").doc(String(a.id || "")); const s0 = await ref.get(); if (!s0.exists) throw new Error("no vendor with id " + a.id + ". Use list_vendors"); cur = s0.data(); }
     else {
-      const nm = clean(a.name, 120); if (!nm) throw new Error("name is required"); const sec = SEC[a.section] ? a.section : "other";
-      const same = (await bref.collection("vendors").get()).docs.find(d => (d.data().name || "").trim() === nm && d.data().section === sec);
+      const nm = clean(a.name, 120); if (!nm) throw new Error("name is required");
+      secOf(a.section);
+      const same = (await bref.collection("vendors").get()).docs.find(d => normName(d.data().name) === normName(nm));
       if (same) { ref = same.ref; cur = same.data(); } else { ref = bref.collection("vendors").doc(); }
     }
     const p = {};
-    if (name === "add_vendor_quote") { p.name = clean(a.name, 120); p.section = SEC[a.section] ? a.section : "other"; if (!cur) { p.status = VS[a.status] ? a.status : "quote"; p.payments = []; p.at = Date.now(); p.by = by; p.via = "agent"; } }
+    const sk = secOf(a.section);
+    if (name === "add_vendor_quote") { if (!cur) { p.name = clean(a.name, 120); p.section = sk || "other"; p.status = VS[a.status] ? a.status : "quote"; p.payments = []; p.at = Date.now(); p.by = by; p.via = "agent"; } else if (sk && (!cur.section || cur.section === "other")) p.section = sk; }
+    else { if (typeof a.name === "string" && clean(a.name, 120)) p.name = clean(a.name, 120); if (sk) p.section = sk; }
     if (VS[a.status]) p.status = a.status;
     if (p.status && (!cur || cur.status !== p.status)) p.statusAt = Date.now();
     if (typeof a.price === "number" && isFinite(a.price) && a.price >= 0) p.price = a.price;
     if (typeof a.included === "string") p.incl = clean(a.included, 600);
     if (typeof a.phone === "string") p.phone = clean(a.phone, 40);
+    if (typeof a.phone2 === "string") p.phone2 = clean(a.phone2, 40);
+    if (a.main_phone === 2) { const p1 = p.phone ?? (cur && cur.phone) ?? "", p2 = p.phone2 ?? (cur && cur.phone2) ?? ""; if (p2) { p.phone = p2; p.phone2 = p1; } }
+    if (typeof a.contact_name === "string") p.contact = clean(a.contact_name, 60);
+    if (AV[a.availability]) p.avail = a.availability;
+    if (typeof a.availability_note === "string") p.availNote = clean(a.availability_note, 200);
+    if (Array.isArray(a.links)) p.links = linksOf(a.links);
+    if (typeof a.lineup === "string") p.lineup = clean(a.lineup, 200);
+    if (typeof a.sound_included === "boolean") p.sound = a.sound_included;
+    if (typeof a.duration_hours === "number" && isFinite(a.duration_hours) && a.duration_hours >= 0) p.hours = a.duration_hours;
+    if (typeof a.price_includes_vat === "boolean") p.vat = a.price_includes_vat;
+    if (typeof a.distance_fee === "number" && isFinite(a.distance_fee) && a.distance_fee >= 0) p.distFee = a.distance_fee;
     if (typeof a.email === "string") p.email = clean(a.email, 120);
     if (typeof a.note === "string") p.note = clean(a.note, 800);
     if (cur) await ref.update(p); else await ref.set(p);
@@ -239,7 +278,26 @@ async function call(name, a, bref, by) {
       if (cs.exists) { const ans = Object.assign({}, cs.data().ans || {}, { name: v.name }, v.phone ? { phone: v.phone } : {}, num(v.price) != null ? { price: v.price } : {}); await cl.update({ ans, done: true, doneAt: cs.data().doneAt || Date.now(), remAt: null }); }
       if (v.task) { const t = bref.collection("items").doc(v.task); if ((await t.get()).exists) await t.update({ done: true, doneAt: Date.now(), remAt: null }); }
     }
-    return { vendor: vview(v), updated_existing: !!cur };
+    return { vendor: vview(v), updated_existing: !!cur, ...(cur && name === "add_vendor_quote" ? { note: `"${cur.name}" כבר קיים (id ${ref.id}), עודכן ולא נוצרה כפילות` } : {}) };
+  }
+  if (name === "delete_vendor") {
+    const ref = bref.collection("vendors").doc(String(a.id || "")); const s0 = await ref.get(); if (!s0.exists) throw new Error("no vendor with id " + a.id + ". Use list_vendors");
+    await ref.delete(); return { deleted: a.id, name: s0.data().name };
+  }
+  if (name === "merge_vendors") {
+    if (a.from_id === a.into_id) throw new Error("from_id and into_id are the same");
+    const fr = bref.collection("vendors").doc(String(a.from_id || "")), to = bref.collection("vendors").doc(String(a.into_id || ""));
+    const [f, t] = [await fr.get(), await to.get()]; if (!f.exists || !t.exists) throw new Error("vendor not found. Use list_vendors");
+    const F = f.data(), T = t.data(), p = {};
+    ["phone", "phone2", "email", "contact", "incl", "lineup", "availNote", "statusAt"].forEach(k => { if (!T[k] && F[k]) p[k] = F[k]; });
+    ["price", "hours", "distFee", "sound", "vat"].forEach(k => { if (T[k] == null && F[k] != null) p[k] = F[k]; });
+    if ((!T.section || T.section === "other") && F.section && F.section !== "other") p.section = F.section;
+    if ((!T.avail || T.avail === "unknown") && F.avail) p.avail = F.avail;
+    if (F.note && F.note !== T.note) p.note = [T.note, F.note].filter(Boolean).join("\n").slice(0, 800);
+    const seen = new Set((T.links || []).map(l => l.url)); p.links = [...(T.links || []), ...(F.links || []).filter(l => !seen.has(l.url))].slice(0, 20);
+    p.payments = [...(T.payments || []), ...(F.payments || [])];
+    await to.update(p); await fr.delete();
+    return { vendor: vview({ id: to.id, ...T, ...p }), removed: a.from_id };
   }
   if (name === "record_payment") {
     const ref = bref.collection("vendors").doc(String(a.vendor_id || "")); const s0 = await ref.get();
@@ -296,7 +354,7 @@ exports.erusinMcp = functions.https.onRequest(async (req, res) => {
     try {
       if (method === "initialize") return rpc(id, { protocolVersion: (params && params.protocolVersion) || "2025-06-18", capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "chatuna-wedding", version: "1.0.0" },
-        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. הצעת מחיר שהגיעה: add_vendor_quote. תשלום: record_payment. אורחים: list_guests, add_guests, set_guest_rsvp. סכומים בשקלים. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
+        instructions: "ניהול ההכנות לחתונה של יעקב וחושן (בעברית). לתמונת מצב מהירה: get_summary. להוספה: add_task. לעדכון סטטוס או סימון כבוצע: קודם list_tasks לקבלת id ואז update_task, או update_tasks לכמה בבת אחת. מה שקרה (שיחה, מייל) נרשם ב-add_note ולא בכותרת. הצעת מחיר שהגיעה: add_vendor_quote. תשלום: record_payment. אורחים: list_guests, add_guests, set_guest_rsvp. כפילות ספקים: merge_vendors או delete_vendor. סכומים בשקלים. רעיון לשיפור האפליקציה עצמה: suggest_improvement. me = יעקב, wife = חושן. תאריכים ושעות בשעון ישראל." });
       if (method === "ping") return rpc(id, {});
       if (method === "tools/list") return rpc(id, { tools: TOOLS });
       if (method === "tools/call") {
