@@ -49,9 +49,15 @@ for b in boards:
     info = f.get("memberInfo", {}).get("mapValue", {}).get("fields", {})
     names = [val(info.get(u, {}).get("mapValue", {}).get("fields", {}).get("n", {})) or "?" for u in mem]
     tok = val(f.get("tok", {})) or ""
-    try: n = len(get(B + f"/erusinBoards/{bid}/items?pageSize=300").get("documents", []))
-    except Exception: n = "?"
-    print(f"  • רשימה {bid[:6]}…  חברים: {', '.join(names)}  משימות: {n}  קישור הזמנה: {'✓ קיים' if tok and bid in jb and any(t.startswith(tok[:4]) for t in jb[bid]) else '✗ חסר'}")
+    def cnt(sub):
+        try: return len(get(B + f"/erusinBoards/{bid}/{sub}?pageSize=1000").get("documents", []))
+        except Exception: return "?"
+    docs = []
+    try: docs = get(B + f"/erusinBoards/{bid}/docs?pageSize=300").get("documents", [])
+    except Exception: pass
+    photos = sum(1 for d in docs if val(d.get("fields", {}).get("kind", {})) == "photo")
+    print(f"  • רשימה {bid[:6]}…  חברים: {', '.join(names)}")
+    print(f"      משימות: {cnt('items')}  ספקים: {cnt('vendors')}  אורחים: {cnt('guests')}  תמונות: {photos}  מסמכים: {len(docs) - photos}  קישור הזמנה: {'✓ קיים' if tok and bid in jb and any(t.startswith(tok[:4]) for t in jb[bid]) else '✗ חסר'}")
 pushes = get(B + "/erusinPush?pageSize=100").get("documents", [])
 print(f"  טלפונים עם התראות: {len(pushes)}")
 PY
