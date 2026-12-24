@@ -2709,6 +2709,15 @@ html.apple,html.apple body{touch-action:manipulation!important}
 html.thin body,html.thin input,html.thin select,html.thin textarea{font-weight:400}
 html.thin b,html.thin strong,html.thin th,html.thin button,html.thin .n1,html.thin label,html.thin [class*="tile"] *,html.thin .chip{font-weight:500!important}
 html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!important}
+
+.incsev{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px}
+.sevch{min-height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sevch:disabled{cursor:default}
+.sevch.on.low{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:color-mix(in srgb,var(--ok) 50%,transparent);color:var(--ok)}
+.sevch.on.mid{background:color-mix(in srgb,var(--warn) 18%,transparent);border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
+.sevch.on.high{background:color-mix(in srgb,var(--danger) 18%,transparent);border-color:color-mix(in srgb,var(--danger) 55%,transparent);color:var(--danger)}
+.sevch.mab.on{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.mabat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-inline-start:4px}
 </style>
 </head>
 <body>
@@ -2801,7 +2810,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
           <option value='מ"כ'>מ"כ</option>
           <option value="סמל">סמל</option>
           <option value='מ"מ'>מ"מ</option>
-          <option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option>
+          <option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='חופ"ל'>חופ"ל</option><option value='חופ"לית'>חופ"לית</option>
           <option value='מ"פ'>מ"פ</option>
           <option value='סמג"ד'>סמג"ד</option>
           <option value='מג"ד'>מג"ד</option>
@@ -3630,7 +3639,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
         <input type="file" id="sPhoto" accept="image/*" hidden>
       </div>
       <label class="f">שם מלא<input type="text" id="sName" maxlength="50" required placeholder="לדוגמה: ישראל ישראלי"></label>
-      <label class="f">תפקיד<select id="sRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
+      <label class="f">תפקיד<select id="sRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='חופ"ל'>חופ"ל</option><option value='חופ"לית'>חופ"לית</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
       <label class="f">מספר אישי<input type="tel" id="sNum" class="ltr" inputmode="numeric" maxlength="12" required placeholder="לדוגמה: 1234567"></label>
       <label class="f">פק"ל (לא חובה)<input type="text" id="sPakal" list="pakalList" maxlength="20" placeholder="לדוגמה: קלע, מאג, חובש"></label>
       <label class="f">כיתה<select id="sSquad"><option value="">ללא כיתה</option><option value="א">כיתה א</option><option value="ב">כיתה ב</option><option value="ג">כיתה ג</option></select></label>
@@ -3653,7 +3662,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
     <div class="bar"><button class="back" type="button" data-go="attend">→ חיילים</button><span style="margin-inline-start:auto" id="dDel"></span><button class="pencil" type="button" id="dEdit" aria-label="עריכת החייל" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
     <form class="add" id="dEditForm" hidden>
       <strong>עריכת פרטי החייל</strong>
-      <label class="f">תפקיד<select id="deRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
+      <label class="f">תפקיד<select id="deRole"><option value='חייל'>חייל</option><option value='מ"כ'>מ"כ</option><option value='סמל'>סמל</option><option value='מ"מ'>מ"מ</option><option value='סמ"פ'>סמ"פ</option><option value='רס"פ'>רס"פ</option><option value='סרס"פ'>סרס"פ</option><option value='משה"ד'>משה"ד</option><option value='מדא"גית'>מדא"גית</option><option value='חופ"ל'>חופ"ל</option><option value='חופ"לית'>חופ"לית</option><option value='מ"פ'>מ"פ</option><option value='סמג"ד'>סמג"ד</option><option value='מג"ד'>מג"ד</option></select></label>
       <label class="f">שם מלא<input type="text" id="deName" maxlength="50" required placeholder="לדוגמה: ישראל ישראלי"></label>
       <label class="f">כינוי (לא חובה)<input type="text" id="deNick" maxlength="20" placeholder="לדוגמה: בוסי"><span class="hint">מופיע במקום השם המלא רק איפה שאין לו מקום, למשל בסימון מהיר של עלייה לאוטובוס</span></label>
       <label class="f">מספר אישי<input type="tel" id="deNum" class="ltr" inputmode="numeric" maxlength="12" placeholder="לדוגמה: 1234567"></label>
@@ -3854,6 +3863,6 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=84414cdf4e"></script>
+<script src="app.js?v=5dcce70763"></script>
 </body>
 </html>

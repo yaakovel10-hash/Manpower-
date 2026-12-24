@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   // the preview shows the platoon that was selected in "מסגרת מוצגת" when it was turned on
   const pvUnitId=()=>{try{return localStorage.getItem("mp-asuser-unit")||"";}catch(_){return "";}};
   // the role being previewed ("אני רוצה לראות את האפליקציה בתור"): its level decides the unit, its name becomes the title
-  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["klali","כללי","m"],["samap",'סמ"פ',"up"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["madagit",'מדא"גית',"up"],["mp",'מ"פ',"up"],["samagad",'סמג"ד',"bn"],["magad",'מג"ד',"bn"]];
+  const PV_ROLES=[["mk",'מ"כ',"m"],["samal","סמל","m"],["mm",'מ"מ',"m"],["klali","כללי","m"],["samap",'סמ"פ',"up"],["rasap",'רס"פ',"up"],["srasap",'סרס"פ',"up"],["mashad",'משה"ד',"up"],["madagit",'מדא"גית',"up"],["chopal",'חופ"ל',"up"],["mp",'מ"פ',"up"],["samagad",'סמג"ד',"bn"],["magad",'מג"ד',"bn"]];
   const pvRole=()=>{let k="";try{k=localStorage.getItem("mp-asuser-role")||"";}catch(_){}return PV_ROLES.find(r=>r[0]===k)||null;};
   const pvMe=m=>{if(!(asUser&&m&&pvUnitId()))return m;const r=pvRole(),o={unitId:pvUnitId(),realUnitId:m.unitId};if(r)o.title=r[1];return Object.assign({},m,o);};
   // preview as a regular commander of the platoon on screen ("m") or of the company above it ("up")
@@ -775,7 +775,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
           tDone:done,tLate:late,tDue:dueOpen,tOpen:open,tAll:tk.length,tRate:done+late+dueOpen?done/(done+late+dueOpen):null,
           goal:goals.length?goals.reduce((a,b)=>a+b,0)/goals.length:null,
           rqSlow,wear:E.filter(x=>x.kind==="wear"&&x.status!=="done"&&inU(x)).length,wearDone:E.filter(x=>x.kind==="wear"&&x.status==="done"&&(x.doneAt||0)>=R.ms&&inU(x)).length,
-          gaps:s.filter(x=>sNotes(x).length).length,disc:inc.filter(x=>x.cat!=="safety").length,safe:inc.filter(x=>x.cat==="safety").length,
+          gaps:s.filter(x=>sNotes(x).length).length,disc:inc.filter(x=>x.cat!=="safe"&&x.cat!=="safety").length,safe:inc.filter(x=>x.cat==="safe"||x.cat==="safety").length,
           pun:E.filter(x=>x.kind==="pun"&&inU(x)&&(x.date||"")>=R.from).length,
           wFree:W.filter(w=>inU(w)&&!w.owner).length,info:sol.length?sol.filter(x=>String(x.phone||"").trim()).length/sol.length:null,fit:{}};});
       // fitness: per test type, every soldier's latest result in the last 60 days, averaged per platoon
@@ -872,8 +872,10 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const rasapOnly0=()=>!mgr()&&!!me&&/רס["״'׳]?פ/.test(String(me.title||""));
   // מדא"גית: only the fitness of the whole company
   const madaOnly=()=>!mgr()&&!!me&&/מדא["״'׳]?גית/.test(String(me.title||""));
-  const rasapOnly=()=>rasapOnly0()||madaOnly();
-  const roleOk=h=>madaOnly()?(h==="fit"||/^fitp-/.test(h)):RASAP_OK.includes(h);
+  // חופ"ל/ת: the company's medical, and who is out (home, גימלים)
+  const chopOnly=()=>!mgr()&&!!me&&/חופ["״'׳]?ל/.test(String(me.title||""));
+  const rasapOnly=()=>rasapOnly0()||madaOnly()||chopOnly();
+  const roleOk=h=>madaOnly()?(h==="fit"||/^fitp-/.test(h)):chopOnly()?(h==="med"||h==="absent"):RASAP_OK.includes(h);
   function rasapApply(){const on=rasapOnly();document.body.classList.toggle("rasap",on);document.body.classList.toggle("noweap",noWeapEdit());
     document.querySelectorAll("#homeTiles > .tile").forEach(t=>t.classList.toggle("rsphide",on&&!roleOk((t.getAttribute("href")||"").slice(1))));}
   // a squad (כיתה) only makes sense for a soldier or a squad commander; every other role has no squad
@@ -1115,7 +1117,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const ROLE_TOK={"מכ":'מ"כ',"ממ":'מ"מ',"סמל":"סמל","סמח":'סמ"ח',"סמפ":'סמ"פ',"מפ":'מ"פ',"רספ":'רס"פ',"רסל":'רס"ל',"קמנ":'קמ"ן'};
   const baseToks=n=>nameToks(n).filter(t=>!ROLE_TOK[t]);
   /* a company / battalion role sits at that level, not inside a platoon: מ"פ in מחלקה 13 → פלוגה */
-  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"משהד":3,"מדאגית":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
+  const ROLE_LV={"מחט":1,"סמחט":1,"מגד":2,"סמגד":2,"רסר":2,"קמבץ":2,"מפ":3,"סמפ":3,"רספ":3,"סרספ":3,"משהד":3,"מדאגית":3,"חופל":3,"חופלית":3,"חופלת":3,"מפקדפלוגה":3,"סגןמפקדפלוגה":3};
   const roleLevel=r=>ROLE_LV[String(r||"").replace(/["״׳'\s]/g,"")]||0;
   function unitForRole(u,role){const lv=roleLevel(role);if(!lv||!u)return null;const K=["b","g","p","m","k"];
     if(!K.slice(lv).some(k=>u[k]))return null;const o=Object.assign({},u);K.slice(lv).forEach(k=>{o[k]="";});return o;}
@@ -1327,7 +1329,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   const isSeniorMe=()=>realAdmin||mgr()||SENIOR.test(String((me&&me.title)||"").trim())||(()=>{const s=mySoldier&&mySoldier();return !!(s&&SENIOR.test(String(s.role||"").trim()));})();
   function secCfg(){let u=null;try{u=unitById(viewUnitId())||myUnit();}catch(_){}const E=visRO(events);
     while(u){const d=E.find(x=>x.id==="secfg-"+u.id);if(d)return d;u=units.find(x=>x.depth===u.depth-1&&sameUpTo(x.path,u.path,x.depth));}return null;}
-  const canSens=()=>{const c=secCfg();return !c||c.mode!=="senior"||isSeniorMe();};
+  const canSens=()=>{const c=secCfg();return !c||c.mode!=="senior"||isSeniorMe()||chopOnly();};
   function secSettings(b){if(!isSeniorMe())return;const u=(()=>{try{return unitById(viewUnitId())||myUnit();}catch(_){return null;}})();if(!u)return;
     const c=secCfg(),on=!!(c&&c.mode==="senior");const g=shGroup(b,"🔒 מידע רגיש",on?'רק מ"מ וסמל':"כל המפקדים"),B=g.body;
     B.append(el("div","rsnote",'פניות רפואיות, ת"ש, טלפונים של הורים וכתובות. כשמסומן, מ"כים במחלקה לא רואים אותם, רק מ"מ, סמל ומעלה.'));
@@ -6810,6 +6812,7 @@ const top=el("div","top");
     li.append(t1);
     const S=(x.soldierIds||[]).map(id=>soldierById(id)).filter(Boolean);
     {const w=el("div","who");S.forEach(s=>w.append(sLink(s.name,s.id)));if(x.addedByName)w.append(el("i","by",'נרשם ע"י '+x.addedByName));if(w.children.length)li.append(w);}
+    if(x.cat==="safe")li.append(incSevRow(x));
     const acts=el("div","acts");
     if(hist){const re=el("button","linkbtn","החזרה לפתוחים");re.type="button";re.onclick=()=>patch("events/"+x.id,{status:"open",doneAt:0});acts.append(re);}
     else{
@@ -6818,6 +6821,17 @@ const top=el("div","top");
       c.onclick=()=>{patch("events/"+x.id,{status:"closed",doneAt:Date.now(),doneByName:(me&&me.name)||""});toast(x.cat==="safe"?"סומן כטופל":"נסגר");};acts.append(c);
       acts.append(el("span","sp"));acts.append(edBtn(()=>editSheet("עריכת "+INC[x.cat||"disc"].one,x,[{k:"text",l:"מה קרה",t:"area",req:1,max:300},{k:"date",l:"מתי קרה",t:"date"}],evSave(x.id,V=>({text:V.text,date:V.date})))));}
     acts.append(delBtn(()=>remove("events/"+x.id)));li.append(acts);return li;}
+  // safety: the סמ"פ (and company/battalion commanders) grade each report and mark whether it goes to מבט; everyone sees the grade
+  const INC_SEV=[["low","קלה"],["mid","בינונית"],["high","חמורה"]];
+  const canGradeSafe=()=>mgr()||(()=>{const l=roleLevel(me&&me.title);return l>0&&l<=3&&!rasapOnly();})();
+  function incSevRow(x){const w=el("div","incsev"),can=canGradeSafe();
+    if(!can&&!x.sev&&!x.mabat)return w;
+    w.append(el("span","mini","חומרה:"));
+    INC_SEV.forEach(([k,t])=>{const on=x.sev===k;if(!can&&!on)return;const b=el("button","sevch "+k+(on?" on":""),t);b.type="button";b.disabled=!can;
+      if(can)b.onclick=()=>patch("events/"+x.id,{sev:on?"":k,sevBy:uid,sevByName:(me&&me.name)||""});w.append(b);});
+    if(can){const L=el("label","mabat");const cb=el("input");cb.type="checkbox";cb.checked=!!x.mabat;cb.onchange=()=>patch("events/"+x.id,{mabat:cb.checked,sevBy:uid,sevByName:(me&&me.name)||""});L.append(cb,el("span",null,"לדווח במבט"));w.append(L);}
+    else if(x.mabat)w.append(el("span","sevch mab on","לדווח במבט"));
+    return w;}
   function renderInc(){
     const c=puMode,O=incOpen(c).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.at||0)-(a.at||0));
     $("puCount").textContent=O.length||"";
@@ -6836,7 +6850,8 @@ const top=el("div","top");
   function incWa(){const c=puMode,O=incOpen(c);if(!O.length){toast("אין "+INC[c].n+" פתוחים לשליחה");return;}
     const L=["*"+INC[c].n+(viewName()?" – "+viewName():"")+"*",waDate(Date.now()),""];
     O.sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach((x,i)=>{const S=(x.soldierIds||[]).map(id=>(soldierById(id)||{}).name).filter(Boolean);
-      L.push((i+1)+". "+shortD(x.date||todayKey())+" – "+x.text+(S.length?" ("+S.join(", ")+")":""));});
+      const sv=c==="safe"?[x.sev?"חומרה "+(INC_SEV.find(s=>s[0]===x.sev)||[,""])[1]:"",x.mabat?"לדווח במבט":""].filter(Boolean).join(" · "):"";
+      L.push((i+1)+". "+shortD(x.date||todayKey())+" – "+x.text+(S.length?" ("+S.join(", ")+")":"")+(sv?" ["+sv+"]":""));});
     sendWA(L.join("\n"));}
 
   /* ---------- חניכת מ"כים: practicing squad leaders, rated 1–5 stars per category, daily or weekly ---------- */
