@@ -10149,7 +10149,12 @@ const top=el("div","top");
         lim.append(lf,lt);lim.hidden=!p.f&&!p.t;
         const m=el("button","linkbtn",lim.hidden?"העמדה פעילה רק בחלק מהזמן":"העמדה פעילה כל הזמן");m.type="button";m.onclick=()=>{if(lim.hidden)lim.hidden=false;else{delete p.f;delete p.t;lim.hidden=true;lim.querySelectorAll("input").forEach(q=>{q.value="";});gdTouch();}m.textContent=lim.hidden?"העמדה פעילה רק בחלק מהזמן":"העמדה פעילה כל הזמן";};
         c.append(m,lim);w.append(c);});};
-      draw();const ch=el("div","chips");GD_PRE.forEach(([n,d,r])=>{const x=el("button","chipbtn addtype sm","+ "+n+" "+d+"/"+r);x.type="button";x.onclick=()=>{let nm=n,k=2;while(G.posts.some(p=>p.n===nm))nm=n+" "+k++;G.posts.push({id:"p"+newId(),n:nm,d,r,cap:1});draw();if(gdWhoDraw)gdWhoDraw();gdTouch();};ch.append(x);});s.append(ch);}
+      draw();
+      // a new post of your own: blank name to type, the usual 2 hours on and 6 off
+      {const ad=el("button","ghost sm gdaddp","+ הוספת עמדה");ad.type="button";ad.onclick=()=>{let nm="עמדה חדשה",k=2;while(G.posts.some(p=>p.n===nm))nm="עמדה חדשה "+k++;
+        G.posts.push({id:"p"+newId(),n:nm,d:2,r:6,cap:1});draw();if(gdWhoDraw)gdWhoDraw();gdTouch();
+        setTimeout(()=>{const I=w.querySelectorAll(".gdpt input");const q=I[I.length-1];if(q){q.focus();q.select();}},40);};s.append(ad);}
+      s.append(el("div","mini","או עמדה מוכנה:"));const ch=el("div","chips");GD_PRE.forEach(([n,d,r])=>{const x=el("button","chipbtn addtype sm","+ "+n+" "+d+"/"+r);x.type="button";x.onclick=()=>{let nm=n,k=2;while(G.posts.some(p=>p.n===nm))nm=n+" "+k++;G.posts.push({id:"p"+newId(),n:nm,d,r,cap:1});draw();if(gdWhoDraw)gdWhoDraw();gdTouch();};ch.append(x);});s.append(ch);}
     {const s=sec(3,"מתי חייבים להישאר ערים","בשעות האלה אף אחד לא ישן. הרשימה מחלקת את שעות השינה שנשארות כמה שיותר שווה."),w=el("div","gdaw");s.append(w);
       const draw=()=>{w.textContent="";G.awake.forEach((x,i)=>{const r=el("div","gdawr");r.append(gdFld("משעה",gdInp("time",x.f,q=>{x.f=q.value;gdTouch();})),gdFld("עד שעה",gdInp("time",x.t,q=>{x.t=q.value;gdTouch();})));
         const d=el("button","del","הסרה");d.type="button";d.onclick=()=>{G.awake.splice(i,1);draw();gdTouch();};r.append(d);w.append(r);});};
