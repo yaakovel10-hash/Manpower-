@@ -4992,7 +4992,11 @@ const top=el("div","top");
   let curNmr=null;
   const respName=x=>{if(x.respId){const s=soldiers.find(z=>z.id===x.respId);if(s)return s.name;}return x.respName||"";};
   $("openNM").onclick=()=>{makePicker("nmPick","חיפוש מפקד או חייל…");$("formNM").hidden=false;$("openNM").hidden=true;showErr("nmErr","");$("nmNum").focus();};
-  const resetNM=()=>{$("formNM").reset();$("formNM").hidden=true;$("openNM").hidden=false;};
+  const resetNM=()=>{$("formNM").reset();$("formNM").hidden=true;$("openNM").hidden=false;nmAddSync();};
+  // containers: from the second one on, adding is a small button up in the title row instead of the big one
+  function nmAddSync(){const sm=$("nmAddSm");if(!sm)return;const small=vk==="cont"&&kindEv("cont").length>=1,formOpen=!$("formNM").hidden;
+    sm.hidden=!small||formOpen;if(!formOpen)$("openNM").hidden=small;}
+  $("nmAddSm").onclick=()=>{$("openNM").onclick();$("nmAddSm").hidden=true;};
   $("cancelNM").onclick=resetNM;
   $("formNM").onsubmit=async e=>{
     e.preventDefault();
@@ -5011,6 +5015,7 @@ const top=el("div","top");
       [["nmr","cntNm"],["veh","cntVh"],["tank","cntTn"],["cont","cntCt"]].forEach(([k,id])=>{const nf=kindEv(k).reduce((s,x)=>s+openFaults(x).length,0);if(nf)$(id).textContent+=" · ⚠ "+nf;});}
     const L=nmrEv();
     if($("v-nmr").hidden)return;
+    nmAddSync();
     $("nmCount").textContent=L.length||"";
     const ul=$("nmList");ul.textContent="";
     L.forEach(x=>{
