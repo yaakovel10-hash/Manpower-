@@ -30,7 +30,8 @@ const linksOf = L => (Array.isArray(L) ? L : []).slice(0, 20).map(l => ({ label:
 const vview = v => ({ ...vview0(v), contact_name: v.contact || undefined, phone2: v.phone2 || undefined, availability: v.avail || "unknown", availability_he: AV[v.avail] || AV.unknown, availability_note: v.availNote || undefined,
   links: (v.links || []).length ? v.links : undefined, lineup: v.lineup || undefined, sound_included: typeof v.sound === "boolean" ? v.sound : undefined, duration_hours: num(v.hours) != null ? num(v.hours) : undefined,
   price_includes_vat: typeof v.vat === "boolean" ? v.vat : undefined, distance_fee: num(v.distFee) != null ? num(v.distFee) : undefined,
-  final_price: num(v.price) != null ? num(v.price) + (num(v.distFee) || 0) : undefined });
+  final_price: num(v.price) != null ? num(v.price) + (num(v.distFee) || 0) : undefined, valid_until: v.validUntil || undefined,
+  payments_summary: v.status === "closed" && num(v.price) != null ? (() => { const paid = (v.payments || []).filter(x => x && x.paid).reduce((t, x) => t + (num(x.amount) || 0), 0), fp = num(v.price) + (num(v.distFee) || 0); return { paid, left: Math.max(0, fp - paid) }; })() : undefined });
 const vview0 = v => ({ id: v.id, name: v.name, section: SEC[v.section] || SEC.other, status: v.status || "quote", status_he: VS[v.status] || VS.quote, price: num(v.price), phone: v.phone || undefined, email: v.email || undefined, included: v.incl || undefined, note: v.note || undefined,
   payments: (Array.isArray(v.payments) ? v.payments : []).map(p => ({ id: p.id, label: p.label || undefined, amount: num(p.amount), due: p.due || undefined, paid: !!p.paid })) });
 async function money(bref, b, L) {
@@ -105,7 +106,7 @@ const TOOLS = [
       name: { type: "string" }, section: { type: "string", description: "מפתח או שם בעברית: " + Object.entries(SEC).map(([k, v]) => k + " " + v).join(", ") }, contact_name: { type: "string", description: "שם איש הקשר" }, phone2: { type: "string", description: "טלפון נוסף" }, main_phone: { type: "number", enum: [1, 2], description: "איזה מספר הראשי, שאליו כדאי לפנות" },
       availability: { type: "string", enum: Object.keys(AV), description: "available פנויים, booked תפוסים, checking בודקים, unknown" }, availability_note: { type: "string" },
       links: { type: "array", items: { type: "object", required: ["url"], properties: { label: { type: "string" }, url: { type: "string", description: "https בלבד" } } }, description: "קטלוג, גלריה, סרטון. מחליף את הרשימה" },
-      lineup: { type: "string", description: "הרכב" }, sound_included: { type: "boolean", description: "מגיעים עם הגברה" }, duration_hours: { type: "number" }, price_includes_vat: { type: "boolean" }, distance_fee: { type: "number", description: "תוספת מרחק בשקלים" }, 
+      lineup: { type: "string", description: "הרכב" }, sound_included: { type: "boolean", description: "מגיעים עם הגברה" }, duration_hours: { type: "number" }, price_includes_vat: { type: "boolean" }, distance_fee: { type: "number", description: "תוספת מרחק בשקלים" }, valid_until: { type: "string", description: "ההצעה בתוקף עד, YYYY-MM-DD. שלושה ימים לפני נשלחת תזכורת" }, 
       price: { type: "number", description: "בשקלים" }, included: { type: "string", description: "מה כלול בהצעה" }, phone: { type: "string" }, email: { type: "string" }, note: { type: "string" },
       status: { type: "string", enum: Object.keys(VS), description: "ברירת מחדל: quote (קיבלנו הצעה)" } } } },
   { name: "update_vendor", description: "עדכון ספק: סטטוס, מחיר, מה כלול, טלפונים ואיש קשר, זמינות בתאריך, קישורים, פרטי הצעה, מייל, הערה. סטטוס closed (סגרנו) ממלא גם את משימת הסגירה במחברת. Updates a vendor by id.",
@@ -118,7 +119,8 @@ const TOOLS = [
   { name: "merge_vendors", description: "איחוד כפילות: מעביר מ-from_id ל-into_id כל שדה שחסר שם, את התשלומים, הקישורים וההערות, ומוחק את from_id. Merges a duplicate vendor into another.",
     inputSchema: { type: "object", required: ["from_id", "into_id"], properties: { from_id: { type: "string" }, into_id: { type: "string" } } } },
   { name: "record_payment", description: "רישום תשלום לספק: מקדמה או תשלום עתידי עם תאריך, או סימון תשלום קיים כשולם. יום לפני תשלום שלא שולם נשלחת התראה. Adds a payment to a vendor, or marks one as paid.",
-    inputSchema: { type: "object", required: ["vendor_id"], properties: { vendor_id: { type: "string" }, payment_id: { type: "string", description: "לסימון תשלום קיים" }, amount: { type: "number" }, due: { type: "string", description: "YYYY-MM-DD" }, label: { type: "string", description: "למשל: מקדמה, יתרה" }, paid: { type: "boolean" } } } },
+    inputSchema: { type: "object", required: ["vendor_id"], properties: { vendor_id: { type: "string" }, payment_id: { type: "string", description: "לסימון תשלום קיים" }, amount: { type: "number" }, due: { type: "string", description: "YYYY-MM-DD" }, label: { type: "string", description: "למשל: מקדמה, יתרה" }, paid: { type: "boolean" }, note: { type: "string", description: "הערה, למשל: ממתין לעדכון מאבא של חושן" } } } },
+  { name: "delete_task", description: "מחיקת משימה לפי id (מ-list_tasks). שימו לב: אי אפשר לשחזר. Deletes a task.", inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" } } } },
   { name: "list_guests", description: "רשימת האורחים וסיכום: כמה הוזמנו, אישרו, לא ענו, לא מגיעים, לפי צד וקבוצה, והתחייבות לאולם. אפשר לסנן לפי סטטוס הגעה או לחפש שם. Lists guests and RSVP counts.",
     inputSchema: { type: "object", properties: { rsvp: { type: "string", enum: Object.keys(RSVP) }, search: { type: "string" } } } },
   { name: "add_guests", description: "הוספת אורחים (עד 200 בבת אחת). כל אורח: שם, כמה איש, טלפון, צד (me צד יעקב, wife צד חושן, both משותף) וקבוצה. Adds guests.",
@@ -186,6 +188,10 @@ async function call(name, a, bref, by) {
     return { added: view({ id: ref.id, ...i }) };
   }
   if (name === "update_task") return { updated: await change(bref, a) };
+  if (name === "delete_task") {
+    const ref = bref.collection("items").doc(String(a.id || "")); const s0 = await ref.get(); if (!s0.exists) throw new Error("no task with id " + a.id + ". Use list_tasks");
+    const title = s0.data().title; await ref.delete(); return { deleted: a.id, title };
+  }
   if (name === "update_tasks") {
     const ch = Array.isArray(a.changes) ? a.changes.slice(0, 50) : [], results = [];
     for (const c of ch) { try { results.push({ id: c.id, ok: true, task: await change(bref, c) }); } catch (e) { results.push({ id: c.id, ok: false, error: String(e.message || e) }); } }
@@ -271,6 +277,7 @@ async function call(name, a, bref, by) {
     if (typeof a.distance_fee === "number" && isFinite(a.distance_fee) && a.distance_fee >= 0) p.distFee = a.distance_fee;
     if (typeof a.email === "string") p.email = clean(a.email, 120);
     if (typeof a.note === "string") p.note = clean(a.note, 800);
+    if (okDay(a.valid_until)) p.validUntil = a.valid_until; else if (a.valid_until === "") p.validUntil = null;
     if (cur) await ref.update(p); else await ref.set(p);
     const v = { id: ref.id, ...(cur || {}), ...p };
     if (p.status === "closed" && (!cur || cur.status !== "closed")) {
@@ -310,11 +317,12 @@ async function call(name, a, bref, by) {
       if (typeof a.amount === "number" && a.amount > 0) p.amount = a.amount;
       if (okDay(a.due)) p.due = a.due;
       if (typeof a.label === "string") p.label = clean(a.label, 60);
+      if (typeof a.note === "string") p.note = clean(a.note, 120);
       pays[k] = p;
     } else {
       if (!(typeof a.amount === "number" && a.amount > 0)) throw new Error("amount is required");
       if (pays.length >= 30) throw new Error("too many payments");
-      pays.push({ id: rid(), label: clean(a.label, 60) || (pays.length ? "" : "מקדמה"), amount: a.amount, due: okDay(a.due) ? a.due : null, paid: !!a.paid, paidAt: a.paid ? Date.now() : null });
+      pays.push({ id: rid(), label: clean(a.label, 60) || (pays.length ? "" : "מקדמה"), amount: a.amount, due: okDay(a.due) ? a.due : null, paid: !!a.paid, paidAt: a.paid ? Date.now() : null, note: clean(a.note, 120) || "" });
     }
     await ref.update({ payments: pays });
     return { vendor: vview({ id: ref.id, ...s0.data(), payments: pays }) };

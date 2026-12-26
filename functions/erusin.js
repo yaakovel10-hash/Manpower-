@@ -88,6 +88,13 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
         await push(toks, `${v.name || "ספק"} לא חזרו אליכם`, `${days} ימים מאז שפניתם. אולי כדאי להתקשר שוב`, "n-" + d.id);
         await d.ref.update({ nudged: v.statusAt });
       }
+      // a quote that runs out in three days or less, once per date
+      for (const d of (await B.ref.collection("vendors").get()).docs) {
+        const v = d.data(); if (!v.validUntil || v.status === "closed" || v.status === "dropped" || v.validTold === v.validUntil) continue;
+        const left = Math.round((Date.parse(v.validUntil + "T12:00:00Z") - Date.parse(il.day + "T12:00:00Z")) / 864e5); if (left > 3 || left < 0) continue;
+        await push(toks, `ההצעה של ${v.name || "ספק"} פגה ${left === 0 ? "היום" : left === 1 ? "מחר" : `בעוד ${left} ימים`}`, "אם רוצים אותם, זה הזמן לסגור או לבקש הארכה", "v-" + d.id);
+        await d.ref.update({ validTold: v.validUntil });
+      }
     }
     if (duePay) {
       await B.ref.update({ lastPay: il.day });
