@@ -2865,7 +2865,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
         <button class="pencil homegear" id="setBtn" type="button" aria-expanded="false" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
     </header>
-    <div class="setpanel" id="setPanel" hidden><b>הגדרות</b><label class="allday"><input type="checkbox" id="setHaptic"> רטט בסימון סוויץ'</label><span class="mini">כרטיסיות במסך הראשי</span><label class="allday"><input type="checkbox" id="setShowNmr" data-k="nmr"> נמ"ר</label><label class="allday"><input type="checkbox" id="setShowVeh" data-k="veh"> רכב</label><label class="allday"><input type="checkbox" id="setShowGaps" data-k="gaps"> פערים</label><label class="allday"><input type="checkbox" id="setShowOrbat" data-k="orbat"> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="setShowReqs" data-k="reqs"> בקש"צים</label><label class="allday"><input type="checkbox" id="setShowMed" data-k="med"> רפואה</label><label class="allday"><input type="checkbox" id="setShowFit" data-k="fit"> כושר</label><label class="allday"><input type="checkbox" id="setShowPun" data-k="pun"> מענים</label><label class="allday"><input type="checkbox" id="setShowMk" data-k="mk"> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="setShowTash" data-k="tash"> ת"ש</label><label class="allday"><input type="checkbox" id="setShowTasks" data-k="tasks"> משימות</label><label class="allday"><input type="checkbox" id="setShowGuard" data-k="guard"> שבצ"ק</label><label class="allday"><input type="checkbox" id="setShowGoals" data-k="goals"> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="setShowTank" data-k="tank"> טנק</label><button type="button" class="ghost bkopen" id="bkOpen">↺ שחזור נתונים שנמחקו</button></div>
+    <div class="setpanel" id="setPanel" hidden><b>הגדרות</b><label class="allday"><input type="checkbox" id="setHaptic"> רטט בסימון סוויץ'</label><span class="mini">כרטיסיות במסך הראשי</span><label class="allday"><input type="checkbox" id="setShowNmr" data-k="nmr"> נמ"ר</label><label class="allday"><input type="checkbox" id="setShowVeh" data-k="veh"> רכב</label><label class="allday"><input type="checkbox" id="setShowGaps" data-k="gaps"> פערים</label><label class="allday"><input type="checkbox" id="setShowOrbat" data-k="orbat"> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="setShowReqs" data-k="reqs"> בקש"צים</label><label class="allday"><input type="checkbox" id="setShowMed" data-k="med"> רפואה</label><label class="allday"><input type="checkbox" id="setShowFit" data-k="fit"> כושר</label><label class="allday"><input type="checkbox" id="setShowPun" data-k="pun"> מענים</label><label class="allday"><input type="checkbox" id="setShowMk" data-k="mk"> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="setShowTash" data-k="tash"> ת"ש</label><label class="allday"><input type="checkbox" id="setShowTasks" data-k="tasks"> משימות</label><label class="allday"><input type="checkbox" id="setShowGuard" data-k="guard"> שבצ"ק</label><label class="allday"><input type="checkbox" id="setShowGoals" data-k="goals"> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="setShowTank" data-k="tank"> טנק</label><label class="allday"><input type="checkbox" id="setShowCont" data-k="cont"> מכולה</label><button type="button" class="ghost bkopen" id="bkOpen">↺ שחזור נתונים שנמחקו</button></div>
     <div class="coseg" id="coSeg" hidden></div>
     <label class="f viewpick" id="viewWrap" hidden>מסגרת מוצגת<select id="viewUnit"></select></label>
     <a class="approvals" id="openUnits" href="#units" hidden>ניהול מסגרות וקישורים</a>
@@ -2979,6 +2979,10 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
       <a class="tile t-olive" href="#tank" id="tileTank">
         <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M22 30l4-8h16l5 8z" fill="var(--accent)" fill-opacity=".25"/><path d="M42 25h17"/><path d="M8 30h48l-4 8H12z" fill="var(--accent)" fill-opacity=".25"/><rect x="6" y="38" width="52" height="12" rx="6"/><circle cx="14" cy="44" r="2.5"/><circle cx="23" cy="44" r="2.5"/><circle cx="32" cy="44" r="2.5"/><circle cx="41" cy="44" r="2.5"/><circle cx="50" cy="44" r="2.5"/></svg>
         <span class="t">טנק</span><span class="c" id="cntTn">—</span>
+      </a>
+      <a class="tile t-olive" href="#cont" id="tileCont">
+        <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="18" width="52" height="30" rx="2" fill="var(--accent)" fill-opacity=".25"/><path d="M15 22v22M24 22v22M33 22v22M42 22v22M51 22v22"/><path d="M6 48h52M10 52h44"/></svg>
+        <span class="t">מכולה</span><span class="c" id="cntCt">—</span>
       </a>
     </nav>
     <div class="mini tdemptynote" id="tdEmptyNote" hidden></div>
@@ -3548,7 +3552,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
       <label class="f" id="niNumWrap" hidden>מספר הפריט<input type="text" id="niNum" class="ltr" maxlength="30" placeholder="לדוגמה: 38885"></label>
       <label class="f">כמות<input type="number" id="niQty" min="1" max="99" value="1" inputmode="numeric" placeholder="1"></label><span class="fhint">כמה יחידות מהפריט אמורות להיות בכלי.</span>
       <p class="err" id="niErr" hidden></p>
-      <div class="row2"><button class="primary" type="submit" id="niSave">+ הוספת הפריט</button><button class="ghost" type="button" id="niDone">סיום ההוספה</button></div>
+      <div class="row2"><button class="primary" type="submit" id="niSave">+ הוספת הפריט</button><button class="ghost" type="button" id="niDone">סיום ההוספה</button></div><button class="linkbtn" type="button" id="niBulk" style="justify-self:center">הדבקת רשימה שלמה</button>
     </form>
     <div class="ndflt" id="ndFlt">
       <div class="ndfh"><b>⚠ תקלות</b><span class="mini" id="ndFltN"></span></div>
@@ -3913,6 +3917,6 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=cabded930d"></script>
+<script src="app.js?v=5650d0477d"></script>
 </body>
 </html>

@@ -506,8 +506,8 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(h==="tash"){if(!canSens()){toast("מידע רגיש: רק מ\"מ וסמל");location.hash="";return;}show(["v-tash"]);renderTash();return;}
     if(h==="zreport"){show(["v-zr"]);renderZR();return;}
     if(h==="orbat"){show(["v-orbat"]);renderOrbat();return;}
-    if(h==="nmr"||h==="veh"||h==="tank"){setVk(h);show(["v-nmr"]);renderNmr();return;}
-    {const nm=h.match(/^(nmr|veh|tank)-([A-Za-z0-9]+)$/);if(nm){setVk(nm[1]);if(curNmr!==nm[2])niClose();curNmr=nm[2];show(["v-nmrd"]);renderNmrD();return;}}
+    if(h==="nmr"||h==="veh"||h==="tank"||h==="cont"){setVk(h);show(["v-nmr"]);renderNmr();return;}
+    {const nm=h.match(/^(nmr|veh|tank|cont)-([A-Za-z0-9]+)$/);if(nm){setVk(nm[1]);if(curNmr!==nm[2])niClose();curNmr=nm[2];show(["v-nmrd"]);renderNmrD();return;}}
     if(h==="absent"){show(["v-absent"]);renderAbsent();return;}
     {const am=h==="alerts";if(am!==alertMode){alertMode=am;document.body.classList.toggle("alertmode",am);$("wTitle").textContent=am?"התראות אמל\"ח":"ניהול אמל\"ח";if(am&&bulk.k)setBulk(null);}
      if(am){$("vfMenu").hidden=true;show(["v-weapons"]);renderW();return;}}
@@ -1039,7 +1039,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* ---------- home tiles: long-press, then drag to reorder ---------- */
   const tileKey=t=>t.getAttribute("href");
   // the default order, two per row, right to left
-  const DEF_TILES=["#attend","#goals","#verify","#tasks","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank","#guard"];
+  const DEF_TILES=["#attend","#goals","#verify","#tasks","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank","#cont","#guard"];
   function applyTileOrder(){
     const nav=$("homeTiles");if(nav.classList.contains("editing"))return;
     const P=prefSrc(),ord=(P&&P.tileOrder&&P.tileOrder.length)?P.tileOrder:DEF_TILES;
@@ -1132,7 +1132,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     document.addEventListener("pointerdown",e=>{if(nav.classList.contains("editing")&&!e.target.closest("#homeTiles"))exit();});
     addEventListener("hashchange",exit);
   }
-  const HIDEABLE=[["nmr",'נמ"ר',"tileNmr","setShowNmr"],["veh","רכב","tileVeh","setShowVeh"],["tank","טנק","tileTank","setShowTank"],["gaps","פערים","tileGaps","setShowGaps"],["orbat","מבנה וארגון לקרב","tileOrbat","setShowOrbat"],["reqs",'בקש"צים',"tileReqs","setShowReqs"],["med","רפואה","tileMed","setShowMed"],["fit","כושר","tileFit","setShowFit"],["pun","מענים","tilePun","setShowPun"],["mk",'חניכת מ"כים',"tileMk","setShowMk"],["tash",'ת"ש',"tileTash","setShowTash"],["tasks","משימות","tileTasks","setShowTasks"],["guard",'שבצ"ק',"tileGuard","setShowGuard"],["goals","הישגים נדרשים","tileGoals","setShowGoals"]];
+  const HIDEABLE=[["nmr",'נמ"ר',"tileNmr","setShowNmr"],["veh","רכב","tileVeh","setShowVeh"],["tank","טנק","tileTank","setShowTank"],["cont","מכולה","tileCont","setShowCont"],["gaps","פערים","tileGaps","setShowGaps"],["orbat","מבנה וארגון לקרב","tileOrbat","setShowOrbat"],["reqs",'בקש"צים',"tileReqs","setShowReqs"],["med","רפואה","tileMed","setShowMed"],["fit","כושר","tileFit","setShowFit"],["pun","מענים","tilePun","setShowPun"],["mk",'חניכת מ"כים',"tileMk","setShowMk"],["tash",'ת"ש',"tileTash","setShowTash"],["tasks","משימות","tileTasks","setShowTasks"],["guard",'שבצ"ק',"tileGuard","setShowGuard"],["goals","הישגים נדרשים","tileGoals","setShowGoals"]];
   // default for a tile: the closest unit (own unit, then its parents) that set it; otherwise shown
   function unitTileDefault(k){
     let u=me&&me.unitId?unitById(me.unitId):null;
@@ -4973,7 +4973,10 @@ const top=el("div","top");
     veh:{name:"רכב",plural:"רכבים",numL:"מספר רכב",ph:"למשל: 12-345-67",icon:()=>CAR_SVG,
       items:["מטף","ערכת עזרה ראשונה","משולש אזהרה","אפוד זוהר","גלגל רזרבי","ג'ק","מפתח גלגלים","כבל גרירה","כבלי הנעה","פנס","רישיון רכב","ביטוח","יומן רכב","מכשיר קשר"]},
     tank:{name:"טנק",plural:"טנקים",numL:"מספר טנק",ph:"למשל: 817345",icon:()=>TANK_SVG,
-      items:["מטף","ערכת עזרה ראשונה","אלונקה","ג'ריקן מים","ג'ריקן שמן","כבל גרירה","פטיש 5","מוט ניקוי קנה","חוליות זחל רזרביות","פיני זחל","מפתח זחל","ארגז כלים","משקפת","פנס","רשת הסוואה","מכשיר קשר","קסדות צוות"]}};
+      items:["מטף","ערכת עזרה ראשונה","אלונקה","ג'ריקן מים","ג'ריקן שמן","כבל גרירה","פטיש 5","מוט ניקוי קנה","חוליות זחל רזרביות","פיני זחל","מפתח זחל","ארגז כלים","משקפת","פנס","רשת הסוואה","מכשיר קשר","קסדות צוות"]},
+    // a storage container: what is inside it, checked like a vehicle's kit
+    cont:{name:"מכולה",plural:"מכולות",numL:"שם או מספר המכולה",ph:"למשל: מכולת ציוד 1",icon:()=>CONT_SVG,items:[]}};
+  const CONT_SVG='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="18" width="52" height="30" rx="2" fill="var(--accent)" fill-opacity=".25"/><path d="M15 22v22M24 22v22M33 22v22M42 22v22M51 22v22"/><path d="M6 48h52M10 52h44"/></svg>';
   const TANK_SVG='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M22 30l4-8h16l5 8z" fill="var(--accent)" fill-opacity=".25"/><path d="M42 25h17"/><path d="M8 30h48l-4 8H12z" fill="var(--accent)" fill-opacity=".25"/><rect x="6" y="38" width="52" height="12" rx="6"/><circle cx="14" cy="44" r="2.5"/><circle cx="23" cy="44" r="2.5"/><circle cx="32" cy="44" r="2.5"/><circle cx="41" cy="44" r="2.5"/><circle cx="50" cy="44" r="2.5"/></svg>';
   let vk="nmr";
   function setVk(k){if(vk===k&&$("nmH1").dataset.k===k)return;vk=k;const c=VK[k];$("nmH1").dataset.k=k;
@@ -4981,6 +4984,8 @@ const top=el("div","top");
     $("nmNumL").textContent=c.numL;$("nmNum").placeholder=c.ph;$("ndBack").dataset.go=k;$("ndBack").textContent="→ "+c.name;
     $("niTitle").textContent="הוספת פריט ל"+c.name;$("niOpen").textContent="+ הוספת פריט ל"+c.name;$("ndEmpty").textContent="עוד אין פריטים ב"+c.name+". הוסיפו את הציוד שאמור להיות בו.";
     const dl=$("niNames");dl.textContent="";c.items.forEach(v=>{const o=document.createElement("option");o.value=v;dl.append(o);});
+    // a container is named in Hebrew ("מכולת ציוד 1"), a vehicle by its number
+    $("nmNum").classList.toggle("ltr",k!=="cont");$("nmNum").maxLength=k==="cont"?40:20;$("nmSave").textContent=k==="cont"?"שמירת המכולה":"שמירת הכלי";
     if(!$("formNM").hidden){$("formNM").reset();$("formNM").hidden=true;$("openNM").hidden=false;}}
   const kindEv=k=>visRO(events).filter(x=>x.kind===k).sort((a,b)=>String(a.num).localeCompare(String(b.num)));
   const nmrEv=()=>kindEv(vk);
@@ -5002,7 +5007,8 @@ const top=el("div","top");
   };
   function renderNmr(){
     {const a=kindEv("nmr").length,v=kindEv("veh").length;$("cntNm").textContent=a?a+" כלים":"אין כלים";$("cntVh").textContent=v?v+" רכבים":"אין רכבים";const tn=kindEv("tank").length;$("cntTn").textContent=tn===1?"טנק אחד":tn?tn+" טנקים":"אין טנקים";
-      [["nmr","cntNm"],["veh","cntVh"],["tank","cntTn"]].forEach(([k,id])=>{const nf=kindEv(k).reduce((s,x)=>s+openFaults(x).length,0);if(nf)$(id).textContent+=" · ⚠ "+nf;});}
+      {const cl=kindEv("cont"),ni=cl.reduce((s,x)=>s+(x.items||[]).length,0);const c=$("cntCt");if(c)c.textContent=cl.length?(cl.length===1?"מכולה אחת":cl.length+" מכולות")+" · "+ni+" פריטים":"אין מכולות";}
+      [["nmr","cntNm"],["veh","cntVh"],["tank","cntTn"],["cont","cntCt"]].forEach(([k,id])=>{const nf=kindEv(k).reduce((s,x)=>s+openFaults(x).length,0);if(nf)$(id).textContent+=" · ⚠ "+nf;});}
     const L=nmrEv();
     if($("v-nmr").hidden)return;
     $("nmCount").textContent=L.length||"";
@@ -5034,6 +5040,20 @@ const top=el("div","top");
   // the add form stays folded behind one button; after adding, it stays open for the next item until "סיום"
   function niClose(){$("formNI").hidden=true;$("niOpen").hidden=false;showErr("niErr","");}
   $("niOpen").onclick=()=>{$("formNI").hidden=false;$("niOpen").hidden=true;$("niName").focus();};
+  // many items at once: one per line, a number before or after the name is the quantity ("פנס 3", "3 פנסים", "אלונקה x2")
+  function niBulk(){const x=events.find(z=>z.id===curNmr);if(!x)return;const c=VK[vk];const b=sheet("הוספת רשימת פריטים ל"+c.name);
+    b.append(el("div","mini","כותבים או מדביקים רשימה, פריט בכל שורה. מספר לפני השם או אחריו הוא הכמות, למשל \"פנס 3\" או \"2 אלונקות\"."));
+    const ta=el("textarea");ta.rows=9;ta.maxLength=4000;ta.placeholder="מטף 2\nאלונקה\nג'ריקן מים 4";ta.setAttribute("aria-label","רשימת פריטים");
+    const pv=el("div","mini");const parse=()=>ta.value.split(/\n+/).map(l=>l.replace(/^[\s\-•*\d]+[.)]\s+/,"").trim()).filter(Boolean).map(l=>{let q=1,n=l;
+      let m=l.match(/^(.*?)[\s×xX*:-]+(\d{1,2})$/);if(m&&m[1].trim()){n=m[1].trim();q=+m[2];}else{m=l.match(/^(\d{1,2})[\s×xX*]+(.+)$/);if(m){q=+m[1];n=m[2].trim();}}
+      return {name:n.slice(0,60),qty:Math.max(1,Math.min(99,q))};}).filter(i=>i.name);
+    ta.oninput=()=>{const L=parse();pv.textContent=L.length?L.length+" פריטים: "+L.slice(0,6).map(i=>i.name+(i.qty>1?" ×"+i.qty:"")).join(", ")+(L.length>6?"…":""):"";};
+    const er=el("p","err");er.hidden=true;const sv=el("button","primary","הוספה");sv.type="button";
+    sv.onclick=async()=>{const L=parse();if(!L.length){er.hidden=false;er.textContent="כתבו לפחות פריט אחד.";return;}
+      sv.disabled=true;const items=(x.items||[]).concat(L.map(i=>({id:newId(),name:i.name,num:"",qty:i.qty})));
+      const ok=await patch("events/"+x.id,{items});sv.disabled=false;if(ok){closeSheet();toast("נוספו "+L.length+" פריטים");}};
+    b.append(ta,pv,er,sv);setTimeout(()=>ta.focus(),80);}
+  $("niBulk").onclick=niBulk;
   $("niDone").onclick=niClose;
   $("ndReset").onclick=()=>{if(!curNmr)return;setMarks(rollKey(vk,curNmr),new Set());renderNmrD();toast("הבדיקה אופסה");};
   function renderNmrD(){
@@ -7345,9 +7365,10 @@ const top=el("div","top");
     nmr:{n:'נמ"ר',go:"nmr",scr:[],hide:"nmr"},
     veh:{n:"רכב",go:"veh",scr:[],hide:"veh"},
     tank:{n:"טנק",go:"tank",scr:[],hide:"tank"},
+    cont:{n:"מכולה",go:"cont",scr:[],hide:"cont"},
     orbat:{n:"מבנה וארגון לקרב",go:"orbat",scr:["v-orbat"],hide:"orbat"}
   };
-  const TILE_RUB={attend:"attend",verify:"verify",reqs:"reqs",med:"med",gaps:"gaps",wear:"wear",sched:"sched",absent:"absent",fit:"fit",pun:"pun",mk:"mk",tasks:"tasks",guard:"guard",goals:"goals",tash:"tash",nmr:"nmr",veh:"veh",tank:"tank",orbat:"orbat"};
+  const TILE_RUB={attend:"attend",verify:"verify",reqs:"reqs",med:"med",gaps:"gaps",wear:"wear",sched:"sched",absent:"absent",fit:"fit",pun:"pun",mk:"mk",tasks:"tasks",guard:"guard",goals:"goals",tash:"tash",nmr:"nmr",veh:"veh",tank:"tank",cont:"cont",orbat:"orbat"};
   const secRub=id=>(id==="v-nmr"||id==="v-nmrd")?vk:Object.keys(RUB).find(k=>RUB[k].scr.includes(id))||"home";
   const muted=r=>{try{return localStorage.getItem("amute:"+r)==="1";}catch(_){return false;}};
   const setMuted=(r,v)=>{try{localStorage.setItem("amute:"+r,v?"1":"0");}catch(_){}};
@@ -8340,7 +8361,7 @@ const top=el("div","top");
       box.append(r);});
   }
   /* tap a log line: go to the thing that changed; if it can't be reached (deleted, another unit), show what is known */
-  const AL_GO={guard:"guard",inc:"pun",task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",mkev:"mk",mkcfg:"mk",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
+  const AL_GO={cont:"cont",guard:"guard",inc:"pun",task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",mkev:"mk",mkcfg:"mk",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
   let alFocusId=null;
   // show the unit the item belongs to (the developer may be looking at another one)
   function alShowUnit(u){if(!u||!mgr()||inView(u))return;
@@ -8367,7 +8388,7 @@ const top=el("div","top");
     if(e.col==="units")return mgr()?()=>{location.hash="units";}:null;
     if(e.col==="selfInfo")return ()=>{location.hash="soldiers";};
     if(e.col==="events"){if(!x)return null;const k=x.kind||e.kind;
-      if(k==="nmr"||k==="veh"||k==="tank")return ()=>{location.hash=k+"-"+x.id;};
+      if(k==="nmr"||k==="veh"||k==="tank"||k==="cont")return ()=>{location.hash=k+"-"+x.id;};
       if(k==="goal")return ()=>{location.hash="goal-"+x.id;};
       if(k in AL_GO)return ()=>{location.hash=AL_GO[k];};
       if(x.soldierId&&soldierById(x.soldierId))return ()=>{location.hash="soldier-"+encodeURIComponent(x.soldierId);};}
@@ -8992,7 +9013,7 @@ const top=el("div","top");
     if(k==="pun"){const O=punOpen();if(!O.length)return {empty:"אין מענים פתוחים",lab:"חיילים עם מענים"};
       const c=ty=>O.filter(x=>x.ptype===ty).length;
       return {n:new Set(O.map(x=>x.soldierId)).size,lab:"חיילים עם מענים",segs:[[c("hours"),"warn","שעות"],[c("day"),"sand","ימים"],[c("shabbat"),"bad","שבתות"],[c("other"),"steel","אחר"]]};}
-    if(k==="nmr"||k==="veh"||k==="tank"){const L=kindEv(k);if(!L.length)return {empty:k==="veh"?"אין רכבים":k==="tank"?"אין טנקים":"אין כלים",lab:"תקינים"};
+    if(k==="nmr"||k==="veh"||k==="tank"||k==="cont"){const L=kindEv(k);if(!L.length)return {empty:k==="veh"?"אין רכבים":k==="tank"?"אין טנקים":k==="cont"?"אין מכולות":"אין כלים",lab:"תקינים"};
       const f=L.filter(x=>openFaults(x).length).length,nf=L.reduce((s,x)=>s+openFaults(x).length,0);
       return {n:L.length-f,of:L.length,lab:"תקינים",segs:[[L.length-f,"ok","תקין"],[f,"bad","עם תקלה"]],note:nf?pl(nf,"תקלה פתוחה","תקלות פתוחות"):"אין תקלות פתוחות"};}
     if(k==="orbat"&&obArmor()){const d=obData(),P=vis(soldiers),seats=d.crews.length*4,n=d.crews.reduce((a,c)=>a+CREW_SEATS.filter(([kk])=>c.s[kk]&&P.some(s=>s.id===c.s[kk])).length,0);
