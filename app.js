@@ -392,7 +392,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   function pathOf(unitId){const u=unitById(unitId);return u?Object.assign({},u.path):null;}
 
   /* ---------- screens ---------- */
-  const ALL=["v-mk","v-stats","v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
+  const ALL=["v-guard","v-mk","v-stats","v-goals","v-tasks","v-fitp","v-tash","v-pun","v-config","v-login","v-noaccess","v-setup","v-home","v-units","v-soldiers","v-weapons","v-soldier","v-mine","v-attend","v-verify","v-sched","v-absent","v-wear","v-nmr","v-nmrd","v-gaps","v-orbat","v-zr","v-reqs","v-med","v-fit"];
   // big lists of a screen you left are emptied (they're rebuilt when you come back), so the page stays light
   const HEAVY={"v-weapons":["listW"],"v-zr":["zrBox"],"v-verify":["vfList"],"v-soldiers":["listS"],"v-gaps":["gpS","gpW"],"v-reqs":["rqList"],"v-med":["mdList"]};
   const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -500,6 +500,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     if(h==="pun"){show(["v-pun"]);renderPun();return;}
     if(h==="mk"){show(["v-mk"]);renderMk();return;}
     if(h==="tasks"){show(["v-tasks"]);renderTasks();return;}
+    if(h==="guard"||/^guard-[A-Za-z0-9]+$/.test(h)){show(["v-guard"]);gdOpen(h);return;}
     if(h==="stats"){if(!realAdmin){location.hash="";return;}show(["v-stats"]);renderStats();stSync();return;}
     {const gm=h==="goals"?[0,null]:h.match(/^goal-([A-Za-z0-9]+)$/);if(gm){glOpen=gm[1]||null;show(["v-goals"]);renderGoals();scrollTo({top:0});return;}}
     if(h==="tash"){if(!canSens()){toast("מידע רגיש: רק מ\"מ וסמל");location.hash="";return;}show(["v-tash"]);renderTash();return;}
@@ -1038,7 +1039,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   /* ---------- home tiles: long-press, then drag to reorder ---------- */
   const tileKey=t=>t.getAttribute("href");
   // the default order, two per row, right to left
-  const DEF_TILES=["#attend","#goals","#verify","#tasks","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank"];
+  const DEF_TILES=["#attend","#goals","#verify","#tasks","#reqs","#absent","#wear","#gaps","#med","#pun","#sched","#nmr","#orbat","#fit","#tash","#veh","#tank","#guard"];
   function applyTileOrder(){
     const nav=$("homeTiles");if(nav.classList.contains("editing"))return;
     const P=prefSrc(),ord=(P&&P.tileOrder&&P.tileOrder.length)?P.tileOrder:DEF_TILES;
@@ -1131,7 +1132,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     document.addEventListener("pointerdown",e=>{if(nav.classList.contains("editing")&&!e.target.closest("#homeTiles"))exit();});
     addEventListener("hashchange",exit);
   }
-  const HIDEABLE=[["nmr",'נמ"ר',"tileNmr","setShowNmr"],["veh","רכב","tileVeh","setShowVeh"],["tank","טנק","tileTank","setShowTank"],["gaps","פערים","tileGaps","setShowGaps"],["orbat","מבנה וארגון לקרב","tileOrbat","setShowOrbat"],["reqs",'בקש"צים',"tileReqs","setShowReqs"],["med","רפואה","tileMed","setShowMed"],["fit","כושר","tileFit","setShowFit"],["pun","מענים","tilePun","setShowPun"],["mk",'חניכת מ"כים',"tileMk","setShowMk"],["tash",'ת"ש',"tileTash","setShowTash"],["tasks","משימות","tileTasks","setShowTasks"],["goals","הישגים נדרשים","tileGoals","setShowGoals"]];
+  const HIDEABLE=[["nmr",'נמ"ר',"tileNmr","setShowNmr"],["veh","רכב","tileVeh","setShowVeh"],["tank","טנק","tileTank","setShowTank"],["gaps","פערים","tileGaps","setShowGaps"],["orbat","מבנה וארגון לקרב","tileOrbat","setShowOrbat"],["reqs",'בקש"צים',"tileReqs","setShowReqs"],["med","רפואה","tileMed","setShowMed"],["fit","כושר","tileFit","setShowFit"],["pun","מענים","tilePun","setShowPun"],["mk",'חניכת מ"כים',"tileMk","setShowMk"],["tash",'ת"ש',"tileTash","setShowTash"],["tasks","משימות","tileTasks","setShowTasks"],["guard",'שבצ"ק',"tileGuard","setShowGuard"],["goals","הישגים נדרשים","tileGoals","setShowGoals"]];
   // default for a tile: the closest unit (own unit, then its parents) that set it; otherwise shown
   function unitTileDefault(k){
     let u=me&&me.unitId?unitById(me.unitId):null;
@@ -6659,7 +6660,7 @@ const top=el("div","top");
   }
   // which data each screen shows; a screen is redrawn only when one of these changed
   let verS=0,verW=0,verE=0,verR=0,verM=0,verU=0,verT=0,verMe=0,verSeen=0,dataVer=0,membersKey="",meKey="";
-  const SCREEN_DEPS={"v-goals":"se","v-tasks":"se","v-fitp":"se","v-tash":"s","v-pun":"se","v-weapons":"wsmu","v-zr":"wsmu","v-orbat":"se","v-soldiers":"swremu","v-gaps":"sw","v-wear":"es","v-fit":"se","v-nmr":"e","v-nmrd":"e","v-mine":"wm","v-units":"umtx","v-attend":"sermua","v-verify":"wsermua"};
+  const SCREEN_DEPS={"v-guard":"se","v-goals":"se","v-tasks":"se","v-fitp":"se","v-tash":"s","v-pun":"se","v-weapons":"wsmu","v-zr":"wsmu","v-orbat":"se","v-soldiers":"swremu","v-gaps":"sw","v-wear":"es","v-fit":"se","v-nmr":"e","v-nmrd":"e","v-mine":"wm","v-units":"umtx","v-attend":"sermua","v-verify":"wsermua"};
   const lastSig={};const lastSigReset=()=>{for(const k in lastSig)delete lastSig[k];};
   function screenSig(id){
     const dep=SCREEN_DEPS[id],d=new Date();
@@ -6681,7 +6682,7 @@ const top=el("div","top");
     renderMe();R("v-soldiers",renderS);R("v-weapons",renderW);
     if(curSoldier)R("v-soldier",renderDetail);
     if(!$("v-units").hidden)R("v-units",renderUnits);
-    R("v-mine",renderMine);R("v-attend",renderAttend);R("v-verify",renderVerify);R("v-sched",renderSched);R("v-absent",renderAbsent);R("v-wear",renderWear);R("v-nmr",renderNmr);R("v-nmrd",renderNmrD);R("v-gaps",renderGaps);R("v-orbat",renderOrbat);R("v-zr",renderZR);R("v-reqs",renderReqList);R("v-med",renderMedList);R("v-fit",renderFit);R("v-pun",renderPun);R("v-mk",renderMk);R("v-tasks",renderTasks);R("v-goals",renderGoals);R("v-tash",renderTash);R("v-fitp",renderFitCard);
+    R("v-mine",renderMine);R("v-attend",renderAttend);R("v-verify",renderVerify);R("v-sched",renderSched);R("v-absent",renderAbsent);R("v-wear",renderWear);R("v-nmr",renderNmr);R("v-nmrd",renderNmrD);R("v-gaps",renderGaps);R("v-orbat",renderOrbat);R("v-zr",renderZR);R("v-reqs",renderReqList);R("v-med",renderMedList);R("v-fit",renderFit);R("v-pun",renderPun);R("v-mk",renderMk);R("v-tasks",renderTasks);R("v-guard",renderGuard);R("v-goals",renderGoals);R("v-tash",renderTash);R("v-fitp",renderFitCard);
     renderHomeCounts();try{renderOnboard();}catch(e){console.warn(e);}try{renderBoard();}catch(e){console.warn("board",e);}try{tabsUpdate();}catch(_){}
   }
   let choresT=null;
@@ -7338,6 +7339,7 @@ const top=el("div","top");
     pun:{n:"מענים",go:"pun",scr:["v-pun"],hide:"pun"},
     mk:{n:'חניכת מ"כים',go:"mk",scr:["v-mk"],hide:"mk"},
     tasks:{n:"משימות",go:"tasks",scr:["v-tasks"],hide:"tasks"},
+    guard:{n:'שבצ"ק',go:"guard",scr:["v-guard"],hide:"guard"},
     goals:{n:"הישגים נדרשים",go:"goals",scr:["v-goals"],hide:"goals"},
     tash:{n:'ת"ש',go:"tash",scr:["v-tash"],hide:"tash"},
     nmr:{n:'נמ"ר',go:"nmr",scr:[],hide:"nmr"},
@@ -7345,7 +7347,7 @@ const top=el("div","top");
     tank:{n:"טנק",go:"tank",scr:[],hide:"tank"},
     orbat:{n:"מבנה וארגון לקרב",go:"orbat",scr:["v-orbat"],hide:"orbat"}
   };
-  const TILE_RUB={attend:"attend",verify:"verify",reqs:"reqs",med:"med",gaps:"gaps",wear:"wear",sched:"sched",absent:"absent",fit:"fit",pun:"pun",mk:"mk",tasks:"tasks",goals:"goals",tash:"tash",nmr:"nmr",veh:"veh",tank:"tank",orbat:"orbat"};
+  const TILE_RUB={attend:"attend",verify:"verify",reqs:"reqs",med:"med",gaps:"gaps",wear:"wear",sched:"sched",absent:"absent",fit:"fit",pun:"pun",mk:"mk",tasks:"tasks",guard:"guard",goals:"goals",tash:"tash",nmr:"nmr",veh:"veh",tank:"tank",orbat:"orbat"};
   const secRub=id=>(id==="v-nmr"||id==="v-nmrd")?vk:Object.keys(RUB).find(k=>RUB[k].scr.includes(id))||"home";
   const muted=r=>{try{return localStorage.getItem("amute:"+r)==="1";}catch(_){return false;}};
   const setMuted=(r,v)=>{try{localStorage.setItem("amute:"+r,v?"1":"0");}catch(_){}};
@@ -7962,8 +7964,8 @@ const top=el("div","top");
 
   /* ---------- developer dashboard: who uses the app, how much, when and for what ---------- */
   let stDays=30,stUsage=null,stUsageErr="",stLoading=false;
-  const ST_RUB={inc:"מענים",abs:"היעדרויות",unit:'לו"ז',fit:"כושר",train:"כושר",list:"רשימות",wear:"בלאי",med:"רפואה",pun:"מענים",task:"משימות",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
-  const ST_SCR={home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
+  const ST_RUB={inc:"מענים",abs:"היעדרויות",unit:'לו"ז',fit:"כושר",train:"כושר",list:"רשימות",wear:"בלאי",med:"רפואה",pun:"מענים",task:"משימות",guard:'שבצ"ק',goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const ST_SCR={home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",guard:'שבצ"ק',goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
   $("stRange").querySelectorAll("button").forEach(b=>b.onclick=()=>{stDays=+b.dataset.d;$("stRange").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderStats();});
   $("stRefresh").onclick=()=>{stSync(true);renderStats(true);};
   /* The usage and action log used to be downloaded whole (thousands of entries) on every opening, so the screen sat on
@@ -8283,7 +8285,7 @@ const top=el("div","top");
   /* how a log line reads */
   const AL_COL={pushTokens:"רישום הטלפון להתראות",selfInfo:"דיווח מהקישור",soldiers:"חייל",weapons:'אמל"ח',requests:'בקש"צ',units:"מסגרת",reqLinks:"קישור לחיילים"};
   const AL_COLS={soldiers:"חיילים",weapons:'פריטי אמל"ח',requests:'בקש"צים',events:"רשומות",units:"מסגרות"};
-  const AL_EVK={cfb:"משוב אחרי פעילות",nudge:"התראה למסגרת",inc:"אירוע משמעת / בטיחות",mkev:"הערכת מ\"כ מתרגל",mkcfg:"מ\"כים מתרגלים",chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
+  const AL_EVK={cfb:"משוב אחרי פעילות",nudge:"התראה למסגרת",inc:"אירוע משמעת / בטיחות",mkev:"הערכת מ\"כ מתרגל",mkcfg:"מ\"כים מתרגלים",chk:"סימון נוכחות מהיר",orbat:"מבנה וארגון לקרב",cfg:"הגדרות",abs:"היעדרות",unit:'אירוע בלו"ז',fit:"מדידת כושר",train:"אימון",list:"רשימה",wear:"בלאי",med:"פנייה רפואית",pun:"מענה",task:"משימה",guard:'שבצ"ק',goal:"הישג נדרש",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
   const AL_F={gaps:"פערים",fit:"כושר",notDup:"סימון שזה לא כפול",did:"סימון ביצוע",ex:"פטור",served:"ריצוי",cancelWhy:"ביטול",crews:"צוותים",time:"שעה",allDay:"כל היום",color:"צבע",act:"מקצה",reqs:"דרישות",wear:"בלאי",item:"פריט",why:"סיבה",status:"סטטוס",owner:"חתימה",ownerMember:"חתימה",faults:"תקלות",notes:"הערות",stored:"איפסון",done:"סימון בוצע",ok:"סימון עומדים",items:"פריטים",sel:"סימונים",name:"שם",phone:"טלפון",num:"מספר",squad:"כיתה",role:"תפקיד",pakal:'פק"ל',results:"תוצאות",unit:"מסגרת",soldierId:"שיוך לחייל",iron:"מספור",tash:'ת"ש',parents:"הורים",address:"כתובת",emerg:"איש קשר לחירום",date:"תאריך",to:"תאריך סיום",from:"תאריך",title:"כותרת",loc:"מיקום",pri:"עדיפות",due:"תאריך יעד",reason:"סיבה",photo:"תמונה",type:"סוג",note:"הערה",type2:"סוג",amount:"כמות",ptype:"סוג",on:"תאריך",for:"עבור מי",open:"פתיחה",tiles:"כרטיסיות",start:"שעה",end:"שעה",absType:"סוג"};
   // the fields a change touched, in plain words ("results.<id>" counts as תוצאות)
   const alFields=e=>[...new Set((e.f||[]).map(k=>AL_F[String(k).split(".")[0]]).filter(Boolean))];
@@ -8338,7 +8340,7 @@ const top=el("div","top");
       box.append(r);});
   }
   /* tap a log line: go to the thing that changed; if it can't be reached (deleted, another unit), show what is known */
-  const AL_GO={inc:"pun",task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",mkev:"mk",mkcfg:"mk",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
+  const AL_GO={guard:"guard",inc:"pun",task:"tasks",goal:"goals",wear:"wear",abs:"absent",pun:"pun",mkev:"mk",mkcfg:"mk",med:"med",unit:"sched",fit:"fit",train:"fit",orbat:"orbat",chk:""};
   let alFocusId=null;
   // show the unit the item belongs to (the developer may be looking at another one)
   function alShowUnit(u){if(!u||!mgr()||inView(u))return;
@@ -8422,7 +8424,7 @@ const top=el("div","top");
     w.hidden=false;
   }
   /* ---------- home summary: what needs attention, and today at a glance ---------- */
-  const TOPIC_PRI=["goals","verify","attend","nmr","tank","veh","med","reqs","tasks","absent","sched","wear","pun","fit","orbat","gaps","tash"];
+  const TOPIC_PRI=["goals","verify","attend","guard","nmr","tank","veh","med","reqs","tasks","absent","sched","wear","pun","fit","orbat","gaps","tash"];
   const topicPri=k=>{const i=TOPIC_PRI.indexOf(k);return i<0?50:i;};
   function schedRun(t){
     const P=unitEv().filter(x=>onDay(x,t||todayKey())&&x.start&&/^\d{1,2}:\d{2}/.test(x.start)).sort((a,b)=>a.start.localeCompare(b.start));
@@ -8961,6 +8963,10 @@ const top=el("div","top");
       return {n:O.length,lab:"פתוחות",segs:[[O.filter(x=>x.pri===1).length,"bad","דחוף"],[O.filter(x=>x.pri===2).length,"warn","חשוב"],[O.filter(x=>x.pri!==1&&x.pri!==2).length,"info","בינוני"]],
         note:late?"⏰ "+late+" באיחור":D?D+" הושלמו השבוע":"",
         items:O.slice().sort((x,y)=>((x.due&&x.due<t)?0:1)-((y.due&&y.due<t)?0:1)||(x.pri||3)-(y.pri||3)).map(x=>[x.due&&x.due<t||x.pri===1?"bad":x.pri===2?"warn":"info",x.title||"",x.due&&x.due<t?"באיחור":x.due===t?"היום":x.due?shortD(x.due):""])};}
+    if(k==="guard"){const E=gdEv(),now=Date.now(),g=E.find(x=>x.from<=now&&x.to>now),nx=E.filter(x=>x.from>now).pop();
+      if(!g)return {n:nx?gdT(nx.from):"+",lab:nx?"מתחיל ביום "+gdDay(nx.from):'יצירת שבצ"ק'};
+      const on=g.slots.filter(z=>z.s<=now&&z.e>now),nm=z=>(g.posts.find(p=>p.id===z.p)||{}).n||"";
+      return {n:on.reduce((q,z)=>q+z.w.filter(Boolean).length,0),lab:"שומרים עכשיו",note:"הרשימה עד יום "+gdDay(g.to)+" "+gdT(g.to),items:on.map(z=>["ok",nm(z)+": "+z.w.map(s=>s?gdName(g,s):"חסר").join(", "),"עד "+gdT(z.e)])};}
     if(k==="goals"){const G=glEv(),act=G.filter(g=>!g.due||g.due>=t);if(!G.length)return {empty:"אין הישגים נדרשים",lab:"עומדים"};
       let ok=0,tot=0;act.forEach(g=>{const x=glStat(g);ok+=x.n;tot+=x.tot;});
       const nx=act.filter(g=>g.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
@@ -9947,6 +9953,330 @@ const top=el("div","top");
       l.append(c,d,one);list.append(l);});
     go.onclick=()=>{const L=A.filter(g=>sel.has(g.id));closeSheet();sendWA(L.length===1?glWaText(L,true):glWaText(L,false));};
     upd();tgU();b.append(tg,list,go);};
+  /* ---------- שבצ"ק: who guards, which posts, when everyone must be awake → the app builds the list by itself ---------- */
+  const GD_H=36e5;
+  // every shift of every post between the two times. hist = shifts from earlier lists (a shift that is still going on is carried in)
+  function gdSlots(G,hist){
+    const out=[];
+    G.posts.forEach(p=>{const a=Math.max(G.from,p.f||G.from),b=Math.min(G.to,p.t||G.to),d=p.d*GD_H,cap=Math.max(1,p.cap||1);let t=a;
+      if(!(d>0)||!(b>a))return;
+      const on=hist.filter(x=>x.n===p.n&&x.s<a&&x.e>a).slice(0,cap);
+      if(on.length){const e=Math.min(b,Math.max(...on.map(x=>x.e)));const w=on.map(x=>x.sid);while(w.length<cap)w.push("");out.push({p:p.id,s:a,e,w,k:w.map(x=>x?1:0),c:1});t=e;}
+      for(;t<b;t+=d)out.push({p:p.id,s:t,e:Math.min(b,t+d),w:Array(cap).fill(""),k:Array(cap).fill(0)});});
+    return out.sort((x,y)=>x.s-y.s||G.posts.findIndex(p=>p.id===x.p)-G.posts.findIndex(p=>p.id===y.p));
+  }
+  // the hours nobody may sleep, as real times
+  function gdAwake(G,from,to){
+    const o=[],hm=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||"");return m?+m[1]*60+ +m[2]:null;};
+    const d=new Date(from);d.setHours(0,0,0,0);d.setDate(d.getDate()-1);
+    for(;d.getTime()<to;d.setDate(d.getDate()+1))(G.awake||[]).forEach(w=>{const a=hm(w.f),b=hm(w.t);if(a==null||b==null||a===b)return;
+      const at=(m,x)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+x,0,m).getTime();
+      const s=at(a,0),e=at(b,b<a?1:0);if(e>from&&s<to)o.push([Math.max(s,from),Math.min(e,to)]);});
+    o.sort((x,y)=>x[0]-y[0]);const r=[];o.forEach(x=>{const l=r[r.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else r.push(x);});return r;
+  }
+  const gdBusy=(G,sid)=>{const l=(G.lim||{})[sid]||{};return l.bf&&l.bt&&l.bt>l.bf?[{s:l.bf,e:l.bt,n:l.bn||"עסוק",r:Math.min(12,3*(l.bt-l.bf)/GD_H),fix:1,busy:1}]:[];};
+  // one soldier's shifts in order: earlier lists, a fixed task, and this list
+  function gdLine(G,hist,sid,slots){
+    const P={};G.posts.forEach(p=>{P[p.id]=p;});
+    const L=hist.filter(x=>x.sid===sid&&!slots.some(z=>z.c&&z.w.includes(sid)&&P[z.p].n===x.n&&x.e>G.from)).map(x=>({s:x.s,e:x.e,n:x.n,r:x.r,fix:1,old:1})).concat(gdBusy(G,sid));
+    slots.forEach(z=>{if(z.w.includes(sid)){const h=z.c?hist.find(x=>x.sid===sid&&x.n===P[z.p].n&&x.e>G.from):null;L.push({s:h?Math.min(h.s,z.s):z.s,e:z.e,n:P[z.p].n,r:P[z.p].r,p:z.p,sl:z,fix:z.c?1:0});}});
+    return L.sort((a,b)=>a.s-b.s||a.e-b.e);
+  }
+  // every rest that is shorter than the rule, every overlap, every empty place
+  function gdIssues(G,hist,slots){
+    const o=[];
+    [...new Set(slots.flatMap(z=>z.w).filter(Boolean))].forEach(sid=>{const L=gdLine(G,hist,sid,slots),lim=(G.lim||{})[sid]||{};
+      for(let i=0;i<L.length;i++){const x=L[i],a=L[i-1];
+        if(!x.fix&&((lim.f&&x.s<lim.f)||(lim.t&&x.e>lim.t)||(lim.no||[]).includes(x.p)))o.push({t:"lim",sid,at:x.s,n:x.n});
+        if(!a||(x.fix&&a.fix))continue;const g=(x.s-a.e)/GD_H;if(g<0)o.push({t:"over",sid,at:x.s,n:x.n});else if(g<a.r-1e-6)o.push({t:"rest",sid,at:x.s,n:x.n,g,r:a.r,after:a.n});}});
+    slots.forEach(z=>{const m=z.w.filter(x=>!x).length;if(m)o.push({t:"empty",at:z.s,n:(G.posts.find(p=>p.id===z.p)||{}).n,m});});
+    return o.sort((a,b)=>a.at-b.at);
+  }
+  // how much each one can sleep: not on duty, not busy, not in the awake hours
+  function gdSleep(G,hist,slots,sid){
+    const lim=(G.lim||{})[sid]||{},a=Math.max(G.from,lim.f||0),b=Math.min(G.to,lim.t||G.to);if(b<=a)return {tot:0,max:0};
+    const B=gdLine(G,hist,sid,slots).map(x=>[x.s,x.e]).concat(gdAwake(G,a,b)).filter(x=>x[1]>a&&x[0]<b).sort((x,y)=>x[0]-y[0]);
+    let c=a,tot=0,max=0;B.concat([[b,b]]).forEach(([s,e])=>{const g=s-c;if(g>0){tot+=g;max=Math.max(max,g);}c=Math.max(c,e);});
+    return {tot:tot/GD_H,max:max/GD_H};
+  }
+  // how many people the rules need if everybody rests in full
+  const gdNeed=G=>G.posts.filter(p=>!p.f&&!p.t).reduce((n,p)=>n+(p.cap||1)*(p.d+p.r)/p.d,0);
+  // the search: start from a random list, keep changing and swapping, settle on the best. rests first, then equal load
+  function gdSolver(G,hist,slots,rnd){
+    const who=G.who.slice(),N=who.length,P={};G.posts.forEach(p=>{P[p.id]=p;});
+    const Z=slots.map(z=>{const p=P[z.p],aw=gdAwake(G,z.s,z.e).reduce((n,x)=>n+x[1]-x[0],0);return {s:z.s,e:z.e,n:p.n,r:p.r,p:z.p,long:p.d>=6,ld:(z.e-z.s-aw)/GD_H,h:(z.e-z.s)/GD_H,c:!!z.c};});
+    const seats=[];slots.forEach((z,i)=>z.w.forEach((sid,j)=>seats.push({z:i,j,lock:!!z.k[j]&&(!!sid),a:sid?who.indexOf(sid):-1})));
+    const st=who.map(sid=>{const l=(G.lim||{})[sid]||{},H=hist.filter(x=>x.sid===sid&&!(slots.some(z=>z.c&&z.w.includes(sid)&&P[z.p].n===x.n)&&x.e>G.from)).map(x=>({s:x.s,e:x.e,n:x.n,r:x.r,fix:1,old:1}));
+      const fix=H.concat(gdBusy(G,sid)).sort((a,b)=>a.s-b.s);
+      const av=Math.max(.2,(Math.min(G.to,l.t||G.to)-Math.max(G.from,l.f||0))/(G.to-G.from));
+      const ho=H.filter(x=>x.e>G.from-72*GD_H).reduce((n,x)=>{const aw=gdAwake(G,x.s,x.e).reduce((m,y)=>m+y[1]-y[0],0);return n+(x.e-x.s-aw)/GD_H;},0);
+      const lg=hist.filter(x=>x.sid===sid&&x.e-x.s>=6*GD_H&&x.s<G.from).map(x=>x);
+      return {l,fix,av,ho,lg,L:[]};});
+    const BAD=1e7,EMPTY=5e4;
+    const cost=q=>{const o=st[q],L=o.fix.concat(o.L.map(i=>Z[i]));L.sort((a,b)=>a.s-b.s);let c=0,ld=o.ho,first=true,longs=0;
+      for(let i=0;i<L.length;i++){const x=L[i],a=i?L[i-1]:null;
+        if(a&&!(a.fix&&(x.fix||x.c))){const g=(x.s-a.e)/GD_H;if(g<0)c+=BAD;else{if(g<a.r){const f=(a.r-g)/a.r;c+=400+20000*f*f;}const m=Math.min(6,a.r);if(g<m)c+=1500+1500*(m-g)*(m-g);}}
+        if(x.fix)continue;
+        ld+=x.ld;
+        if(!x.c){if((o.l.f&&x.s<o.l.f)||(o.l.t&&x.e>o.l.t)||(o.l.no||[]).includes(x.p))c+=BAD;
+          if(first&&a&&a.old&&a.n===x.n)c+=150;
+          if(x.long){if(longs)c+=2500;for(const y of o.lg)if(y.n===x.n){const d=(x.s-y.s)/(24*GD_H);if(d<4)c+=500*(4-d);}longs++;}}
+        first=false;
+        let w=0;for(let k=i;k>=0&&L[k].s>x.e-24*GD_H;k--)w+=(L[k].e-L[k].s)/GD_H;if(w>10&&!x.c)c+=700*(w-10);}
+      return c+40*ld*ld/o.av;};
+    seats.forEach(s=>{if(s.a>=0)st[s.a].L.push(s.z);});
+    const free=seats.filter(s=>!s.lock&&!Z[s.z].c),cst=who.map((_,q)=>cost(q));
+    let cur=cst.reduce((a,b)=>a+b,0)+seats.filter(s=>s.a<0).length*EMPTY,best=cur,bestA=seats.map(s=>s.a);
+    const rm=(q,z)=>{const L=st[q].L;L.splice(L.indexOf(z),1);};
+    const step=T=>{const s=free[rnd()*free.length|0];let s2=null,na;
+      if(rnd()<.45&&free.length>1){s2=free[rnd()*free.length|0];if(s2.a===s.a||s2.z===s.z)return;na=s2.a;}
+      else{na=rnd()*N|0;if(na===s.a)return;}
+      const oa=s.a;let d=0;
+      if(oa>=0){rm(oa,s.z);if(s2)st[oa].L.push(s2.z);}else if(!s2)d-=EMPTY;
+      if(na>=0){if(s2)rm(na,s2.z);st[na].L.push(s.z);}
+      const c1=oa>=0?cost(oa):0,c2=na>=0?cost(na):0;d+=c1-(oa>=0?cst[oa]:0)+c2-(na>=0?cst[na]:0);
+      if(d<=0||(T>0&&rnd()<Math.exp(-d/T))){if(oa>=0)cst[oa]=c1;if(na>=0)cst[na]=c2;s.a=na;if(s2)s2.a=oa;cur+=d;if(cur<best-1e-6){best=cur;bestA=seats.map(x=>x.a);}}
+      else{if(na>=0){rm(na,s.z);if(s2)st[na].L.push(s2.z);}if(oa>=0){if(s2)rm(oa,s2.z);st[oa].L.push(s.z);}}};
+    const load=A=>{st.forEach(o=>{o.L=[];});seats.forEach((s,i)=>{s.a=A[i];if(s.a>=0)st[s.a].L.push(s.z);});who.forEach((_,q)=>{cst[q]=cost(q);});cur=cst.reduce((a,b)=>a+b,0)+seats.filter(s=>s.a<0).length*EMPTY;};
+    return {free:free.length,step,restart:()=>load(bestA.slice()),scramble:()=>load(seats.map(s=>s.lock||Z[s.z].c?s.a:-1)),best:()=>best,
+      result:()=>{
+        // a place that could only be filled by breaking a hard rule stays empty, and the list says so
+        load(bestA.slice());free.forEach(s=>{if(s.a<0)return;const q=s.a;if(cst[q]>=BAD){rm(q,s.z);const c=cost(q);if(cst[q]-c>=BAD/2){s.a=-1;cst[q]=c;}else st[q].L.push(s.z);}});
+        const w=slots.map(z=>z.w.slice());seats.forEach(s=>{w[s.z][s.j]=s.a>=0?who[s.a]:(s.lock?w[s.z][s.j]:"");});return slots.map((z,i)=>Object.assign({},z,{w:w[i],k:z.k.slice()}));}};
+  }
+  const gdEv=()=>visRO(events).filter(x=>x.kind==="guard"&&x.from&&x.to&&Array.isArray(x.slots)).sort((a,b)=>b.from-a.from);
+  // shifts from the lists before this one. where lists overlap, the later one wins
+  function gdHist(from,exId){
+    const E=gdEv().filter(x=>x.id!==exId&&x.from<from&&x.to>from-96*GD_H).sort((a,b)=>b.from-a.from||(b.at||0)-(a.at||0));let lim=from;const o=[];
+    E.forEach(g=>{if(g.from>=lim&&lim!==from)return;const P={};(g.posts||[]).forEach(p=>{P[p.id]=p;});
+      g.slots.forEach(z=>{if(z.s>=lim||!P[z.p])return;z.w.forEach(sid=>{if(sid)o.push({sid,s:z.s,e:z.e,n:P[z.p].n,r:P[z.p].r});});});lim=Math.min(lim,g.from);});
+    return o;
+  }
+  const GD_D=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+  const gdT=t=>{const d=new Date(t);return p2g(d.getHours())+":"+p2g(d.getMinutes());},p2g=n=>String(n).padStart(2,"0");
+  const gdDay=t=>GD_D[new Date(t).getDay()],gdDM=t=>{const d=new Date(t);return d.getDate()+"."+(d.getMonth()+1);};
+  const gdIn=t=>{if(!t)return "";const d=new Date(t);return d.getFullYear()+"-"+p2g(d.getMonth()+1)+"-"+p2g(d.getDate())+"T"+gdT(t);},gdOut=v=>{const t=v?new Date(v).getTime():0;return isFinite(t)?t:0;};
+  const gdN=h=>String(Math.round(h*10)/10);
+  const gdHrs=h=>h<=0?"0 שעות":h===1?"שעה":h===2?"שעתיים":gdN(h)+" שעות";
+  const gdName=(G,sid)=>{const s=soldierById(sid);return s?s.name:((G.names||{})[sid]||"חייל שנמחק");};
+  const gdTitle=G=>'שבצ"ק '+gdDM(G.from)+(gdDM(G.to)!==gdDM(G.from)?" עד "+gdDM(G.to):"");
+  const GD_PRE=[['ש"ג',2,8],["סיור",4,12],["עמדה",8,16]];
+  const GD_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  let gdMode="list",gdId=null,gdD=null,gdStale=false,gdRun=0,gdOld=false;
+  const gdKeep=()=>{try{if(gdD)localStorage.setItem("mp-gdraft",JSON.stringify({u:curView(),d:gdD}));else localStorage.removeItem("mp-gdraft");}catch(_){}};
+  const gdTouch=()=>{if(gdD&&gdD.slots&&gdD.slots.length)gdStale=true;gdKeep();gdResDraw();};
+  const gdSoldiers=()=>visRO(soldiers).slice().sort((a,b)=>(isCmdSoldier(a)?1:0)-(isCmdSoldier(b)?1:0)||sqName(a).localeCompare(sqName(b),"he")||(a.name||"").localeCompare(b.name||"","he"));
+  function gdNew(prev,after){
+    const E=gdEv(),L=prev||E[0],now=new Date();now.setMinutes(0,0,0);
+    let from=after?after.to:0;
+    if(!from){from=L&&L.to>Date.now()-12*GD_H?L.to:now.getTime()+GD_H;}
+    const S=gdSoldiers(),ids=new Set(S.map(s=>s.id));
+    return {from,to:from+24*GD_H,posts:L?L.posts.map(p=>({id:p.id,n:p.n,d:p.d,r:p.r,cap:p.cap||1})):[{id:"p1",n:'ש"ג',d:2,r:8,cap:1}],
+      awake:L?(L.awake||[]).map(w=>({f:w.f,t:w.t})):[{f:"05:30",t:"07:30"},{f:"16:30",t:"18:30"}],
+      who:L?(L.who||[]).filter(i=>ids.has(i)):S.filter(s=>!isCmdSoldier(s)&&!awayInfo(s.id)).map(s=>s.id),lim:{},slots:[]};
+  }
+  function gdOpen(h){ // "guard", "guard-new", "guard-edit", "guard-<id>"
+    const k=h==="guard"?"":h.slice(6);gdRun++;
+    if(!k){gdMode="list";gdId=null;}
+    else if(k==="new"||k==="edit"){gdMode="edit";gdId=null;
+      if(!gdD){try{const v=JSON.parse(localStorage.getItem("mp-gdraft")||"null");if(v&&v.d&&v.u===curView()&&v.d.to>Date.now()-24*GD_H)gdD=v.d;}catch(_){}}
+      if(!gdD)gdD=gdNew();}
+    else{gdMode="view";gdId=k;}
+    renderGuard(true);
+  }
+  function renderGuard(force){
+    const E=gdEv(),now=Date.now(),cur=E.find(g=>g.from<=now&&g.to>now),nx=E.filter(g=>g.from>now).pop();
+    $("cntGd").textContent=cur?"עד "+gdDay(cur.to)+" "+gdT(cur.to):nx?"מתחיל "+gdDay(nx.from)+" "+gdT(nx.from):"יצירת רשימת שמירות";
+    if($("v-guard").hidden)return;
+    $("gdMain").hidden=gdMode!=="list";$("gdEdit").hidden=gdMode!=="edit";$("gdView").hidden=gdMode!=="view";
+    $("gdBack").textContent=gdMode==="list"?"→ חזרה":"→ רשימות";
+    $("gdCount").textContent=gdMode==="list"&&E.length?String(E.length):"";
+    if(gdMode==="edit"){$("gdH").textContent=gdD&&gdD.id?'עריכת שבצ"ק':'שבצ"ק חדש';if(force)gdEditDraw();return;}
+    if(gdMode==="view"){const g=E.find(x=>x.id===gdId);$("gdH").textContent=g?gdTitle(g):'שבצ"ק';gdViewDraw(g);return;}
+    $("gdH").textContent='שבצ"ק';
+    const row=g=>{const li=el("li","tap gdrow");li.onclick=()=>{location.hash="guard-"+g.id;};const i=el("div","info");
+      i.append(el("div","n1",gdTitle(g)),el("div","n3",gdDay(g.from)+" "+gdT(g.from)+" עד "+gdDay(g.to)+" "+gdT(g.to)+" · "+g.posts.map(p=>p.n).join(", ")+(g.addedByName?" · "+g.addedByName:"")));
+      li.append(i);if(g.from<=now&&g.to>now)li.append(el("span","gdnow","עכשיו"));li.append(el("span","mini","‹"));return li;};
+    const act=E.filter(g=>g.to>now).reverse(),old=E.filter(g=>g.to<=now),ul=$("gdList");ul.textContent="";act.forEach(g=>ul.append(row(g)));
+    $("gdEmpty").hidden=E.length>0;
+    const ob=$("gdOldBtn");ob.hidden=!old.length;ob.textContent=(gdOld?"▾ ":"‹ ")+"קודמות ("+old.length+")";ob.setAttribute("aria-expanded",String(gdOld));
+    const ol=$("gdOld");ol.hidden=!gdOld||!old.length;ol.textContent="";if(gdOld)old.forEach(g=>ol.append(row(g)));
+  }
+  /* the form */
+  const gdFld=(lab,inp)=>{const l=el("label","f",lab);l.append(inp);return l;};
+  const gdInp=(type,val,fn,o)=>{const i=el("input","gdi");i.type=type;i.value=val;Object.assign(i,o||{});i.onchange=()=>fn(i);return i;};
+  function gdEditDraw(){
+    const G=gdD,b=$("gdForm");b.textContent="";
+    gdWhoDraw=null;const sec=(n,t,sub)=>{const s=el("div","gdsec"),h=el("div","gdsh");h.append(el("span","gdnum",String(n)),el("b",null,t));s.append(h);if(sub)s.append(el("p","mini",sub));b.append(s);return s;};
+    {const s=sec(1,"מתי"),r=el("div","gddt");
+      const a=gdInp("datetime-local",gdIn(G.from),i=>{const v=gdOut(i.value);if(!v)return;const len=G.to-G.from;G.from=v;G.to=v+len;z.value=gdIn(G.to);gdTouch();}),z=gdInp("datetime-local",gdIn(G.to),i=>{const v=gdOut(i.value);if(v)G.to=v;gdTouch();});
+      r.append(gdFld("מתחיל",a),gdFld("נגמר",z));s.append(r);
+      const c=el("div","chips");[[12,"12 שעות"],[24,"יממה"],[48,"יומיים"],[72,"3 ימים"]].forEach(([h,t])=>{const x=el("button","chipbtn sm",t);x.type="button";x.onclick=()=>{G.to=G.from+h*GD_H;z.value=gdIn(G.to);gdTouch();};c.append(x);});s.append(c);
+      const n=gdHist(G.from,G.id).length;s.append(el("p","mini",n?"הרשימה ממשיכה מהשבצ\"ק הקודם: המנוחות נספרות גם ממנו.":"אין שבצ\"ק קודם שמור, אז כולם נחשבים נחים. מי שסיים שמירה עכשיו: לחצו ליד השם שלו על \"מגבלה\"."));}
+    {const s=sec(2,"עמדות","כמה זמן כל שמירה, וכמה נחים אחריה."),w=el("div","gdposts");s.append(w);
+      const draw=()=>{w.textContent="";G.posts.forEach((p,i)=>{const c=el("div","gdpost"),t=el("div","gdpt");
+        t.append(gdInp("text",p.n,x=>{p.n=x.value.trim()||"עמדה";gdTouch();},{maxLength:24,ariaLabel:"שם העמדה",placeholder:"שם העמדה"}));
+        const x=el("button","del","הסרה");x.type="button";x.onclick=()=>{G.posts.splice(i,1);draw();if(gdWhoDraw)gdWhoDraw();gdTouch();};t.append(x);c.append(t);
+        const num=(lab,k,min,max,st)=>gdFld(lab,gdInp("number",p[k]||1,q=>{const v=Math.min(max,Math.max(min,parseFloat(q.value)||min));p[k]=v;q.value=v;if(gdWhoDraw)gdWhoDraw();gdTouch();},{min,max,step:st,inputMode:"decimal"}));
+        const g=el("div","gdnums");g.append(num("שעות שמירה","d",.5,24,.5),num("שעות מנוחה","r",.5,72,.5),num("שומרים יחד","cap",1,6,1));c.append(g);
+        const lim=el("div","gddt gdlim");const lf=gdFld("העמדה מתחילה ב",gdInp("datetime-local",gdIn(p.f),q=>{const v=gdOut(q.value);if(v)p.f=v;else delete p.f;gdTouch();})),lt=gdFld("העמדה נסגרת ב",gdInp("datetime-local",gdIn(p.t),q=>{const v=gdOut(q.value);if(v)p.t=v;else delete p.t;gdTouch();}));
+        lim.append(lf,lt);lim.hidden=!p.f&&!p.t;
+        const m=el("button","linkbtn",lim.hidden?"העמדה פעילה רק בחלק מהזמן":"העמדה פעילה כל הזמן");m.type="button";m.onclick=()=>{if(lim.hidden)lim.hidden=false;else{delete p.f;delete p.t;lim.hidden=true;lim.querySelectorAll("input").forEach(q=>{q.value="";});gdTouch();}m.textContent=lim.hidden?"העמדה פעילה רק בחלק מהזמן":"העמדה פעילה כל הזמן";};
+        c.append(m,lim);w.append(c);});};
+      draw();const ch=el("div","chips");GD_PRE.forEach(([n,d,r])=>{const x=el("button","chipbtn addtype sm","+ "+n+" "+d+"/"+r);x.type="button";x.onclick=()=>{let nm=n,k=2;while(G.posts.some(p=>p.n===nm))nm=n+" "+k++;G.posts.push({id:"p"+newId(),n:nm,d,r,cap:1});draw();if(gdWhoDraw)gdWhoDraw();gdTouch();};ch.append(x);});s.append(ch);}
+    {const s=sec(3,"מתי חייבים להישאר ערים","בשעות האלה אף אחד לא ישן. הרשימה מחלקת את שעות השינה שנשארות כמה שיותר שווה."),w=el("div","gdaw");s.append(w);
+      const draw=()=>{w.textContent="";G.awake.forEach((x,i)=>{const r=el("div","gdawr");r.append(gdFld("משעה",gdInp("time",x.f,q=>{x.f=q.value;gdTouch();})),gdFld("עד שעה",gdInp("time",x.t,q=>{x.t=q.value;gdTouch();})));
+        const d=el("button","del","הסרה");d.type="button";d.onclick=()=>{G.awake.splice(i,1);draw();gdTouch();};r.append(d);w.append(r);});};
+      draw();const a=el("button","ghost sm","+ הוספת שעות");a.type="button";a.onclick=()=>{G.awake.push({f:"05:30",t:"07:30"});draw();gdTouch();};s.append(a);}
+    {const s=sec(4,"מי עולה שמירה"),q=el("div","chips"),n=el("p","mini gdwn"),ul=el("ul","list glpl");s.append(q,n,ul);const S=gdSoldiers();
+      const draw=()=>{const on=new Set(G.who);q.textContent="";
+        const grp=(t,L)=>{if(!L.length)return;const all=L.every(x=>on.has(x.id)),c=el("button","chipbtn sm"+(all?" on":""),t+" · "+L.length);c.type="button";c.onclick=()=>{L.forEach(x=>all?on.delete(x.id):on.add(x.id));G.who=S.filter(x=>on.has(x.id)).map(x=>x.id);draw();gdTouch();};q.append(c);};
+        const sol=S.filter(x=>!isCmdSoldier(x));grp("כל החיילים",sol);const sq=[...new Set(sol.map(sqName))];if(sq.length>1)sq.forEach(k=>grp(k||"ללא כיתה",sol.filter(x=>sqName(x)===k)));grp("מפקדים",S.filter(isCmdSoldier));
+        const need=Math.ceil(gdNeed(G)-1e-6);n.textContent="נבחרו "+G.who.length+(need?". כדי שכולם ינוחו לפי הכללים צריך בערך "+need:"")+".";n.classList.toggle("gdlow",G.who.length<need);
+        ul.textContent="";S.forEach(x=>{const li=el("li","gdw"),lb=el("label","glpi"),cb=el("input");cb.type="checkbox";cb.checked=on.has(x.id);cb.onchange=()=>{cb.checked?on.add(x.id):on.delete(x.id);G.who=S.filter(z=>on.has(z.id)).map(z=>z.id);draw();gdTouch();};
+          const aw=awayInfo(x.id),t=gdLimTxt(G,x.id),i=el("span","gdwi");i.append(el("b",null,x.name),el("span","mini",[sqName(x),aw?(aw.tag||"לא בבסיס"):"",t].filter(Boolean).join(" · ")));lb.append(cb,i);
+          li.append(lb);if(on.has(x.id)){const m=el("button","linkbtn","מגבלה");m.type="button";m.onclick=()=>gdLimSheet(x,draw);li.append(m);}ul.append(li);});};
+      gdWhoDraw=draw;draw();if(!S.length)ul.append(el("li","mini","אין עדיין חיילים במסגרת הזו."));}
+    gdResDraw();
+  }
+  let gdWhoDraw=null;
+  function gdLimTxt(G,sid){const l=(G.lim||{})[sid];if(!l)return "";const o=[];const dt=t=>gdDay(t)+" "+gdT(t);if(l.f)o.push("זמין מ"+dt(l.f));if(l.t)o.push("זמין עד "+dt(l.t));if(l.bf&&l.bt)o.push((l.bn||"עסוק")+" "+dt(l.bf)+" עד "+gdT(l.bt));
+    const no=(l.no||[]).map(i=>(G.posts.find(p=>p.id===i)||{}).n).filter(Boolean);if(no.length)o.push("לא ב"+no.join(", "));return o.join(" · ");}
+  function gdLimSheet(s,done){
+    const G=gdD,l=Object.assign({},(G.lim||{})[s.id]||{}),b=sheet("מגבלה: "+s.name),V={};
+    const dt=(k,t)=>{V[k]=gdInp("datetime-local",gdIn(l[k]),()=>{});return gdFld(t,V[k]);};
+    const r1=el("div","gddt");r1.append(dt("f","זמין מ"),dt("t","זמין עד"));
+    b.append(el("div","mini","ממלאים רק מה שצריך. מי שמגיע באמצע או יוצא באמצע:"),r1,el("div","mini","משימה אחרת, למשל סיור. לא ישובץ אז, ויקבל מנוחה לפניה ואחריה:"));
+    V.bn=gdInp("text",l.bn||"",()=>{},{maxLength:30,placeholder:"לדוגמה: סיור"});b.append(gdFld("מה המשימה",V.bn));
+    const r2=el("div","gddt");r2.append(dt("bf","מתחילה ב"),dt("bt","נגמרת ב"));b.append(r2);
+    const no=new Set(l.no||[]);if(G.posts.length>1){b.append(el("div","mini","עמדות שהוא לא עולה בהן:"));const c=el("div","chips");G.posts.forEach(p=>{const x=el("button","chipbtn sm"+(no.has(p.id)?" on":""),p.n);x.type="button";x.onclick=()=>{no.has(p.id)?no.delete(p.id):no.add(p.id);x.classList.toggle("on",no.has(p.id));};c.append(x);});b.append(c);}
+    const er=el("p","err");er.hidden=true;const ok=el("button","primary","אישור"),cl=el("button","ghost","ניקוי המגבלה");ok.type=cl.type="button";
+    const put=n=>{G.lim=G.lim||{};if(Object.keys(n).length)G.lim[s.id]=n;else delete G.lim[s.id];closeSheet();done();gdTouch();};
+    ok.onclick=()=>{const n={};["f","t","bf","bt"].forEach(k=>{const v=gdOut(V[k].value);if(v)n[k]=v;});if(V.bn.value.trim())n.bn=V.bn.value.trim();if(no.size)n.no=[...no];
+      if((n.f&&n.t&&n.t<=n.f)||(n.bf&&n.bt&&n.bt<=n.bf)||(!!n.bf!==!!n.bt)){er.hidden=false;er.textContent=!!n.bf!==!!n.bt?"למשימה צריך גם התחלה וגם סוף.":"הסוף צריך להיות אחרי ההתחלה.";return;}
+      if(!n.bf)delete n.bn;put(n);};
+    cl.onclick=()=>put({});b.append(er,ok,cl);
+  }
+  function gdCheck(G){
+    if(!G.posts.length)return "הוסיפו לפחות עמדה אחת.";if(!(G.to>G.from))return "שעת הסיום צריכה להיות אחרי ההתחלה.";if(G.to-G.from>7*24*GD_H)return "אפשר ליצור עד שבוע בכל פעם.";
+    if(new Set(G.posts.map(p=>p.n)).size<G.posts.length)return "יש שתי עמדות באותו שם. תנו שם אחר לאחת מהן.";
+    if(!G.who.length)return "סמנו מי עולה שמירה.";return "";}
+  async function gdMake(again){
+    const G=gdD,er=gdCheck(G);showErr("gdErr",er);if(er)return;
+    const run=++gdRun,btn=$("gdGo"),hist=gdHist(G.from,G.id),old=G.slots||[],slots=gdSlots(G,hist);
+    if(slots.reduce((n,z)=>n+z.w.length,0)>700){showErr("gdErr","יותר מדי שמירות בבת אחת. קצרו את התקופה.");return;}
+    // places the commander fixed by hand stay where they are
+    slots.forEach(z=>{if(z.c)return;const o=old.find(x=>x.p===z.p&&x.s===z.s&&x.e===z.e&&!x.c);if(o)o.w.forEach((sid,j)=>{if(o.k&&o.k[j]&&sid&&j<z.w.length&&G.who.includes(sid)){z.w[j]=sid;z.k[j]=1;}});});
+    // someone still on a shift from the last list but not marked for this one finishes it anyway
+    const S=gdSolver(Object.assign({},G,{who:[...new Set(G.who.concat(slots.filter(z=>z.c).flatMap(z=>z.w).filter(Boolean)))],lim:Object.assign({},G.lim,Object.fromEntries(slots.filter(z=>z.c).flatMap(z=>z.w).filter(x=>x&&!G.who.includes(x)).map(x=>[x,{no:G.posts.map(p=>p.id)}])))}),hist,slots,Math.random);
+    btn.disabled=true;$("gdProg").hidden=false;
+    const T=again?4500:3000,R=3,t0=performance.now();S.scramble();let ph=0;
+    if(S.free)await new Promise(res=>{const tick=()=>{if(run!==gdRun)return res();const el0=performance.now()-t0,f=Math.min(1,el0/T),p=Math.min(R-1,f*R|0);
+        if(p!==ph){ph=p;S.scramble();}
+        const x=f*R-p,tm=x>.92?0:4000*Math.pow(.002,x/.92),e=performance.now()+22;while(performance.now()<e)for(let i=0;i<60;i++)S.step(tm);
+        $("gdBar").style.width=Math.round(f*100)+"%";f>=1?res():setTimeout(tick,0);};tick();});
+    if(run!==gdRun){btn.disabled=false;$("gdProg").hidden=true;return;}
+    G.slots=S.result();gdStale=false;btn.disabled=false;$("gdProg").hidden=true;gdKeep();gdResDraw();haptic(true);
+    const r=$("gdRes");wa(r,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:420,easing:M_OUT});r.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"});
+  }
+  /* the list itself: one column per post, a row for every change of guard */
+  function gdGrid(G){
+    const B=[...new Set([G.from,G.to,...G.slots.flatMap(z=>[z.s,z.e])])].filter(t=>t>=G.from&&t<=G.to).sort((a,b)=>a-b);
+    const cols=G.posts.map(p=>{const Z=G.slots.filter(z=>z.p===p.id).sort((a,b)=>a.s-b.s),o=[];let t=G.from;Z.forEach(z=>{if(z.s>t)o.push({s:t,e:z.s,z:null});o.push({s:z.s,e:z.e,z});t=z.e;});if(t<G.to)o.push({s:t,e:G.to,z:null});return {p,o};});
+    return {B,cols};
+  }
+  function gdTable(G,onCell){
+    const {B,cols}=gdGrid(G),w=el("div","gdtw"),t=el("table","gdt"),hd=el("tr");hd.append(el("th",null,"שעה"));cols.forEach(c=>hd.append(el("th",null,c.p.n)));const th=el("thead");th.append(hd);const tb=el("tbody"),now=Date.now();
+    const iss=new Set(gdIssues(G,gdHist(G.from,G.id),G.slots).filter(x=>x.sid).map(x=>x.sid+"|"+x.at));
+    for(let i=0;i<B.length-1;i++){const r=el("tr"),h=el("td","gdh"+(new Date(B[i]).getDay()%2?" alt":"")+(B[i]<=now&&B[i+1]>now?" now":""));h.append(el("b",null,gdT(B[i])),el("span",null,gdDay(B[i])));r.append(h);
+      cols.forEach((c,ci)=>{const x=c.o.find(y=>y.s===B[i]);if(!x)return;const td=el("td",x.z?"gdc c"+(c.o.indexOf(x)%2):"gdoff");td.rowSpan=B.filter(y=>y>=x.s&&y<x.e).length;
+        if(!x.z)td.append(el("span","mini","אין שמירה"));
+        else{x.z.w.forEach((sid,j)=>{const n=el(onCell&&!x.z.c?"button":"span","gdn"+(sid?"":" miss")+(iss.has(sid+"|"+x.s)?" short":""),sid?gdName(G,sid):"חסר שומר");if(n.tagName==="BUTTON"){n.type="button";n.onclick=()=>onCell(x.z,j);}if(onCell&&x.z.k&&x.z.k[j]&&sid&&!x.z.c){const l=el("i","gdlk");l.innerHTML=GD_LOCK;n.append(l);}td.append(n);});
+          td.append(el("span","gdr",gdT(x.s)+"-"+gdT(x.e)));}
+        r.append(td);});tb.append(r);}
+    t.append(th,tb);w.append(t);return w;
+  }
+  function gdSum(G){
+    const hist=gdHist(G.from,G.id),I=gdIssues(G,hist,G.slots),b=el("div","gdsum"),em=I.filter(x=>x.t==="empty").reduce((n,x)=>n+x.m,0),rs=I.filter(x=>x.t==="rest"),hard=I.filter(x=>x.t==="over"||x.t==="lim");
+    const h=el("div","gdst "+(em||hard.length?"bad":rs.length?"warn":"ok"),!I.length?"כל המנוחות מלאות, ואין אף מקום ריק.":[em?(em===1?"מקום אחד בלי שומר":em+" מקומות בלי שומר"):"",hard.length?(hard.length===1?"שיבוץ אחד לא אפשרי":hard.length+" שיבוצים לא אפשריים"):"",rs.length?(rs.length===1?"מנוחה אחת קצרה מהכלל":rs.length+" מנוחות קצרות מהכלל"):""].filter(Boolean).join(" · "));b.append(h);
+    if(rs.length||em){const need=Math.ceil(gdNeed(G)-1e-6);if(need>G.who.length)b.append(el("p","mini","הכללים דורשים בערך "+need+" שומרים ונבחרו "+G.who.length+", אז החוסר פוזר ביניהם."));}
+    if(I.length){const ul=el("ul","gdiss");I.forEach(x=>{const w=gdDay(x.at)+" "+gdT(x.at);ul.append(el("li",x.t==="rest"?"":"bad",x.t==="empty"?w+", "+x.n+": חסר שומר":x.t==="over"?gdName(G,x.sid)+": בשני מקומות באותו זמן ("+w+")":x.t==="lim"?gdName(G,x.sid)+": שובץ בניגוד למגבלה שלו ("+w+", "+x.n+")":gdName(G,x.sid)+": "+gdHrs(x.g)+" מנוחה במקום "+gdN(x.r)+", לפני "+x.n+" ב"+w));});b.append(ul);}
+    const d=el("details","gdsl"),sm=el("summary",null,"שעות שינה אפשריות לכל אחד");d.append(sm);const T=el("table","gdslt"),hr=el("tr");["שם","סך הכול","הרצף הארוך","שמירות"].forEach(x=>hr.append(el("th",null,x)));T.append(hr);
+    G.who.map(sid=>[sid,gdSleep(G,hist,G.slots,sid),G.slots.filter(z=>z.w.includes(sid)).reduce((n,z)=>n+(z.e-z.s)/GD_H,0)]).sort((a,c)=>a[1].tot-c[1].tot).forEach(([sid,s,g])=>{const r=el("tr");r.append(el("td",null,gdName(G,sid)),el("td",null,gdN(s.tot)),el("td",null,gdN(s.max)),el("td",null,gdN(g)));T.append(r);});
+    d.append(T,el("p","mini","בשעות. בלי שמירות, משימות והשעות שחייבים להיות ערים."));b.append(d);return b;
+  }
+  function gdResDraw(){
+    const G=gdD,r=$("gdRes");if(!r||!G)return;const has=!!(G.slots&&G.slots.length);r.hidden=!has;$("gdGo").textContent=has?"יצירה מחדש":"יצירת השבצ\"ק";if(!has)return;
+    r.textContent="";r.append(el("h2","gdrt",gdTitle(G)));
+    if(gdStale){r.append(el("div","gdst warn","ההגדרות השתנו. לחצו \"יצירה מחדש\" כדי לעדכן את הרשימה."));return;}
+    r.append(gdSum(G),el("p","mini","לחיצה על שם מחליפה אותו. מי שהוחלף ידנית ננעל, ויישאר במקומו גם ביצירה מחדש."),gdTable(G,gdCell));
+    const sv=el("button","primary",G.id?"שמירת השינויים":"שמירה, כל המפקדים יראו");sv.type="button";sv.onclick=()=>gdSave(sv);const ag=el("button","ghost","ניסיון נוסף, סידור אחר");ag.type="button";ag.onclick=()=>gdMake(true);
+    r.append(sv,ag);
+  }
+  function gdCell(z,j){
+    const G=gdD,p=G.posts.find(x=>x.id===z.p),b=sheet(p.n+" · "+gdDay(z.s)+" "+gdT(z.s)+"-"+gdT(z.e)),hist=gdHist(G.from,G.id),cur=z.w[j];z.k=z.k||z.w.map(()=>0);
+    const base=gdIssues(G,hist,G.slots).filter(x=>x.t!=="empty").length;
+    if(cur){const lk=el("button","rsact",z.k[j]?"ביטול הנעילה של "+gdName(G,cur):"נעילת "+gdName(G,cur)+" כאן");lk.type="button";lk.onclick=()=>{z.k[j]=z.k[j]?0:1;closeSheet();gdKeep();gdResDraw();};b.append(lk);}
+    b.append(el("div","mini","מי יעלה במקום? ליד כל שם: כמה הוא נח לפני ואחרי."));
+    const ul=el("ul","list gdpick");
+    G.who.filter(s=>s!==cur&&!z.w.includes(s)).map(sid=>{const o=z.w[j];z.w[j]=sid;const L=gdLine(G,hist,sid,G.slots),i=L.findIndex(x=>x.sl===z),a=L[i-1],n=L[i+1],bf=a?(z.s-a.e)/GD_H:null,af=n?(n.s-z.e)/GD_H:null,iss=gdIssues(G,hist,G.slots).filter(x=>x.t!=="empty");z.w[j]=o;
+      const mine=iss.filter(x=>x.sid===sid);return {sid,bf,af,hard:mine.some(x=>x.t!=="rest"),bad:iss.length-base,sh:mine.some(x=>x.t==="rest"&&(x.at===z.s||(n&&x.at===n.s)))};})
+      .sort((a,c)=>(a.hard-c.hard)||(a.bad-c.bad)||(Math.min(c.bf??99,c.af??99)-Math.min(a.bf??99,a.af??99))).forEach(x=>{const li=el("li"),bt=el("button","rsact"+(x.hard?" gdno":""));bt.type="button";
+        bt.append(el("b",null,gdName(G,x.sid)),el("span","mini"+(x.sh||x.hard?" gdlow":""),x.hard?"לא אפשרי: חופף לשמירה אחרת או למגבלה":[x.bf==null?"לא שמר לפני":"נח "+gdHrs(x.bf)+" לפני",x.af==null?"":gdHrs(x.af)+" אחרי"].filter(Boolean).join(" · ")));
+        bt.onclick=()=>{z.w[j]=x.sid;z.k[j]=1;closeSheet();gdKeep();gdResDraw();};li.append(bt);ul.append(li);});
+    b.append(ul);
+  }
+  async function gdSave(btn){
+    const G=gdD,unit=writeUnit();if(!unit){toast("בחרו קודם מסגרת מוצגת במסך הראשי");return;}
+    const id=G.id||newId(),names={};[...G.who,...G.slots.flatMap(z=>z.w)].forEach(s=>{if(s)names[s]=gdName(G,s);});
+    const lim={};G.who.forEach(s=>{if((G.lim||{})[s])lim[s]=G.lim[s];});
+    const ex=G.id&&gdEv().find(x=>x.id===G.id),d={kind:"guard",title:gdTitle(G),from:G.from,to:G.to,posts:G.posts,awake:G.awake,who:G.who,lim,names,
+      slots:G.slots.map(z=>{const o={p:z.p,s:z.s,e:z.e,w:z.w,k:z.k||z.w.map(()=>0)};if(z.c)o.c=1;return o;}),unit:ex?ex.unit:unit,addedBy:ex?ex.addedBy:uid,addedByName:ex?ex.addedByName||"":(me&&me.name)||"",at:ex?ex.at:Date.now()};
+    if(ex)Object.assign(d,{editedBy:uid,editedByName:(me&&me.name)||"",editedAt:Date.now()});
+    btn.disabled=true;const ok=await write("events/"+id,JSON.parse(JSON.stringify(d)));btn.disabled=false;
+    if(ok){gdD=null;gdStale=false;gdKeep();if(sandboxed()){location.hash="guard";return;}location.replace("#guard-"+id);}
+  }
+  function gdViewDraw(g){
+    const b=$("gdView");b.textContent="";if(!g){b.append(el("div","empty","השבצ\"ק הזה כבר לא קיים."));return;}
+    const now=Date.now(),on=g.slots.filter(z=>z.s<=now&&z.e>now);
+    if(on.length){const n=el("div","gdnowbox");n.append(el("b",null,"שומרים עכשיו"));on.forEach(z=>{const p=g.posts.find(x=>x.id===z.p);n.append(el("span",null,p.n+": "+z.w.map(s=>s?gdName(g,s):"חסר").join(", ")+" (עד "+gdT(z.e)+")"));});b.append(n);}
+    b.append(gdTable(g));
+    const r=el("div","row2 gdsh2"),im=el("button","primary","שליחה כתמונה"),tx=el("button","ghost","שליחה בוואטסאפ כטקסט");im.type=tx.type="button";im.onclick=()=>gdImage(g);tx.onclick=()=>sendWA(gdText(g));r.append(im,tx);b.append(r,gdSum(g));
+    const e=el("div","row2 ndfoot"),ed=el("button","ghost sm","עריכה"),nx=el("button","ghost sm",'שבצ"ק המשך');ed.type=nx.type="button";
+    ed.onclick=()=>{gdD=JSON.parse(JSON.stringify({id:g.id,from:g.from,to:g.to,posts:g.posts,awake:g.awake||[],who:g.who||[],lim:g.lim||{},slots:g.slots,names:g.names||{}}));gdStale=false;gdKeep();location.hash="guard-edit";};
+    nx.onclick=()=>{gdD=gdNew(g,g);gdStale=false;gdKeep();location.hash="guard-new";};
+    e.append(nx,ed,delBtn(async()=>{if(await remove("events/"+g.id))location.hash="guard";},'מחיקת השבצ"ק'));b.append(e);
+  }
+  function gdText(G){const o=["*"+gdTitle(G)+"*",gdDay(G.from)+" "+gdT(G.from)+" עד "+gdDay(G.to)+" "+gdT(G.to)];
+    G.posts.forEach(p=>{o.push("","*"+p.n+"*");let d="";G.slots.filter(z=>z.p===p.id).forEach(z=>{const k=gdDay(z.s);if(k!==d){d=k;o.push("_יום "+k+"_");}o.push(gdT(z.s)+"-"+gdT(z.e)+" "+z.w.map(s=>s?gdName(G,s):"חסר שומר").join(", "));});});
+    if((G.awake||[]).length)o.push("","אסור לישון: "+G.awake.map(w=>w.f+"-"+w.t).join(", "));return o.join("\n");}
+  function gdDrawImg(G){
+    const {B,cols}=gdGrid(G),RH=84,TW=210,CW=Math.max(230,Math.min(300,900/cols.length)),W=TW+CW*cols.length+60,top=210,n=B.length-1,H=top+n*RH+((G.awake||[]).length?90:40);
+    const c=document.createElement("canvas"),k=Math.min(2,Math.sqrt(16e6/(W*H)));c.width=W*k;c.height=H*k;const x=c.getContext("2d");x.scale(k,k);x.direction="rtl";x.textAlign="center";x.textBaseline="middle";
+    const F=(s,w)=>(w||700)+" "+s+'px "Assistant", sans-serif',fit=(t,s,m,w)=>{while(s>13){x.font=F(s,w);if(x.measureText(t).width<=m)break;s--;}};
+    x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#1d2110";fit(gdTitle(G),46,W-60);x.fillText(gdTitle(G),W/2,62);
+    const R=W-30,box=(r,y,w,h,bg)=>{x.fillStyle=bg;x.fillRect(r-w,y,w,h);x.strokeStyle="#55584a";x.lineWidth=2;x.strokeRect(r-w,y,w,h);};
+    const hd=(r,w,t)=>{box(r,120,w,90,"#3d4826");x.fillStyle="#fff";fit(t,36,w-20);x.fillText(t,r-w/2,165);};hd(R,TW,"שעה");cols.forEach((q,i)=>hd(R-TW-i*CW,CW,q.p.n));
+    for(let i=0;i<n;i++){const y=top+i*RH;box(R,y,TW,RH,["#e4e8d6","#dbe4ee"][new Date(B[i]).getDay()%2]);x.fillStyle="#1d2110";x.font=F(25);x.save();x.direction="ltr";x.fillText(gdT(B[i])+" - "+gdT(B[i+1]),R-TW/2,y+30);x.restore();x.fillStyle="#565a45";x.font=F(20,600);x.fillText(gdDay(B[i]),R-TW/2,y+60);}
+    cols.forEach((q,i)=>q.o.forEach((o,m)=>{const a=B.indexOf(o.s),b=B.indexOf(o.e),r=R-TW-i*CW,y=top+a*RH,h=(b-a)*RH;box(r,y,CW,h,o.z?(m%2?"#fff":["#f3f1e4","#e9f1e4","#fbeedd","#e8eef6"][i%4]):"#dcdcd6");
+      if(!o.z){x.fillStyle="#77796c";x.font=F(24,600);x.fillText("אין שמירה",r-CW/2,y+h/2);return;}
+      const N=o.z.w.map(s=>s?gdName(G,s):"חסר שומר"),lh=Math.min(36,(h-30)/N.length),y0=y+h/2-12-(N.length-1)*lh/2;N.forEach((t,j)=>{x.fillStyle=o.z.w[j]?"#1d2110":"#a3372a";fit(t,Math.min(30,lh),CW-18);x.fillText(t,r-CW/2,y0+j*lh);});
+      x.fillStyle="#565a45";x.font=F(20,600);x.save();x.direction="ltr";x.fillText(gdT(o.s)+" - "+gdT(o.e),r-CW/2,Math.min(y+h-14,y0+N.length*lh+2));x.restore();}));
+    if((G.awake||[]).length){x.fillStyle="#a3372a";const t="אסור לישון: "+G.awake.map(w=>w.f+"-"+w.t).join(" וגם ");fit(t,30,W-60);x.fillText(t,W/2,top+n*RH+45);}
+    return c;
+  }
+  async function gdImage(G){
+    try{await document.fonts.load('700 30px "Assistant"');}catch(_){}
+    gdDrawImg(G).toBlob(async bl=>{if(!bl){toast("התמונה לא נוצרה. נסו שליחה כטקסט.");return;}const nm="shavtzak_"+gdDM(G.from)+".png",f=new File([bl],nm,{type:"image/png"});
+      try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+      const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.append(a);a.click();a.remove();toast("התמונה נשמרה בהורדות");},"image/png");
+  }
+  $("gdBack").onclick=()=>{location.hash=gdMode==="list"?"":"guard";};
+  $("gdNew").onclick=()=>{location.hash="guard-new";};
+  $("gdGo").onclick=()=>gdMake(false);
+  $("gdReset").onclick=()=>{gdD=gdNew();gdStale=false;gdKeep();gdEditDraw();scrollTo({top:0});};
+  $("gdOldBtn").onclick=()=>{gdOld=!gdOld;renderGuard();};
+
   /* ---------- משימות: a shared to-do list, like a shopping list — type, pick urgency, tick when done ---------- */
   const TK_P=[[1,"🔴 דחוף","דחוף"],[2,"🟠 חשוב","חשוב"],[3,"🟢 בינוני","בינוני"]];
   const tkEv=()=>visRO(events).filter(x=>x.kind==="task");

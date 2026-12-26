@@ -2330,6 +2330,24 @@ html:not(.glass) .tile,html:not(.glass) .wg,html:not(.glass) .sh,html:not(.glass
 html:not(.glass) .tile{background:var(--surface)!important;box-shadow:none!important}
 html:not(.glass) .rsheet,html:not(.glass) #rsheet{border-radius:16px 16px 0 0!important}
 
+/* guard list (שבצ"ק) */
+.gdsec{display:grid;gap:10px;padding:14px;margin:0 0 12px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.gdsec>.mini{margin:0}.gdsh{display:flex;align-items:center;gap:10px;font-size:18px}.gdnum{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:800}
+input.gdi{width:100%;min-width:0;box-sizing:border-box;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;margin-top:4px}.gddt{display:grid;gap:10px}.gdpost input.gdi{background:var(--surface)}
+.gdposts,.gdaw{display:grid;gap:10px}.gdpost{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.gdpt{display:flex;gap:8px;align-items:center}.gdpt input{flex:1;min-width:0;font-weight:700}.gdnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gdnums input{width:100%;min-width:0;text-align:center}.gdnums .f{font-size:13px}
+.gdpost>.linkbtn{justify-self:start}.gdlim[hidden]{display:none}.gdawr{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.gdawr input{width:100%;min-width:0}.gdsec .ghost.sm{justify-self:start}
+.gdwn{font-weight:700}.gdlow{color:var(--warn)!important}.glpl li.gdw{display:flex;align-items:center;gap:8px}.gdw .glpi{flex:1;min-width:0}.gdwi{display:grid;min-width:0}.glpi .gdwi .mini{margin-inline-start:0}.gdw .linkbtn{flex:none;min-height:44px;padding:0 6px}
+#gdProg{margin:10px 0;text-align:center}#gdRes,#gdView{display:grid;gap:12px}#gdRes{margin-top:18px;scroll-margin-top:12px}#gdRes[hidden],#gdView[hidden]{display:none}#gdRes>.mini{margin:0}.gdrt{margin:0;font-family:var(--display);font-weight:400;font-size:22px}#gdReset{margin-top:16px}
+.gdsum{display:grid;gap:8px}.gdsum p{margin:0}.gdst{padding:12px 14px;border-radius:14px;font-weight:700;border:1px solid color-mix(in srgb,var(--gc) 45%,var(--line));background:color-mix(in srgb,var(--gc) 12%,var(--surface));--gc:var(--ok)}.gdst.warn{--gc:var(--warn)}.gdst.bad{--gc:var(--danger)}
+.gdiss{margin:0;padding-inline-start:20px;display:grid;gap:4px;font-size:15px}.gdiss .bad{color:var(--danger);font-weight:700}
+.gdsl{border:1px solid var(--line);border-radius:14px;padding:4px 12px;background:var(--surface)}.gdsl summary{padding:10px 0;font-weight:700;cursor:pointer}.gdslt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.gdslt th,.gdslt td{padding:7px 4px;border-top:1px solid var(--line);text-align:center;font-size:14.5px}.gdslt th{color:var(--muted);font-size:13px}.gdslt td:first-child,.gdslt th:first-child{text-align:start}
+.gdtw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.gdt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.gdt th{background:var(--accent);color:var(--accent-fg);padding:10px 6px;font-size:16px}.gdt td{border:1px solid var(--line);text-align:center;padding:5px 4px;vertical-align:middle}
+.gdt .gdh{width:62px;min-width:62px;background:var(--tile)}.gdt .gdh.alt{background:color-mix(in srgb,var(--steel) 16%,var(--surface))}.gdt .gdh.now{box-shadow:inset -4px 0 0 var(--ok)}.gdh b,.gdh span{display:block}.gdh span{font-size:12px;color:var(--muted)}
+.gdc{min-width:92px}.gdc.c1{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}.gdoff{background:color-mix(in srgb,var(--fg) 7%,var(--bg))}
+.gdn{display:block;width:100%;background:none;border:0;padding:3px 2px;margin:0;color:var(--fg);font:inherit;font-weight:700;font-size:15.5px;line-height:1.2;overflow-wrap:anywhere}button.gdn{cursor:pointer;min-height:36px}.gdn.short{color:var(--warn)}.gdn.miss{color:var(--danger)}.gdr{display:block;direction:ltr;font-size:11.5px;color:var(--muted)}.gdlk svg{width:13px;height:13px;margin-inline-start:4px;vertical-align:-1px}
+.gdpick{display:grid;gap:8px}.list.gdpick li{display:block;border:0;padding:0;background:none;box-shadow:none}.gdpick .rsact b,.gdpick .rsact .mini{display:block}.gdno{opacity:.5}
+.gdrow .gdnow{background:var(--ok);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}.gdnowbox{display:grid;gap:4px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
 /* ===================== MOTION SYSTEM: every animation follows the 12 principles of animation =====================
    1 squash & stretch   – presses squash, pops stretch, volume kept (x grows when y shrinks)
    2 anticipation       – a small wind-up before big moves (sheet, arrow, stamp)
@@ -2847,7 +2865,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
         <button class="pencil homegear" id="setBtn" type="button" aria-expanded="false" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
     </header>
-    <div class="setpanel" id="setPanel" hidden><b>הגדרות</b><label class="allday"><input type="checkbox" id="setHaptic"> רטט בסימון סוויץ'</label><span class="mini">כרטיסיות במסך הראשי</span><label class="allday"><input type="checkbox" id="setShowNmr" data-k="nmr"> נמ"ר</label><label class="allday"><input type="checkbox" id="setShowVeh" data-k="veh"> רכב</label><label class="allday"><input type="checkbox" id="setShowGaps" data-k="gaps"> פערים</label><label class="allday"><input type="checkbox" id="setShowOrbat" data-k="orbat"> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="setShowReqs" data-k="reqs"> בקש"צים</label><label class="allday"><input type="checkbox" id="setShowMed" data-k="med"> רפואה</label><label class="allday"><input type="checkbox" id="setShowFit" data-k="fit"> כושר</label><label class="allday"><input type="checkbox" id="setShowPun" data-k="pun"> מענים</label><label class="allday"><input type="checkbox" id="setShowMk" data-k="mk"> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="setShowTash" data-k="tash"> ת"ש</label><label class="allday"><input type="checkbox" id="setShowTasks" data-k="tasks"> משימות</label><label class="allday"><input type="checkbox" id="setShowGoals" data-k="goals"> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="setShowTank" data-k="tank"> טנק</label><button type="button" class="ghost bkopen" id="bkOpen">↺ שחזור נתונים שנמחקו</button></div>
+    <div class="setpanel" id="setPanel" hidden><b>הגדרות</b><label class="allday"><input type="checkbox" id="setHaptic"> רטט בסימון סוויץ'</label><span class="mini">כרטיסיות במסך הראשי</span><label class="allday"><input type="checkbox" id="setShowNmr" data-k="nmr"> נמ"ר</label><label class="allday"><input type="checkbox" id="setShowVeh" data-k="veh"> רכב</label><label class="allday"><input type="checkbox" id="setShowGaps" data-k="gaps"> פערים</label><label class="allday"><input type="checkbox" id="setShowOrbat" data-k="orbat"> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="setShowReqs" data-k="reqs"> בקש"צים</label><label class="allday"><input type="checkbox" id="setShowMed" data-k="med"> רפואה</label><label class="allday"><input type="checkbox" id="setShowFit" data-k="fit"> כושר</label><label class="allday"><input type="checkbox" id="setShowPun" data-k="pun"> מענים</label><label class="allday"><input type="checkbox" id="setShowMk" data-k="mk"> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="setShowTash" data-k="tash"> ת"ש</label><label class="allday"><input type="checkbox" id="setShowTasks" data-k="tasks"> משימות</label><label class="allday"><input type="checkbox" id="setShowGuard" data-k="guard"> שבצ"ק</label><label class="allday"><input type="checkbox" id="setShowGoals" data-k="goals"> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="setShowTank" data-k="tank"> טנק</label><button type="button" class="ghost bkopen" id="bkOpen">↺ שחזור נתונים שנמחקו</button></div>
     <div class="coseg" id="coSeg" hidden></div>
     <label class="f viewpick" id="viewWrap" hidden>מסגרת מוצגת<select id="viewUnit"></select></label>
     <a class="approvals" id="openUnits" href="#units" hidden>ניהול מסגרות וקישורים</a>
@@ -2926,6 +2944,10 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
         <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="12" y="8" width="40" height="50" rx="5" fill="var(--accent)" fill-opacity=".14"/><path d="M24 8v-2h16v2"/><path d="M19 22l3 3 6-6"/><path d="M33 22h12"/><path d="M19 35l3 3 6-6"/><path d="M33 35h12"/><rect x="19" y="45" width="8" height="7" rx="1.5"/><path d="M33 48h12"/></svg>
         <span class="t">משימות</span><span class="c" id="cntTk">—</span>
       </a>
+      <a class="tile t-steel" href="#guard" id="tileGuard">
+        <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 6l20 7v16c0 14-9 23-20 28C21 52 12 43 12 29V13z" fill="var(--accent)" fill-opacity=".18"/><circle cx="32" cy="30" r="11"/><path d="M32 23v7l5 4"/></svg>
+        <span class="t">שבצ"ק</span><span class="c" id="cntGd">—</span>
+      </a>
       <a class="tile t-sand" href="#pun" id="tilePun">
         <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 8v44"/><path d="M14 16h36"/><path d="M14 16L6 34h16z" fill="var(--accent)" fill-opacity=".25"/><path d="M50 16l-8 18h16z" fill="var(--accent)" fill-opacity=".25"/><path d="M6 34a8 5 0 0 0 16 0M42 34a8 5 0 0 0 16 0"/><path d="M22 56h20"/><circle cx="32" cy="10" r="3" fill="var(--accent)" fill-opacity=".35"/></svg>
         <span class="t">מענים</span><span class="c" id="cntPu">—</span>
@@ -2972,7 +2994,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
       <span class="mini">בוחרים את רמת המסגרת, וממלאים רק את מה שמעליה. מי שנכנס בקישור של מסגרת רואה את כל מה שמתחתיה.</span>
       <div class="unitf" id="uNew"></div>
       <div class="f">כרטיסיות שיופיעו במסגרת<span class="mini">ברירת מחדל לכל המפקדים במסגרת. כל מפקד יכול לשנות לעצמו בהגדרות.</span>
-        <div class="tilechk"><label class="allday"><input type="checkbox" id="nuT-nmr" checked> נמ"ר</label><label class="allday"><input type="checkbox" id="nuT-veh" checked> רכב</label><label class="allday"><input type="checkbox" id="nuT-tank" checked> טנק</label><label class="allday"><input type="checkbox" id="nuT-tasks" checked> משימות</label><label class="allday"><input type="checkbox" id="nuT-goals" checked> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="nuT-gaps" checked> פערים</label><label class="allday"><input type="checkbox" id="nuT-orbat" checked> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="nuT-reqs" checked> בקש"צים</label><label class="allday"><input type="checkbox" id="nuT-med" checked> רפואה</label><label class="allday"><input type="checkbox" id="nuT-fit" checked> כושר</label><label class="allday"><input type="checkbox" id="nuT-pun" checked> מענים</label><label class="allday"><input type="checkbox" id="nuT-mk" checked> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="nuT-tash" checked> ת"ש</label></div></div>
+        <div class="tilechk"><label class="allday"><input type="checkbox" id="nuT-nmr" checked> נמ"ר</label><label class="allday"><input type="checkbox" id="nuT-veh" checked> רכב</label><label class="allday"><input type="checkbox" id="nuT-tank" checked> טנק</label><label class="allday"><input type="checkbox" id="nuT-tasks" checked> משימות</label><label class="allday"><input type="checkbox" id="nuT-guard" checked> שבצ"ק</label><label class="allday"><input type="checkbox" id="nuT-goals" checked> הישגים נדרשים</label><label class="allday"><input type="checkbox" id="nuT-gaps" checked> פערים</label><label class="allday"><input type="checkbox" id="nuT-orbat" checked> מבנה וארגון לקרב</label><label class="allday"><input type="checkbox" id="nuT-reqs" checked> בקש"צים</label><label class="allday"><input type="checkbox" id="nuT-med" checked> רפואה</label><label class="allday"><input type="checkbox" id="nuT-fit" checked> כושר</label><label class="allday"><input type="checkbox" id="nuT-pun" checked> מענים</label><label class="allday"><input type="checkbox" id="nuT-mk" checked> חניכת מ"כים</label><label class="allday"><input type="checkbox" id="nuT-tash" checked> ת"ש</label></div></div>
       <p class="err" id="unErr" hidden></p>
       <div class="row2"><button class="primary" type="submit">פתיחה</button><button class="ghost" type="button" id="cancelU">ביטול</button></div>
     </form>
@@ -3371,6 +3393,27 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
       <ul class="list roll" id="glRows"></ul>
       <div class="row2 ndfoot"><button class="ghost sm" type="button" id="glEdit">עריכת ההישג</button><span id="glDel"></span></div>
     </div>
+  </section>
+
+  <section id="v-guard" hidden>
+    <div class="bar"><button class="back" type="button" id="gdBack">→ חזרה</button><h1 id="gdH">שבצ"ק</h1><span class="count" id="gdCount"></span></div>
+    <div id="gdMain">
+      <p class="mini">מסמנים מי עולה, אילו עמדות ומתי חייבים להיות ערים, והאפליקציה מסדרת לבד רשימת שמירות עם כמה שיותר מנוחה לכולם.</p>
+      <button class="primary" type="button" id="gdNew">+ שבצ"ק חדש</button>
+      <div class="empty" id="gdEmpty" hidden>עוד אין שבצ"ק שמור.</div>
+      <ul class="list" id="gdList"></ul>
+      <button class="histbtn" type="button" id="gdOldBtn" aria-expanded="false" hidden></button>
+      <ul class="list" id="gdOld" hidden></ul>
+    </div>
+    <div id="gdEdit" hidden>
+      <div id="gdForm"></div>
+      <p class="err" id="gdErr" hidden></p>
+      <button class="primary" type="button" id="gdGo">יצירת השבצ"ק</button>
+      <div id="gdProg" hidden><div class="trprog"><div class="tf" id="gdBar"></div></div><span class="mini">מסדר את הרשימה, כמה שניות…</span></div>
+      <div id="gdRes" hidden></div>
+      <button class="linkbtn muted" type="button" id="gdReset">התחלה מחדש</button>
+    </div>
+    <div id="gdView" hidden></div>
   </section>
 
   <section id="v-tasks" hidden>
@@ -3870,6 +3913,6 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=9825157a9f"></script>
+<script src="app.js?v=cabded930d"></script>
 </body>
 </html>
