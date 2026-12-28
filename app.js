@@ -5028,6 +5028,9 @@ const top=el("div","top");
       if((m=l.match(/^(.+?)\s+[x×]?\s*(\d{1,3})$/))&&!/\d{4,}/.test(l)){cur.items.push({name:m[1].trim(),num:"",qty:Math.min(999,+m[2])});sec="";return;}
       if(!/\d/.test(l)){sec=sing(l);return;}
       cur.items.push({name:l,num:"",qty:1});});
+    // the usual short forms get their geresh: מאג חי"ר (the regular one), מאג חש"ן (the armor one: thicker barrel, no stock), מק"כ
+    const ab=s=>s.replace(/(^|\s)חיר(?=\s|$)/g,'$1חי"ר').replace(/(^|\s)חשן(?=\s|$)/g,'$1חש"ן').replace(/(^|\s)מקכ(?=\s|$)/g,'$1מק"כ');
+    V.forEach(v=>v.items.forEach(i=>{i.name=ab(i.name);}));
     return V.filter(v=>v.num||v.items.length);}
   // "יהל", "סבג", "ון לואן": nickname, first name or last name, when only one soldier fits
   function nmResp(w){if(!w)return null;const n=cleanName(w).replace(/\s+/g," ").trim();if(!n)return null;
