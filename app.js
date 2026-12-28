@@ -4985,7 +4985,7 @@ const top=el("div","top");
     $("niTitle").textContent="הוספת פריט ל"+c.name;$("niOpen").textContent="+ הוספת פריט ל"+c.name;$("ndEmpty").textContent="עוד אין פריטים ב"+c.name+". הוסיפו את הציוד שאמור להיות בו.";
     const dl=$("niNames");dl.textContent="";c.items.forEach(v=>{const o=document.createElement("option");o.value=v;dl.append(o);});
     // a container is named in Hebrew ("מכולת ציוד 1"), a vehicle by its number
-    $("nmBulk").textContent="הוספת כמה "+c.plural+" מרשימה (הדבקה מוואטסאפ)";
+    $("nmBulk").textContent="הוספה מרשימה";$("nmBulk").setAttribute("aria-label","הוספת כמה "+c.plural+" מרשימה");
     $("nmNum").classList.toggle("ltr",k!=="cont");$("nmNum").maxLength=k==="cont"?40:20;$("nmSave").textContent=k==="cont"?"שמירת המכולה":"שמירת הכלי";
     if(!$("formNM").hidden){$("formNM").reset();$("formNM").hidden=true;$("openNM").hidden=false;}}
   const kindEv=k=>visRO(events).filter(x=>x.kind===k).sort((a,b)=>String(a.num).localeCompare(String(b.num)));
