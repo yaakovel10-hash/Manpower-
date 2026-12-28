@@ -576,6 +576,9 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     showErr("mlErr","");try{await auth.createUserWithEmailAndPassword(m,p);}catch(err){showErr("mlErr",authErr(err));}};
   $("mlForgot").onclick=async()=>{const m=$("mlEmail").value.trim();if(!m){$("mlEmail").focus();return showErr("mlErr","כתבו את המייל ואז לחצו \"שכחתי סיסמה\".");}
     try{await auth.sendPasswordResetEmail(m);showErr("mlErr","נשלח מייל לאיפוס הסיסמה ל-"+m+".");}catch(err){showErr("mlErr",authErr(err));}};
+  // the version this phone runs (written at every update) and the newest one on the site
+  const APP_VER=(document.querySelector('meta[name="app-ver"]')||{}).content||"";
+  async function latestVer(){try{const r=await fetch("index.html?nc="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/name="app-ver" content="([^"]*)"/);return m?m[1]:"";}catch(_){return "";}}
   const logout=()=>auth.signOut();
   // the developer disconnected this user: sign out once (every device signed in before that moment); signing in again works as usual
   function kickCheck(){try{if(!me||!me.kickAt||!authUser||realAdmin)return false;
@@ -7907,7 +7910,9 @@ const top=el("div","top");
       {const n=isAdmin?fbList.filter(x=>!x.read).length:0,g=shGroup(b,"💬 משוב","כתיבת הערה על האפליקציה"+(n?" · "+n+" חדשים":"")),B=g.body;
         shAct(B,"💬 שליחת משוב או הערה על האפליקציה",openFeedback);
         if(isAdmin)shAct(B,"📥 משובים שהתקבלו ("+fbList.length+(n?", "+n+" חדשים":"")+")",openFbInbox);}
-      if(realAdmin){const g=shGroup(b,"🛠 מפתח","נתוני שימוש · לראות את האפליקציה בתור תפקיד אחר"),B=g.body;shAct(B,"🔎 חיפוש חייל או מפקד בכל המסגרות",()=>{closeSheet();setTimeout(openDevSearch,250);});shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
+      if(realAdmin){const g=shGroup(b,"🛠 מפתח","גרסה "+APP_VER+" · נתוני שימוש · לראות את האפליקציה בתור תפקיד אחר"),B=g.body;
+        {const vr=el("div","verrow");vr.append(el("span",null,"גרסה בטלפון: "),el("b",null,APP_VER||"לא ידועה"));const st=el("span","mini"," · בודק…");vr.append(st);B.append(vr);
+          latestVer().then(v=>{if(!v){st.textContent="";return;}if(v===APP_VER){st.textContent=" · מעודכנת";st.className="mini ok";}else{st.textContent=" · יש גרסה חדשה "+v+". סגור ופתח את האפליקציה";st.className="mini warn";}});}shAct(B,"🔎 חיפוש חייל או מפקד בכל המסגרות",()=>{closeSheet();setTimeout(openDevSearch,250);});shAct(B,"📣 התראה למסגרת",()=>{closeSheet();setTimeout(nudgeCompose,250);});shAct(B,"👥 מי יכול להיכנס (בדיקת גישה)",()=>{closeSheet();setTimeout(openAccess,200);});shAct(B,"📱 מי הוסיף למסך הבית",()=>{closeSheet();setTimeout(openInstalled,200);});shAct(B,"🧪 הדמיית כניסה ראשונה של מפקד",()=>{closeSheet();setTimeout(demoFirstRun,200);});shAct(B,"📊 נתוני שימוש באפליקציה",()=>{closeSheet();location.hash="stats";});{let up=false;try{up=asUser&&localStorage.getItem("mp-asuser-unit")!==localStorage.getItem("mp-asuser-base");}catch(_){}
           {const r=asUser&&pvRole();const row=el("button","pvrow");row.type="button";
             row.append(el("span",null,"אני רוצה לראות את האפליקציה בתור:"),el("b",null,r?r[1]:asUser?(up?'מ"פ':'מ"כ'):"אני"),el("i",null,"›"));row.onclick=openPvPick;B.append(row);}
           shTog(B,"🍎 מראה בסגנון Apple",'לפי הנחיות העיצוב של Apple: רקע אפור עם כרטיסים לבנים, גופן המערכת, טקסט 17, כחול כצבע הדגשה, סרגל תחתון שקוף. אפשר להגדיל בצביטה. רק לך, רק בטלפון הזה',(()=>{try{return localStorage.getItem("mp-apple")==="1";}catch(_){return false;}})(),v=>{try{localStorage.setItem("mp-apple",v?"1":"0");if(v)localStorage.setItem("mp-dial","0");}catch(_){}fastClear();location.reload();});
