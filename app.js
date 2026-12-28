@@ -2458,8 +2458,51 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
     });
     return out.filter(r=>r.name||r.pid);
   }
-  function importListText(txt){
-    const L=parseListText(txt);if(L.length<2)return false;
+  /* a platoon's equipment report as it is written in WhatsApp, grouped by kind of item:
+       "אורי אליצור: נשק- W597753 כוונת - 135"     a soldier's rifle and sight
+       "אמרל סוג עדי: (כמות 8)" then "ראם בוסי - 2102020 - מאופסן"   a heading, then owner · number · stored or on him
+       "צ מאג 6601975 צ׳וכנה ☑️חיר 🔰י"            a MAG: חיר = the regular מאג חי"ר, חשן = the armor מאג חש"ן (thick barrel, no stock)
+       "מספרים אישיים:" then "אליצור - 9162469 (נהג)"  personal numbers
+     the same soldier may be written "אליצור" in one place and "אורי אליצור" in another: one row for both */
+  function parseRosterText(txt){
+    const lines=String(txt||"").replace(/\r/g,"").split("\n").map(l=>l.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufe0f]/g,"").replace(/[*_~]/g,"").trim());
+    const rows=[],tok=n=>cleanName(n).replace(/["'׳״’`]/g,"").split(" ").filter(x=>x.length>1);
+    // "סטלוביץ"/"סטולוביץ", "יוסי"/"יוסף", "זארוג"/"זוראג": the same name written a little differently
+    const lev=(p,q)=>{const D=[...Array(q.length+1).keys()];for(let i=1;i<=p.length;i++){let o=D[0];D[0]=i;for(let j=1;j<=q.length;j++){const z=D[j];D[j]=Math.min(D[j]+1,D[j-1]+1,o+(p[i-1]===q[j-1]?0:1));o=z;}}return D[q.length];};
+    const teq=(p,q)=>p===q||(Math.min(p.length,q.length)>=4&&lev(p,q)<=(Math.min(p.length,q.length)>=5?2:1));
+    const rowOf=name=>{name=cleanName(name).replace(/\s+/g," ").trim();if(!name)return null;const t=tok(name);
+      const C=rows.filter(r=>{const u=tok(r.name),[s,l]=t.length<=u.length?[t,u]:[u,t];return s.length&&s.every(x=>l.some(y=>teq(x,y)));});
+      if(C.length===1){const r=C[0];if(t.length>tok(r.name).length)r.name=name;return r;}
+      const r={pid:"",name,phone:"",weapons:[],role:""};rows.push(r);return r;};
+    const numOf=s=>String(s||"").replace(/[\u0590-\u05ff]/g,"").replace(/[^0-9A-Za-z]/g,"");
+    const stOf=s=>/מאופסן|באפסון|אפסון/.test(s||"")?true:/עליו|עליה|אצלו/.test(s||"")?false:undefined;
+    const typeOf=h=>{let t=h.replace(/[:：]/g,"").replace(/\((?:כמות\s*)?\d+\)/,"").replace(/^אמ"?רל\s*(סוג)?\s*/,"").trim();
+      t=t.replace(/^מ\.ק(?=\s|$)/,'מ"ק').replace(/^פקים$/,'פק"ים').replace(/^מקכ$/,'מק"כ');return t;};
+    let mode="",type="";
+    lines.forEach(l=>{if(!l)return;let m;
+      if(/מספרים אישיים/.test(l)){mode="pid";return;}
+      if(/^נמ"?רים|^נמרים/.test(l)){mode="skip";return;}
+      if(/כוונת\s*ו?נשק|נשקים/.test(l)&&!/\d{4,}/.test(l)){mode="ws";return;}
+      if(mode==="skip")return;
+      // a rifle and a sight in one line
+      if((m=l.match(/^(.+?)\s*[:：]\s*נשק\s*[-–:]?\s*(\S+)\s*כוונת\s*[-–:]?\s*(\S+)/))){const r=rowOf(m[1]);if(!r)return;
+        const g=numOf(m[2]),s=numOf(m[3]);if(g)r.weapons.push({type:"נשק",num:g});if(s)r.weapons.push({type:"כוונת",num:s});return;}
+      // צ מאג / צ מקכ / צ נגב with its owner; חיר / חשן say which מאג
+      if((m=l.match(/^צ\s*['׳’`]?\s*(מאג|מק"?כ|נגב|מכ"?ח)\s+(\d{5,})\s+(.+)$/))){
+        let rest=m[3],k=m[1].replace(/"/g,"");let t=k==="מאג"?(/חשן|חש"ן/.test(rest)?'מאג חש"ן':/חיר|חי"ר/.test(rest)?'מאג חי"ר':"מאג"):k==="מקכ"?'מק"כ':k==="מכח"?'מכ"ח':k;
+        rest=rest.replace(/[☑✅✔🔰⚠]/gu,"").replace(/\p{Extended_Pictographic}/gu,"").replace(/חש"?ן|חי"?ר/g," ").replace(/[.,]/g," ").replace(/(^|\s)[\u0590-\u05ff](?=\s|$)/g," ").replace(/\s+/g," ").trim();
+        const r=rowOf(rest);if(r)r.weapons.push({type:t,num:m[2]});return;}
+      // personal numbers
+      if(mode==="pid"&&(m=l.match(/^(.+?)\s*[-–:]\s*(\d{7})(?!\d)(.*)$/))){const r=rowOf(m[1]);if(r&&!r.pid)r.pid=m[2];return;}
+      // a heading: "אמרל סוג עדי: (כמות 8)", "פקים : (כמות 2)", "מ.ק 710 (2)", "אולר (8)"
+      if((m=l.match(/^(.+?)\s*[:：]?\s*\((?:כמות\s*)?\d+\)\s*$/))&&!/\d{4,}/.test(m[1])){mode="items";type=typeOf(m[1]);return;}
+      // owner - number - מאופסן / עליו, under a heading
+      if(mode==="items"&&type&&(m=l.match(/^(.+?)\s*[-–]\s*(\d{4,}[0-9A-Za-z]*)\s*(.*)$/))){const r=rowOf(m[1]);if(!r)return;const w={type,num:numOf(m[2])};const st=stOf(m[3]);if(st!==undefined)w.stored=st;r.weapons.push(w);return;}
+      // anything else (a title, "מאג- 10", "28 איש סדכ") ends the heading's list
+      if(!/\d{4,}/.test(l)){if(!/^\S+\s*[-–]\s*\d{1,3}$/.test(l)&&!/^\d{1,3}\s/.test(l)){mode=mode==="pid"?"pid":"";type="";}}});
+    return rows.filter(r=>r.weapons.length||r.pid);}
+  function importListText(txt,pre){
+    const L=pre||parseListText(txt);if(L.length<2)return false;
     impRows=[];impItems=[];impMode="soldiers";showErr("impErr","");
     const seen=new Set();
     L.forEach(r=>{
@@ -2477,6 +2520,7 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
   $("impTextGo").onclick=async()=>{const t=$("impText").value;if(!t.trim()){$("impText").focus();return;}
     {const c=detailsCards(t);if(c)return importDetails(c);
      if(/\t|\|/.test(t)){const g=t.split("\n").map(l=>l.split(/\t|\|/).map(x=>x.trim()));const d=detailsGrid(g);if(d)return importDetails(d);}}
+    if(/נשק\s*[-–:]?\s*\S+\s*כוונת|^צ\s*['׳’`]?\s*מאג\s+\d|מספרים אישיים|\((?:כמות\s*)?\d+\)/m.test(t)){const R_=parseRosterText(t);if(R_.length>=2&&importListText(t,R_))return;}
     if(importListText(t))return;
     await importFrom(async()=>textToPages(t),"לא הצלחתי להבין את הטקסט. בדקו שיש בו שמות ומספרים אישיים או מספרי אמל\"ח.");};
   $("impUrlGo").onclick=async()=>{
@@ -2517,12 +2561,13 @@ if("serviceWorker" in navigator&&window.isSecureContext){addEventListener("load"
       r.weapons.forEach(w=>{
         const type=tName(w),num=w.num.trim();if(!num)return;
         const ew=sameItem(known,type,num,sid);
+        if(ew&&typeof w.stored==="boolean"&&!!ew.stored!==w.stored)ops.push(b=>b.update(fs.doc("weapons/"+ew.id),{stored:w.stored,storedAt:w.stored?Date.now():0}));
         if(ew){if(ew.owner!==sid||ew.ownerMember){nMoved++;ops.push(b=>b.update(fs.doc("weapons/"+ew.id),{owner:sid,ownerMember:"",ownerName:"",unit:sUnit}));
             // he had another one of this type that isn't on the new list: it went back
             known.filter(k=>k.id!==ew.id&&k.owner===sid&&sameSlot(k.type,type)&&!listed.has(normNum(k.num))).forEach(k=>{k.owner="";ops.push(b=>b.update(fs.doc("weapons/"+k.id),{owner:"",mount:"",prevOwnerName:(soldierById(sid)||{}).name||""}));});
             ew.owner=sid;}}
         else if(ex&&replaceOld(known,sid,type,num,listed,ops))nUpd++;
-        else{nNew++;const wid=newId();known.push({id:wid,type,num,owner:sid});ops.push(b=>b.set(fs.doc("weapons/"+wid),{type,num,owner:sid,unit:sUnit,addedBy:uid,importId,at:Date.now()}));}
+        else{nNew++;const wid=newId();known.push({id:wid,type,num,owner:sid});ops.push(b=>b.set(fs.doc("weapons/"+wid),Object.assign({type,num,owner:sid,unit:sUnit,addedBy:uid,importId,at:Date.now()},w.stored?{stored:true,storedAt:Date.now()}:{})));}
       });
     });
     const siDel=list.flatMap(r=>r.siId?[r.siId,...(r.siOld||[])]:[]);siDel.forEach(id=>ops.push(b=>b.delete(fs.doc("selfInfo/"+id))));
