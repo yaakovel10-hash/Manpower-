@@ -5002,7 +5002,7 @@ const top=el("div","top");
   $("formNM").onsubmit=async e=>{
     e.preventDefault();
     const num=$("nmNum").value.trim();if(!num)return;
-    if(nmrEv().some(x=>String(x.num)===num))return showErr("nmErr","כבר קיים "+VK[vk].name+" עם המספר הזה.");
+    if(nmrEv().some(x=>vNum(x.num)===vNum(num)))return showErr("nmErr","כבר קיים "+VK[vk].name+" עם המספר הזה.");
     const pp=pickedPerson(pickers.nmPick&&pickers.nmPick.value);if(!pp)return showErr("nmErr","חפשו ובחרו מי אחראי על ה"+VK[vk].name+".");
     const s=pp.soldier;
     const unit=writeUnit();if(!unit)return showErr("nmErr","אין מסגרת פתוחה.");
@@ -5043,7 +5043,7 @@ const top=el("div","top");
     const ta=el("textarea");ta.rows=10;ta.maxLength=20000;ta.setAttribute("aria-label","הרשימה");ta.placeholder="יהל 604\nמאג חיר- 9570536\n*7 ברוס מאג*\n\n*מעיל רוח*\n04230432";
     const pv=el("div","nmbpv"),er=el("p","err");er.hidden=true;
     const sv=el("button","primary","הוספה");sv.type="button";sv.disabled=true;
-    const plan=()=>{const P=nmParse(ta.value),ex=nmrEv();return P.map(v=>{const old=v.num?ex.find(x=>String(x.num)===v.num):null,r=nmResp(v.who);
+    const plan=()=>{const P=nmParse(ta.value),ex=nmrEv();return P.map(v=>{const old=v.num?ex.find(x=>vNum(x.num)===vNum(v.num)):null,r=nmResp(v.who);
       const have=new Set((old&&old.items||[]).map(i=>i.name+"|"+(i.num||"")));const add=v.items.filter(i=>!have.has(i.name+"|"+(i.num||"")));
       return Object.assign({},v,{old,r,add,dup:v.items.length-add.length});});};
     const draw=()=>{const P=plan();pv.textContent="";sv.disabled=!P.some(v=>v.num&&(v.add.length||!v.old));
@@ -5067,13 +5067,28 @@ const top=el("div","top");
       catch(e){console.warn(e);sv.disabled=false;er.hidden=false;er.textContent="השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
     b.append(ta,pv,er,sv);setTimeout(()=>ta.focus(),80);}
   $("nmBulk").onclick=nmBulk;
+  // a vehicle number is its last group of digits ("איתן 594" and "594" are the same נמ"ר)
+  const vNum=n=>{const m=String(n||"").match(/\d{2,}/g);return m?m[m.length-1]:String(n||"").trim();};
+  // two records of one vehicle number become one: all the kit (no doubles), all the faults, the real responsible soldier
+  const vkMerged=new Set();
+  async function vkMergeDups(){if(!canWrite()||previewing())return;
+    const by=new Map();nmrEv().forEach(x=>{const k=vNum(x.num);if(!k)return;if(!by.has(k))by.set(k,[]);by.get(k).push(x);});
+    for(const [k,L] of by){if(L.length<2)continue;const sig=vk+":"+L.map(x=>x.id).sort().join(",");if(vkMerged.has(sig))continue;vkMerged.add(sig);
+      L.sort((p,q)=>(q.items||[]).length-(p.items||[]).length||(p.at||0)-(q.at||0));const keep=L[0],rest=L.slice(1);
+      const seen=new Set(),items=[];L.forEach(x=>(x.items||[]).forEach(i=>{const s=i.name+"|"+(i.num||"");if(seen.has(s))return;seen.add(s);items.push(i);}));
+      const faults=[].concat(...L.map(x=>x.faults||[]));
+      const rp=L.find(x=>x.respId)||keep;
+      try{const bt=fs.batch();bt.update(fs.doc("events/"+keep.id),{num:k,items,faults,respId:rp.respId||"",respName:rp.respName||keep.respName||"",respMember:rp.respMember||""});
+        rest.forEach(x=>bt.delete(fs.doc("events/"+x.id)));await qc(bt.commit());
+        toast(VK[vk].name+" "+k+": אוחדו "+L.length+" רשומות לאחת");if(rest.some(x=>x.id===curNmr))location.hash=vk+"-"+keep.id;}
+      catch(e){console.warn("vk merge",e);}}}
   function renderNmr(){
     {const a=kindEv("nmr").length,v=kindEv("veh").length;$("cntNm").textContent=a?a+" כלים":"אין כלים";$("cntVh").textContent=v?v+" רכבים":"אין רכבים";const tn=kindEv("tank").length;$("cntTn").textContent=tn===1?"טנק אחד":tn?tn+" טנקים":"אין טנקים";
       {const cl=kindEv("cont"),ni=cl.reduce((s,x)=>s+(x.items||[]).length,0);const c=$("cntCt");if(c)c.textContent=cl.length?(cl.length===1?"מכולה אחת":cl.length+" מכולות")+" · "+ni+" פריטים":"אין מכולות";}
       [["nmr","cntNm"],["veh","cntVh"],["tank","cntTn"],["cont","cntCt"]].forEach(([k,id])=>{const nf=kindEv(k).reduce((s,x)=>s+openFaults(x).length,0);if(nf)$(id).textContent+=" · ⚠ "+nf;});}
     const L=nmrEv();
     if($("v-nmr").hidden)return;
-    nmAddSync();
+    nmAddSync();setTimeout(vkMergeDups,300);
     $("nmCount").textContent=L.length||"";
     const ul=$("nmList");ul.textContent="";
     L.forEach(x=>{
