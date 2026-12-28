@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-ver" content="28.12.26 07:01">
+<meta name="app-ver" content="28.12.26 07:02">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" id="themeMeta" content="#171812" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f1f0e8" media="(prefers-color-scheme: light)">
@@ -2755,6 +2755,8 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 .nmadd{margin-bottom:10px}.nmadd>[hidden]{display:none}.nmadd:has(>#openNM[hidden]){grid-template-columns:1fr}
 
 .verrow{padding:8px 4px 10px;font-size:14px;font-variant-numeric:tabular-nums}.verrow .ok{color:var(--ok)}.verrow .warn{color:var(--warn)}
+
+.ndadd{margin-bottom:10px}.ndadd>[hidden]{display:none}.ndadd:has(>[hidden]){grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -3555,7 +3557,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
       <div class="progress"><span id="ndBar"></span></div>
       <p class="mini">לוחצים על כל פריט שנמצא. לחיצה נוספת מבטלת.</p>
     </div>
-    <button class="primary" type="button" id="niOpen">+ הוספת פריט לנמ"ר</button>
+    <div class="row2 ndadd"><button class="primary" type="button" id="niOpen">+ הוספת פריט לנמ"ר</button><button class="ghost" type="button" id="ndFltOpen">+ הוספת תקלה</button></div>
     <form class="add" id="formNI" hidden>
       <strong id="niTitle">הוספת פריט לנמ"ר</strong>
       <label class="f">שם הפריט<input type="text" id="niName" list="niNames" maxlength="60" required placeholder="למשל: מעיל רוח, פטיש 5"></label>
@@ -3568,7 +3570,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
     </form>
     <div class="ndflt" id="ndFlt">
       <div class="ndfh"><b>⚠ תקלות</b><span class="mini" id="ndFltN"></span></div>
-      <form class="tkrow" id="ndFltForm" autocomplete="off"><input type="text" id="ndFltIn" maxlength="120" placeholder="לדוגמה: נורת שמן דולקת, פנס שמאלי שבור"><button class="primary" type="submit">+ תקלה</button></form>
+      <form class="tkrow" id="ndFltForm" autocomplete="off" hidden><input type="text" id="ndFltIn" maxlength="120" placeholder="לדוגמה: נורת שמן דולקת, פנס שמאלי שבור"><button class="primary" type="submit">+ תקלה</button></form>
       <ul class="list ndfl" id="ndFltList"></ul>
       <button class="linkbtn muted" type="button" id="ndFltOld" hidden></button>
       <ul class="list ndfl old" id="ndFltOldList" hidden></ul>
@@ -3929,6 +3931,6 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=df1e957956"></script>
+<script src="app.js?v=ef3d110418"></script>
 </body>
 </html>

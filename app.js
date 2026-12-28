@@ -5119,8 +5119,9 @@ const top=el("div","top");
     if(ok){$("niName").value="";$("niNum").value="";$("niQty").value=1;showErr("niErr","");$("niName").focus();toast("נוסף: "+name);}
   };
   // the add form stays folded behind one button; after adding, it stays open for the next item until "סיום"
-  function niClose(){$("formNI").hidden=true;$("niOpen").hidden=false;showErr("niErr","");}
+  function niClose(){$("formNI").hidden=true;$("niOpen").hidden=false;showErr("niErr","");$("ndFltForm").hidden=true;$("ndFltOpen").hidden=false;}
   $("niOpen").onclick=()=>{$("formNI").hidden=false;$("niOpen").hidden=true;$("niName").focus();};
+  $("ndFltOpen").onclick=()=>{$("ndFlt").hidden=false;$("ndFltForm").hidden=false;$("ndFltOpen").hidden=true;$("ndFlt").scrollIntoView({block:"nearest",behavior:"smooth"});setTimeout(()=>$("ndFltIn").focus(),60);};
   // many items at once: one per line, a number before or after the name is the quantity ("פנס 3", "3 פנסים", "אלונקה x2")
   function niBulk(){const x=events.find(z=>z.id===curNmr);if(!x)return;const c=VK[vk];const b=sheet("הוספת רשימת פריטים ל"+c.name);
     b.append(el("div","mini","כותבים או מדביקים רשימה, פריט בכל שורה. מספר לפני השם או אחריו הוא הכמות, למשל \"פנס 3\" או \"2 אלונקות\"."));
@@ -5175,6 +5176,8 @@ const top=el("div","top");
   function ndFaults(x){
     const F=x.faults||[],O=F.filter(f=>!f.fixed).sort((a,b)=>(b.at||0)-(a.at||0)),D=F.filter(f=>f.fixed).sort((a,b)=>(b.fixedAt||0)-(a.fixedAt||0));
     $("ndFltN").textContent=O.length?O.length+" פתוחות":"אין תקלות פתוחות";$("ndFlt").classList.toggle("has",O.length>0);
+    // the faults box shows only when there are faults or one is being written (the add button sits next to "הוספת פריט")
+    $("ndFlt").hidden=!O.length&&!D.length&&$("ndFltForm").hidden;
     const row=(f,old)=>{const li=el("li");const info=el("div","info");info.append(el("div","n1",f.desc||""));
       info.append(el("div","n3",(f.byName||"")+(f.at?" · "+shortD(key(new Date(f.at))):"")+(old&&f.fixedAt?" · תוקנה ע\"י "+(f.fixedByName||"?")+" · "+shortD(key(new Date(f.fixedAt))):"")));
       const b=el("button",old?"linkbtn":"ghost sm",old?"פתיחה מחדש":"✓ תוקנה");b.type="button";
@@ -5186,7 +5189,7 @@ const top=el("div","top");
     const ol=$("ndFltOldList");ol.hidden=!ndShowOld||!D.length;ol.textContent="";if(ndShowOld)D.slice(0,30).forEach(f=>ol.append(row(f,true)));
     ob.onclick=()=>{ndShowOld=!ndShowOld;ndFaults(x);};
     $("ndFltForm").onsubmit=e=>{e.preventDefault();const d=$("ndFltIn").value.trim();if(!d){$("ndFltIn").focus();return;}
-      $("ndFltIn").value="";vfSave(x,(x.faults||[]).concat([{id:newId(),desc:d,fixed:false,note:"",at:Date.now(),by:uid,byName:(me&&me.name)||""}]));};
+      $("ndFltIn").value="";$("ndFltForm").hidden=true;$("ndFltOpen").hidden=false;vfSave(x,(x.faults||[]).concat([{id:newId(),desc:d,fixed:false,note:"",at:Date.now(),by:uid,byName:(me&&me.name)||""}]));};
   }
 
   /* ---------- פערים: all notes on soldiers and weapons ---------- */
