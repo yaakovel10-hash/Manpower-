@@ -88,12 +88,20 @@ BLOCK = r'''
       function eMember() { return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/erusinBoards/$(b)).data.members; }
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
       allow create: if request.auth != null && request.resource.data.owner == request.auth.uid && request.resource.data.members == [request.auth.uid];
-      allow update: if request.auth != null && (request.auth.uid in resource.data.members
+      allow update: if request.auth != null && ((request.auth.uid in resource.data.members
+          && (request.auth.uid == resource.data.owner || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['wife', 'owner'])))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberInfo', 'via'])
             && request.resource.data.members == resource.data.members.concat([request.auth.uid])
             && get(/databases/$(database)/documents/erusinJoin/$(request.resource.data.via)).data.board == b));
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
-      match /items/{i} { allow read, write: if eMember(); }
+      // a task only for Yaakov and Hoshen (priv) is hidden from anyone else on the list
+      function eCouple(d) { return request.auth.uid == d.owner || ('wife' in d && d.wife == request.auth.uid) || (!('wife' in d) && d.members.size() > 1 && d.members[1] == request.auth.uid); }
+      function eIsCouple() { return eCouple(get(/databases/$(database)/documents/erusinBoards/$(b)).data); }
+      match /items/{i} {
+        allow read, delete: if eMember() && (eIsCouple() || resource.data.get('priv', true) == false);
+        allow create: if eMember() && (eIsCouple() || request.resource.data.get('priv', true) == false);
+        allow update: if eMember() && (eIsCouple() || (resource.data.get('priv', true) == false && request.resource.data.get('priv', true) == false));
+      }
       match /ideas/{x} { allow read, write: if eMember(); }
       match /vendors/{v} { allow read, write: if eMember(); }
       match /guests/{g} { allow read, write: if eMember(); }

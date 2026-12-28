@@ -28,6 +28,10 @@ async function push(toks, title, body, tag) {
   await Promise.all(res.responses.map((r, j) => (!r.success && r.error && /not-registered|invalid-registration-token|invalid-argument/.test(r.error.code || "")) ? toks[j].ref.delete().catch(() => null) : null));
 }
 
+// the same test as the app: every person on the task is Yaakov ("me") or Hoshen ("wife"); no person counts as Yaakov's
+const PK = ["me", "wife", "myParents", "herParents"];
+function privOf(i) { const p = Array.isArray(i.people) && i.people.filter(k => PK.includes(k)).length ? i.people.filter(k => PK.includes(k)) : [PK.includes(i.person) ? i.person : "me"]; return p.every(k => k === "me" || k === "wife"); }
+exports._privOf = privOf;
 exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).onRun(async () => {
   const now = Date.now(), il = ilNow();
   const boards = await db.collection("erusinBoards").get();
@@ -40,20 +44,24 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
     if (!dueRem && !dueMorning && !duePay && !duePing) continue;
     const items = (await B.ref.collection("items").get()).docs.map(d => ({ ref: d.ref, ...d.data() }));
     const toks = await tokensOf((b.members || []).slice(0, 20));
+    // a task only for Yaakov and Hoshen goes only to their phones, never to anyone else on the list
+    const wife = b.wife || (b.members || []).find(u => u !== b.owner), couple = [b.owner, wife].filter(Boolean);
+    const tokC = await tokensOf(couple), isPriv = i => privOf(i), toFor = i => (isPriv(i) ? tokC : toks);
+    const guests = (b.members || []).filter(u => !couple.includes(u)).slice(0, 20);
     if (duePing) {
       // something became urgent: tell the others right away
       await B.ref.update({ pingDone: b.ping });
       for (const i of items) {
         if (i.done || i.pri !== 1 || i.urgentTold !== false) continue;
-        const others = await tokensOf((b.members || []).filter(u => u !== i.urgBy).slice(0, 20));
-        await push(others.length ? others : toks, "נהיה דחוף", (i.title || "") + " · " + names(i), "u-" + i.ref.id);
+        const others = await tokensOf((isPriv(i) ? couple : b.members || []).filter(u => u !== i.urgBy).slice(0, 20));
+        await push(others.length ? others : toFor(i), "נהיה דחוף", (i.title || "") + " · " + names(i), "u-" + i.ref.id);
         await i.ref.update({ urgentTold: true });
       }
     }
     if (dueRem) {
       for (const i of items) {
         if (i.done || i.remSent || !i.remAt || i.remAt > now) continue;
-        if (i.remAt > now - 36e5 * 24) await push(toks, i.kind === "reminder" ? "תזכורת" : "הגיע הזמן", (i.title || "") + " · " + names(i), "i-" + i.ref.id);
+        if (i.remAt > now - 36e5 * 24) await push(toFor(i), i.kind === "reminder" ? "תזכורת" : "הגיע הזמן", (i.title || "") + " · " + names(i), "i-" + i.ref.id);
         await i.ref.update({ remSent: true });
         i.remSent = true;
       }
@@ -62,7 +70,7 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
     }
     if (dueMorning) {
       await B.ref.update({ lastMorning: il.day });
-      const open = items.filter(i => !i.done);
+      const summary = async (open, to) => {
       const late = open.filter(i => i.due && i.due < il.day), today = open.filter(i => i.due === il.day);
       const soon = open.filter(i => i.due && i.due > il.day).sort((x, y) => (x.due < y.due ? -1 : 1));
       const top = [...late, ...today].slice(0, 4).map(i => "• " + i.title + (i.time ? " " + i.time : "") + " · " + names(i));
@@ -73,13 +81,16 @@ exports.erusinTick = functions.pubsub.schedule("every 5 minutes").timeZone(TZ).o
       const vs0 = (await B.ref.collection("vendors").get()).docs.map(d => d.data());
       const nextPay = vs0.flatMap(v => (Array.isArray(v.payments) ? v.payments : []).filter(p => p && !p.paid && p.due && p.amount).map(p => ({ v, p }))).sort((x, y) => x.p.due < y.p.due ? -1 : 1)[0];
       const extra = [waiting ? `ממתין לתשובה ${waiting}` : "", nextPay ? `התשלום הבא: ₪${Number(nextPay.p.amount).toLocaleString("he-IL")} ל${nextPay.v.name || "ספק"}, ${nextPay.p.due.split("-").reverse().slice(0, 2).join(".")}` : ""].filter(Boolean);
-      if (open.length) await push(toks, "בוקר טוב. מה יש היום", [head, ...top, ...extra].join("\n"), "morning");
+      if (open.length && to.length) await push(to, "בוקר טוב. מה יש היום", [head, ...top, ...extra].join("\n"), "morning");
+      };
+      await summary(items.filter(i => !i.done), tokC);
+      if (guests.length) await summary(items.filter(i => !i.done && !isPriv(i)), await tokensOf(guests));
     }
     if (duePay && smart) {
       for (const i of items) {
         if (i.done || i.st !== "waiting" || !i.waitSince || i.waitTold === i.waitSince) continue;
         const days = Math.floor((now - i.waitSince) / 864e5); if (days < 3) continue;
-        await push(toks, `עדיין מחכים · ${days} ימים`, (i.wait || i.title || "") + (i.wait ? " · " + i.title : ""), "w-" + i.ref.id);
+        await push(toFor(i), `עדיין מחכים · ${days} ימים`, (i.wait || i.title || "") + (i.wait ? " · " + i.title : ""), "w-" + i.ref.id);
         await i.ref.update({ waitTold: i.waitSince });
       }
       for (const d of (await B.ref.collection("vendors").get()).docs) {

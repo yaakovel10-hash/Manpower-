@@ -140,15 +140,19 @@ async function guestStats(bref, b) {
 }
 const gview = g => ({ id: g.id, name: g.name, count: gN(g), rsvp: RSVP[g.rsvp] ? g.rsvp : "pending", side: g.side || "both", group: g.group || null, phone: g.phone || null, food: g.food || null, shuttle: !!g.shuttle });
 
+// a task only for Yaakov and Hoshen (same test as the app): someone else on the list does not see or change it
+const privOf = i => ppl(i).every(k => k === "me" || k === "wife");
+const coupleOf = b => [b.owner, b.wife || (b.members || []).find(u => u !== b.owner)].filter(Boolean);
+const NOPRIV = "a task only for Yaakov and Hoshen can be added or changed only by them";
 // one change to one task (used by update_task and update_tasks)
-async function change(bref, a) {
+async function change(bref, a, isC = true) {
   const ref = bref.collection("items").doc(String(a.id || "")); const snap = await ref.get();
-  if (!snap.exists) throw new Error("no task with id " + a.id + ". Use list_tasks to get ids");
+  if (!snap.exists || (!isC && privOf(snap.data()))) throw new Error("no task with id " + a.id + ". Use list_tasks to get ids");
   const cur = snap.data(), p = {};
   if (typeof a.title === "string" && clean(a.title, 300)) p.title = clean(a.title, 300);
   if (a.due === null || okDay(a.due)) { p.due = a.due; p.dueAuto = false; }
   if (a.time === null || okTime(a.time)) p.time = a.time;
-  if (Array.isArray(a.people)) { const pp = [...new Set(a.people.filter(k => P[k]))]; if (pp.length) { p.people = pp; p.person = pp[0]; } }
+  if (Array.isArray(a.people)) { const pp = [...new Set(a.people.filter(k => P[k]))]; if (pp.length) { p.people = pp; p.person = pp[0]; p.priv = privOf({ ...cur, ...p }); if (!isC && p.priv) throw new Error(NOPRIV); } }
   if ([1, 2, 3].includes(a.urgency)) { p.pri = a.urgency; if (a.urgency === 1 && cur.pri !== 1) { p.urgentTold = false; p.urgBy = "agent"; } }
   if (typeof a.done === "boolean") { p.done = a.done; p.doneAt = a.done ? Date.now() : null; }
   if (ST[a.status]) { if (a.status === "done") { p.done = true; p.doneAt = Date.now(); } else { p.st = a.status; if (cur.done) { p.done = false; p.doneAt = null; } } }
@@ -162,7 +166,8 @@ async function change(bref, a) {
 }
 async function call(name, a, bref, by) {
   const today = ilDay();
-  const items = async () => (await bref.collection("items").get()).docs.map(d => ({ id: d.id, ...d.data() }));
+  const isC = coupleOf((await bref.get()).data() || {}).includes(by);
+  const items = async () => (await bref.collection("items").get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(i => isC || !privOf(i));
   if (name === "list_tasks") {
     let L = await items();
     if (!a.include_done) L = L.filter(i => !i.done);
@@ -181,25 +186,25 @@ async function call(name, a, bref, by) {
     const people = Array.isArray(a.people) ? [...new Set(a.people.filter(k => P[k]))] : []; if (!people.length) people.push("me");
     const i = { ...(a.urgency === 1 ? { urgentTold: false, urgBy: "agent" } : {}), title, kind: K[a.kind] ? a.kind : "task", people, person: people[0], event: "wedding", section: SEC[a.section] ? a.section : "other", pri: [1, 2, 3].includes(a.urgency) ? a.urgency : 2,
       due: okDay(a.due) ? a.due : null, time: okTime(a.time) ? a.time : null, done: false, at: Date.now(), by, via: "agent", raw: title };
-    i.remAt = remAtOf(i); i.remSent = false;
+    i.remAt = remAtOf(i); i.remSent = false; i.priv = privOf(i); if (!isC && i.priv) throw new Error(NOPRIV);
     const ref = await bref.collection("items").add(i);
     if (i.urgentTold === false) await bref.update({ ping: Date.now() });
     if (i.remAt) await db.runTransaction(async t => { const b = (await t.get(bref)).data() || {}; if (!b.remNext || i.remAt < b.remNext) t.update(bref, { remNext: i.remAt }); });
     return { added: view({ id: ref.id, ...i }) };
   }
-  if (name === "update_task") return { updated: await change(bref, a) };
+  if (name === "update_task") return { updated: await change(bref, a, isC) };
   if (name === "delete_task") {
-    const ref = bref.collection("items").doc(String(a.id || "")); const s0 = await ref.get(); if (!s0.exists) throw new Error("no task with id " + a.id + ". Use list_tasks");
+    const ref = bref.collection("items").doc(String(a.id || "")); const s0 = await ref.get(); if (!s0.exists || (!isC && privOf(s0.data()))) throw new Error("no task with id " + a.id + ". Use list_tasks");
     const title = s0.data().title; await ref.delete(); return { deleted: a.id, title };
   }
   if (name === "update_tasks") {
     const ch = Array.isArray(a.changes) ? a.changes.slice(0, 50) : [], results = [];
-    for (const c of ch) { try { results.push({ id: c.id, ok: true, task: await change(bref, c) }); } catch (e) { results.push({ id: c.id, ok: false, error: String(e.message || e) }); } }
+    for (const c of ch) { try { results.push({ id: c.id, ok: true, task: await change(bref, c, isC) }); } catch (e) { results.push({ id: c.id, ok: false, error: String(e.message || e) }); } }
     return { results };
   }
   if (name === "add_note") {
     const ref = bref.collection("items").doc(String(a.id || "")); const snap = await ref.get();
-    if (!snap.exists) throw new Error("no task with id " + a.id);
+    if (!snap.exists || (!isC && privOf(snap.data()))) throw new Error("no task with id " + a.id);
     const t = clean(a.note, 600); if (!t) throw new Error("note is required");
     const notes = [...(Array.isArray(snap.data().notes) ? snap.data().notes : []), { t, by: "agent", at: Date.now() }].slice(-60);
     await ref.update({ notes });
