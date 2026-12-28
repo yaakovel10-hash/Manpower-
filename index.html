@@ -2745,6 +2745,11 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 .cfbbox{margin-top:12px}.cfbit{cursor:pointer}.cfbit .nltext{display:grid;gap:2px}
 
 .bar .nmaddsm{min-height:34px;padding:0 12px;font-size:13.5px;flex:none}
+
+.nmbpv{display:grid;gap:8px;margin:8px 0}
+.nmbc{padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--fg) 5%,transparent);display:grid;gap:3px}
+.nmbh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.nmbh b{font-size:15.5px}
+.nmbi{font-size:13.5px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -3526,6 +3531,7 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
   <section id="v-nmr" hidden>
     <div class="bar"><button class="back" type="button" data-go="">→ חזרה</button><h1 id="nmH1">נמ"ר</h1><span class="count" id="nmCount"></span><button class="chip add nmaddsm" type="button" id="nmAddSm" hidden aria-label="הוספת מכולה">+ מכולה</button></div>
     <button class="primary" type="button" id="openNM">+ הוספת נמ"ר</button>
+    <button class="linkbtn" type="button" id="nmBulk" style="display:block;margin:4px auto 8px">הוספת כמה כלים מרשימה (הדבקה מוואטסאפ)</button>
     <form class="add" id="formNM" hidden>
       <label class="f"><span id="nmNumL">מספר כלי</span><input type="text" id="nmNum" class="ltr" maxlength="20" required placeholder="למשל: 817345"></label>
       <div class="f">אחראי<div class="picker" id="nmPick"></div></div>
@@ -3919,6 +3925,6 @@ html.thin h1,html.thin h2,html.thin h3,html.thin .bar h1{font-weight:600!importa
 <div class="netbar" id="netBar" hidden></div>
 <p class="status" id="bootStatus">טוען…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=2b4fe338c1"></script>
+<script src="app.js?v=52b63076d7"></script>
 </body>
 </html>

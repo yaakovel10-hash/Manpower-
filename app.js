@@ -4985,6 +4985,7 @@ const top=el("div","top");
     $("niTitle").textContent="הוספת פריט ל"+c.name;$("niOpen").textContent="+ הוספת פריט ל"+c.name;$("ndEmpty").textContent="עוד אין פריטים ב"+c.name+". הוסיפו את הציוד שאמור להיות בו.";
     const dl=$("niNames");dl.textContent="";c.items.forEach(v=>{const o=document.createElement("option");o.value=v;dl.append(o);});
     // a container is named in Hebrew ("מכולת ציוד 1"), a vehicle by its number
+    $("nmBulk").textContent="הוספת כמה "+c.plural+" מרשימה (הדבקה מוואטסאפ)";
     $("nmNum").classList.toggle("ltr",k!=="cont");$("nmNum").maxLength=k==="cont"?40:20;$("nmSave").textContent=k==="cont"?"שמירת המכולה":"שמירת הכלי";
     if(!$("formNM").hidden){$("formNM").reset();$("formNM").hidden=true;$("openNM").hidden=false;}}
   const kindEv=k=>visRO(events).filter(x=>x.kind===k).sort((a,b)=>String(a.num).localeCompare(String(b.num)));
@@ -5009,6 +5010,60 @@ const top=el("div","top");
     const ok=await write("events/"+id,{kind:vk,soldierId:"",unit,num,respId:s?s.id:"",respName:pp.name,respMember:pp.memberId||"",items:[],date:"",at:Date.now(),addedBy:uid},"nmErr");
     b.disabled=false;if(ok){resetNM();location.hash=vk+"-"+id;}
   };
+  /* many vehicles and their kit in one paste, the way it is written in WhatsApp:
+       יהל 604                  ← who is responsible and the vehicle number
+       מאג חיר- 9570536         ← an item with its own number
+       *7 ברוס מאג*             ← an amount
+       *מעיל רוח* / מעילי רוח:  ← a heading; the bare numbers under it are one item each */
+  function nmParse(txt){const V=[];let cur=null,sec="",blank=true;
+    const clean=l=>l.replace(/[*_~]/g,"").replace(/[\u200e\u200f\u2066-\u2069]/g,"").replace(/\s+/g," ").trim();
+    const sing=s=>s.replace(/:$/,"").trim().replace(/^מעילי(?=\s|$)/,"מעיל").replace(/^ג'ריקנים(?=\s|$)/,"ג'ריקן").replace(/^אלונקות(?=\s|$)/,"אלונקה").replace(/^פנסים(?=\s|$)/,"פנס");
+    String(txt||"").split(/\r?\n/).forEach(raw=>{const l=clean(raw);if(!l){blank=true;return;}
+      let m;
+      if((blank||!cur)&&(m=l.match(/^([^\d:\-–]+?)\s+(\d{2,7})$/))){cur={who:m[1].trim(),num:m[2],items:[]};V.push(cur);sec="";blank=false;return;}
+      blank=false;if(!cur){cur={who:"",num:"",items:[]};V.push(cur);}
+      if((m=l.match(/^\d{4,}$/))){cur.items.push({name:sec||"פריט",num:l,qty:1});return;}
+      if((m=l.match(/^(.+?)\s*[-–:]\s*(\d{4,})$/))){cur.items.push({name:m[1].trim(),num:m[2],qty:1});sec="";return;}
+      if((m=l.match(/^(\d{1,3})\s+(.+)$/))){cur.items.push({name:m[2].trim(),num:"",qty:Math.min(999,+m[1])});sec="";return;}
+      if((m=l.match(/^(.+?)\s+[x×]?\s*(\d{1,3})$/))&&!/\d{4,}/.test(l)){cur.items.push({name:m[1].trim(),num:"",qty:Math.min(999,+m[2])});sec="";return;}
+      if(!/\d/.test(l)){sec=sing(l);return;}
+      cur.items.push({name:l,num:"",qty:1});});
+    return V.filter(v=>v.num||v.items.length);}
+  // "יהל", "סבג", "ון לואן": nickname, first name or last name, when only one soldier fits
+  function nmResp(w){if(!w)return null;const n=cleanName(w).replace(/\s+/g," ").trim();if(!n)return null;
+    const S=visRO(soldiers),eq=(a,b)=>cleanName(a).replace(/["'׳״]/g,"")===cleanName(b).replace(/["'׳״]/g,"");
+    let m=S.filter(s=>s.nick&&eq(s.nick,n));if(m.length===1)return m[0];
+    m=S.filter(s=>{const nm=cleanName(s.name||"");return nm===n||nm.startsWith(n+" ")||nm.endsWith(" "+n);});if(m.length===1)return m[0];
+    return matchName(n);}
+  function nmBulk(){const c=VK[vk],b=sheet("הוספת "+c.plural+" מרשימה");
+    b.append(el("div","mini","מדביקים את הרשימה כמו שהיא בוואטסאפ: שורה עם שם האחראי ומספר ה"+c.name+", מתחתיה הציוד. מספר בתחילת שורה הוא כמות. כותרת כמו \"מעיל רוח\" עם מספרים מתחתיה הופכת כל מספר לפריט."));
+    const ta=el("textarea");ta.rows=10;ta.maxLength=20000;ta.setAttribute("aria-label","הרשימה");ta.placeholder="יהל 604\nמאג חיר- 9570536\n*7 ברוס מאג*\n\n*מעיל רוח*\n04230432";
+    const pv=el("div","nmbpv"),er=el("p","err");er.hidden=true;
+    const sv=el("button","primary","הוספה");sv.type="button";sv.disabled=true;
+    const plan=()=>{const P=nmParse(ta.value),ex=nmrEv();return P.map(v=>{const old=v.num?ex.find(x=>String(x.num)===v.num):null,r=nmResp(v.who);
+      const have=new Set((old&&old.items||[]).map(i=>i.name+"|"+(i.num||"")));const add=v.items.filter(i=>!have.has(i.name+"|"+(i.num||"")));
+      return Object.assign({},v,{old,r,add,dup:v.items.length-add.length});});};
+    const draw=()=>{const P=plan();pv.textContent="";sv.disabled=!P.some(v=>v.num&&(v.add.length||!v.old));
+      P.forEach(v=>{const card=el("div","nmbc");
+        const h=el("div","nmbh");h.append(el("b",null,c.name+" "+(v.num||"בלי מספר")),el("span","mini",v.old?"קיים · יתווספו "+v.add.length+" פריטים"+(v.dup?" ("+v.dup+" כבר קיימים)":""):"חדש · "+v.add.length+" פריטים"));card.append(h);
+        if(!v.num)card.append(el("div","err","חסר מספר "+c.name+" בשורה הראשונה, החלק הזה לא יתווסף."));
+        else if(!v.old)card.append(el("div","mini",v.r?"אחראי: "+cleanName(v.r.name):v.who?'אחראי: '+v.who+' (לא מצאתי חייל בשם הזה, יישמר כשם בלבד)':"בלי אחראי"));
+        const g=new Map();v.add.forEach(i=>{const k=i.name;if(!g.has(k))g.set(k,[]);g.get(k).push(i);});
+        g.forEach((L,k)=>{const nums=L.filter(i=>i.num).map(i=>i.num),q=L.reduce((s,i)=>s+(i.num?0:i.qty),0);
+          card.append(el("div","nmbi",k+(q?" ×"+q:"")+(nums.length?" · "+(nums.length>1?nums.length+" יחידות: ":"")+nums.join(", "):"")));});
+        pv.append(card);});
+      if(!P.length&&ta.value.trim())pv.append(el("div","mini","לא זיהיתי "+c.plural+". השורה הראשונה של כל "+c.name+" צריכה להיות שם ומספר, למשל \"יהל 604\"."));};
+    ta.oninput=draw;
+    sv.onclick=async()=>{const P=plan().filter(v=>v.num);if(!P.length)return;const unit=writeUnit();if(!unit){er.hidden=false;er.textContent="אין מסגרת פתוחה.";return;}
+      sv.disabled=true;let nv=0,ni=0;
+      try{const bt=fs.batch();
+        P.forEach(v=>{const items=v.add.map(i=>({id:newId(),name:i.name.slice(0,60),num:i.num||"",qty:i.num?1:i.qty}));ni+=items.length;
+          if(v.old){if(items.length)bt.update(fs.doc("events/"+v.old.id),{items:(v.old.items||[]).concat(items)});}
+          else{nv++;bt.set(fs.doc("events/"+newId()),{kind:vk,soldierId:"",unit,num:v.num,respId:v.r?v.r.id:"",respName:v.r?v.r.name:(v.who||""),respMember:v.r&&v.r.memberId||"",items,date:"",at:Date.now(),addedBy:uid});}});
+        await qc(bt.commit());closeSheet();toast((nv?"נוספו "+nv+" "+c.plural+" · ":"")+ni+" פריטים");}
+      catch(e){console.warn(e);sv.disabled=false;er.hidden=false;er.textContent="השמירה לא הצליחה. בדקו חיבור ונסו שוב.";}};
+    b.append(ta,pv,er,sv);setTimeout(()=>ta.focus(),80);}
+  $("nmBulk").onclick=nmBulk;
   function renderNmr(){
     {const a=kindEv("nmr").length,v=kindEv("veh").length;$("cntNm").textContent=a?a+" כלים":"אין כלים";$("cntVh").textContent=v?v+" רכבים":"אין רכבים";const tn=kindEv("tank").length;$("cntTn").textContent=tn===1?"טנק אחד":tn?tn+" טנקים":"אין טנקים";
       {const cl=kindEv("cont"),ni=cl.reduce((s,x)=>s+(x.items||[]).length,0);const c=$("cntCt");if(c)c.textContent=cl.length?(cl.length===1?"מכולה אחת":cl.length+" מכולות")+" · "+ni+" פריטים":"אין מכולות";}
