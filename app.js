@@ -8117,7 +8117,7 @@ const top=el("div","top");
   /* ---------- developer dashboard: who uses the app, how much, when and for what ---------- */
   let stDays=30,stUsage=null,stUsageErr="",stLoading=false;
   const ST_RUB={inc:"מענים",abs:"היעדרויות",unit:'לו"ז',fit:"כושר",train:"כושר",list:"רשימות",wear:"בלאי",med:"רפואה",pun:"מענים",task:"משימות",guard:'שבצ"ק',goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק"};
-  const ST_SCR={home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",guard:'שבצ"ק',goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
+  const ST_SCR={cont:"מכולה",mk:'מ"כים מתרגלים',guard:'שבצ"ק',home:"מסך ראשי",attend:"חיילים",soldier:"דף חייל",soldiers:"ניהול חיילים",verify:'אמל"ח',weapons:'ניהול אמל"ח',reqs:'בקש"צים',med:"רפואה",sched:'לו"ז',absent:"היעדרויות",wear:"בלאי",gaps:"פערים",fit:"כושר",fitp:"כרטיס כושר",pun:"מענים",tash:'ת"ש',tasks:"משימות",guard:'שבצ"ק',goals:"הישגים נדרשים",goal:"הישגים נדרשים",nmr:'נמ"ר',veh:"רכב",tank:"טנק",orbat:"מבנה וארגון",zreport:'דו"ח צל"מ',units:"מסגרות",mine:'הצל"מ שלי',alerts:"התראות"};
   $("stRange").querySelectorAll("button").forEach(b=>b.onclick=()=>{stDays=+b.dataset.d;$("stRange").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));renderStats();});
   $("stRefresh").onclick=()=>{stSync(true);renderStats(true);};
   /* The usage and action log used to be downloaded whole (thousands of entries) on every opening, so the screen sat on
